@@ -42,7 +42,7 @@ Both support **ingress** (embedded in HA UI) and **direct access** via port.
 - **Calendar** — move-in, lease end, and scheduled move-out dates
 - **Resources** — shared links page, general and staff-only categories
 - **Backup & Restore** — full system backup (`.turtle` format) via admin settings
-- **Messaging** — side overlay with online users, direct messages, unread badges, sound alerts, rate limiting, admin toggle, and searchable conversation history in Settings
+- **Messaging** — side overlay with online users and their primary roles, direct messages, unread badges, sound alerts, rate limiting, admin toggle, and searchable conversation history in Settings
 - **Public Listings & Guest Chats** — anonymous visitors see listed properties with per-property ad copy and can start a private two-way conversation with the property team; staff reply from the Guest Chats inbox
 - **Profile** — personal details, preferences, and profile picture
 - **Email** — lightweight SMTP client, email and in-app notification preferences per role

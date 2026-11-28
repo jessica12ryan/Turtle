@@ -117,6 +117,18 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
     await expectPageOk(page, path);
   }
 
+  // Messenger lists each user's primary role under their name.
+  await page.locator('#messenger-toggle').click();
+  const messenger = page.locator('#messenger-panel');
+  const roleFor = (name: string) =>
+    messenger.getByTestId('messenger-user').filter({ hasText: name }).getByTestId('messenger-user-role');
+  await expect(roleFor('Jane Manager')).toHaveText('Property Manager');
+  await expect(roleFor('Bob Maintenance')).toHaveText('Maintenance');
+  await expect(roleFor('Alice Landlord')).toHaveText('Landlord');
+  await expect(roleFor('Tom Tenant')).toHaveText('Tenant');
+  await messenger.getByRole('button', { name: 'Close' }).click();
+  await expect(messenger).toBeHidden();
+
   // Rent is tracked in defined pay periods; admins can exempt a period.
   await page.goto('/properties/1/rent');
   await expect(page.getByRole('heading', { name: 'Pay Periods' })).toBeVisible();

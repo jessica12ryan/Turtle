@@ -1,5 +1,7 @@
 <?php return [
     'Language' => 'Language',
+    'Admin' => 'Admin',
+    'Maintenance' => 'Maintenance',
     'Property Manager' => 'Property Manager',
     'Select Property Manager' => 'Select Property Manager',
     'Archive Staff Member' => 'Archive Staff Member',
