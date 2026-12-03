@@ -89,7 +89,27 @@ class Router
                     $_SESSION['_flash']['error'] = 'Please log in to continue.';
                     redirect('/login');
                 }
+                if ($auth->isImpersonating() && !$auth->impersonator()) {
+                    // The real admin was archived or demoted while viewing as
+                    // somebody else. The impersonation is no longer authorized.
+                    $auth->logout();
+                    $_SESSION['_flash']['error'] = 'Your admin session is no longer valid. Please log in again.';
+                    redirect('/login');
+                }
                 $user = $auth->user();
+                if (!$user && $auth->isImpersonating()) {
+                    // The viewed account was archived or deleted. Restore the
+                    // real admin when possible instead of discarding the admin
+                    // session. A fresh redirect also avoids acting on a POST
+                    // with the CSRF token that was rotated during recovery.
+                    if ($auth->stopImpersonation()) {
+                        $_SESSION['_flash']['error'] = 'The account you were viewing is no longer available. You have been returned to your admin account.';
+                        redirect('/home');
+                    }
+
+                    $_SESSION['_flash']['error'] = 'Session expired. Please log in again.';
+                    redirect('/login');
+                }
                 if (!$user) {
                     $auth->logout();
                     $_SESSION['_flash']['error'] = 'Session expired. Please log in again.';

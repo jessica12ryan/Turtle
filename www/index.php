@@ -109,12 +109,16 @@ if ($requestUri === '/' || $requestUri === '/index.php') {
 // XHR polling must not refresh presence — only page loads and the explicit
 // activity heartbeat do, so "online" expires after a period of inactivity.
 $isXhr = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
-if (\App\Core\Auth::instance()->check() && !$isXhr) {
+$presenceAuth = \App\Core\Auth::instance();
+$presenceUserId = $presenceAuth->isImpersonating() ? $presenceAuth->impersonatorId() : $presenceAuth->id();
+if ($presenceAuth->check() && !$isXhr && $presenceUserId !== null) {
     try {
+        // While viewing as somebody else, keep the real admin's presence fresh.
+        // Never mark the viewed account online for the admin's activity.
         \App\Core\Database::execute(
             "INSERT INTO user_presence (user_id, last_seen) VALUES (?, NOW())
              ON DUPLICATE KEY UPDATE last_seen = NOW()",
-            [\App\Core\Auth::instance()->id()]
+            [$presenceUserId]
         );
     } catch (\Throwable $e) {
         // Presence table may not exist until migrations run.
@@ -240,6 +244,7 @@ if ($prefix !== '' && str_starts_with($forceChangePath, $prefix)) {
 $forceChangePath = rtrim($forceChangePath, '/') ?: '/';
 if (
     \App\Core\Auth::instance()->check()
+    && !\App\Core\Auth::instance()->isImpersonating()
     && \App\Core\Auth::instance()->mustChangePassword()
     && !in_array($forceChangePath, ['/password/change', '/logout'], true)
 ) {
@@ -278,6 +283,11 @@ $router->get('/reset-password/{token}', 'AuthController@resetPassword', ['guest'
 $router->post('/reset-password', 'AuthController@resetPasswordPost', ['guest']);
 $router->get('/password/change', 'AuthController@changePassword', ['auth']);
 $router->post('/password/change', 'AuthController@changePasswordPost', ['auth']);
+
+// Admin-only "View As" (impersonation)
+$router->get('/view-as', 'ImpersonationController@index', ['auth', 'role:admin']);
+$router->post('/view-as/start/{id}', 'ImpersonationController@start', ['auth', 'role:admin']);
+$router->post('/view-as/stop', 'ImpersonationController@stop', ['auth']);
 
 // Home
 $router->get('/home', 'HomeController@index', ['auth', 'perm:home.access']);

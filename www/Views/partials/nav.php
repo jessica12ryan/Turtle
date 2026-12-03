@@ -1,5 +1,9 @@
 <?php
-$user = \App\Core\Auth::instance()->user();
+$auth = \App\Core\Auth::instance();
+$user = $auth->user();
+$isImpersonating = $auth->isImpersonating();
+$impersonator = $isImpersonating ? $auth->impersonator() : null;
+$canViewAs = !$isImpersonating && ($user['role'] ?? '') === 'admin';
 $unread = \App\Core\Database::fetch("SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND read_at IS NULL AND (type IS NULL OR type != 'message')", [$user['id']])['count'] ?? 0;
 $listedPropertyCount = (int) (\App\Core\Database::fetch("SELECT COUNT(*) as count FROM properties WHERE listed = 1 AND archived_at IS NULL")['count'] ?? 0);
 $logoUrl = site_logo();
@@ -55,8 +59,17 @@ $isDefaultLogo = $logoUrl === '/assets/logo.svg';
                         <?php if (can('ai_assistant.access') && getCachedSetting('ai_assistant_enabled') === '1'): ?>
                             <a href="/ai-assistant" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-slate-800" data-tooltip="<?= __('Open AI assistant') ?>"><?= __('AI Assistant') ?></a>
                         <?php endif; ?>
+                        <?php if ($canViewAs): ?>
+                            <a href="/view-as" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-slate-800" data-tooltip="<?= __('View the app as another account') ?>"><?= __('View As') ?></a>
+                        <?php endif; ?>
                         <?php if ($user['role'] === 'admin'): ?>
                             <a href="/settings" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-slate-800" data-tooltip="<?= __('Open settings') ?>"><?= __('Settings') ?></a>
+                        <?php endif; ?>
+                        <?php if ($isImpersonating && $impersonator): ?>
+                            <form method="POST" action="/view-as/stop">
+                                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                <button type="submit" class="w-full text-left px-4 py-2 text-sm text-yellow-700 hover:bg-gray-100 dark:text-yellow-200 dark:hover:bg-slate-800" data-tooltip="<?= __('Return to your admin account') ?>"><?= __('Return to Admin') ?></button>
+                            </form>
                         <?php endif; ?>
                         <form method="POST" action="/logout">
                             <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">

@@ -193,6 +193,25 @@ $themePref = $themeUser['theme'] ?? 'system';
     <div id="page-content" class="min-h-screen transition-all duration-200">
     <?php require base_path('www/Views/partials/nav.php'); ?>
     <main class="max-w-7xl mx-auto px-4 py-8">
+        <?php
+        $impersonationAuth = \App\Core\Auth::instance();
+        if ($impersonationAuth->isImpersonating()):
+            $viewingUser = $impersonationAuth->user();
+        ?>
+            <div class="bg-yellow-100 border border-yellow-300 text-yellow-800 px-4 py-3 rounded mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 dark:bg-yellow-900/30 dark:border-yellow-800 dark:text-yellow-200">
+                <div>
+                    <strong><?= __('Viewing as') ?></strong>
+                    <?= h($viewingUser['name'] ?? __('Unknown user')) ?>
+                    <?php if (!empty($viewingUser['role'])): ?>
+                        (<?= h(ucwords(str_replace('_', ' ', $viewingUser['role']))) ?>)
+                    <?php endif; ?>
+                </div>
+                <form method="POST" action="/view-as/stop">
+                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                    <button type="submit" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm font-medium" data-tooltip="<?= __('Return to your admin account') ?>"><?= __('Return to Admin') ?></button>
+                </form>
+            </div>
+        <?php endif; ?>
         <?php if ($msg = flash('error')): ?>
             <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6"><?= h($msg) ?></div>
         <?php endif; ?>
