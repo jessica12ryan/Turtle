@@ -1157,10 +1157,14 @@ function is_property_manager_user(array $user): bool
 }
 
 /**
- * Property IDs visible to a user, honouring primary and secondary roles.
- * A property is included when any effective role grants access:
- * admin (all), landlord/maintenance (company), property_manager (managed),
- * or tenant (active tenancy).
+ * Staff-scoped property IDs, honouring primary and secondary roles.
+ * A property is included when any effective staff role grants access:
+ * admin (all), landlord/maintenance (company), property_manager (managed).
+ *
+ * Tenant self-service data is fetched through explicit tenancy queries in the
+ * controllers, not through this staff scope. Keeping residency out of this
+ * list prevents a tenant with a staff secondary role from acting as staff at
+ * the property they merely rent.
  */
 function accessible_property_ids(array $user): array
 {
@@ -1173,23 +1177,6 @@ function accessible_property_ids(array $user): array
 
     $ids = [];
     $seen = [];
-
-    // Tenant access is additive: a tenant with staff secondary roles keeps
-    // access to their own active tenancy as well as their staff scope.
-    if (is_tenant_user($user)) {
-        foreach (
-            \App\Core\Database::fetchAll(
-                "SELECT p.id FROM properties p
-                 JOIN property_tenant pt ON pt.property_id = p.id
-                 WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
-                [$user['id']]
-            ) as $row
-        ) {
-            $id = (int)$row['id'];
-            $ids[] = $id;
-            $seen[$id] = true;
-        }
-    }
 
     if (is_staff_access_user($user)) {
         $companyIds = user_company_ids((int)($user['id'] ?? 0));

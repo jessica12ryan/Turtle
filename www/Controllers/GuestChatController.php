@@ -59,7 +59,7 @@ class GuestChatController
         if ($chat === null) {
             return null;
         }
-        Access::require(Access::property((int) $chat['property_id']));
+        Access::require(Access::staffProperty((int) $chat['property_id']));
         return $chat;
     }
 

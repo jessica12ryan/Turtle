@@ -27,19 +27,19 @@
             <a href="/properties/<?= $lease['property_id'] ?>" data-tooltip="<?= __('View this item') ?>" class="text-blue-600 hover:underline text-sm"><?= __('View Property') ?></a>
         <?php endif; ?>
         <?php if ($lease['archived_at']): ?>
-            <?php if (can('leases.restore')): ?>
+            <?php if ($canManageLease && can('leases.restore')): ?>
                 <form method="POST" action="/leases/<?= $lease['id'] ?>/restore" class="inline">
                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                     <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-600 hover:underline text-sm"><?= __('Restore') ?></button>
                 </form>
             <?php endif; ?>
-        <?php elseif (can('leases.archive')): ?>
+        <?php elseif ($canManageLease && can('leases.archive')): ?>
             <form method="POST" action="/leases/<?= $lease['id'] ?>/delete" class="inline" data-confirm="<?= __('Archive this lease?') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                 <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
             </form>
         <?php endif; ?>
-        <?php if (can('leases.delete')): ?>
+        <?php if ($canManageLease && can('leases.delete')): ?>
             <form method="POST" action="/leases/<?= $lease['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this lease and all associated documents. This action cannot be undone. Continue?') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                 <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-800 hover:underline text-sm font-bold"><?= __('Delete') ?></button>

@@ -225,15 +225,22 @@ class TicketController
             }
         }
 
+        $canManageTicket = Access::staffTicket($id);
         $comments = Database::fetchAll(
             "SELECT tc.*, u.name as user_name, u.role as user_role, u.secondary_roles FROM ticket_comments tc 
              JOIN users u ON u.id = tc.user_id 
              WHERE tc.ticket_id = ? ORDER BY tc.created_at ASC",
             [$id]
         );
+        if (!$canManageTicket) {
+            $comments = array_values(array_filter(
+                $comments,
+                static fn(array $comment): bool => empty($comment['is_internal'])
+            ));
+        }
 
         $staffUsers = [];
-        if (!$ticket['archived_at'] && can('tickets.assign')) {
+        if ($canManageTicket && !$ticket['archived_at'] && can('tickets.assign')) {
             $staffUsers = $this->assignableStaffForProperty($ticket);
         }
 
@@ -248,7 +255,7 @@ class TicketController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => $ticket['subject']]);
-        $view->render('tickets/show', compact('ticket', 'comments', 'files', 'staffUsers', 'statuses', 'categories', 'priorities'));
+        $view->render('tickets/show', compact('ticket', 'comments', 'files', 'staffUsers', 'statuses', 'categories', 'priorities', 'canManageTicket'));
     }
 
     public function assign(int $id): void
@@ -263,7 +270,7 @@ class TicketController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::ticket($id));
+        Access::require(Access::staffTicket($id));
 
         // The "Unassigned" option submits an empty string; normalize it to NULL.
         $assignedTo = $_POST['assigned_to'] ?? null;
@@ -335,7 +342,7 @@ class TicketController
             flash('error', __('Ticket not found or already restored.'));
             redirect('/tickets?show_archived=1');
         }
-        Access::require(Access::ticket($id));
+        Access::require(Access::staffTicket($id));
 
         $conflicts = $this->restoreConflicts($ticket);
         if ($conflicts['property_missing'] || $conflicts['assignee_invalid']) {
@@ -352,7 +359,7 @@ class TicketController
             flash('error', __('Ticket not found or already restored.'));
             redirect('/tickets?show_archived=1');
         }
-        Access::require(Access::ticket($id));
+        Access::require(Access::staffTicket($id));
 
         $conflicts = $this->restoreConflicts($ticket);
         if (!$conflicts['property_missing'] && !$conflicts['assignee_invalid']) {
@@ -405,7 +412,7 @@ class TicketController
             flash('error', __('Ticket not found or already restored.'));
             redirect('/tickets?show_archived=1');
         }
-        Access::require(Access::ticket($id));
+        Access::require(Access::staffTicket($id));
 
         $conflicts = $this->restoreConflicts($ticket);
         $errorRedirect = '/tickets/' . $id . '/restore-conflict';
@@ -460,7 +467,7 @@ class TicketController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::ticket($id));
+        Access::require(Access::staffTicket($id));
 
         $submittedStatus = (string)($_POST['status'] ?? '');
         if (!is_valid_ticket_status($submittedStatus)) {
@@ -542,7 +549,7 @@ class TicketController
             redirect('/tickets/' . $id);
         }
 
-        $isInternal = (!empty($_POST['is_internal']) && Auth::instance()->isStaff()) ? 1 : 0;
+        $isInternal = (!empty($_POST['is_internal']) && Access::staffTicket($id)) ? 1 : 0;
 
         $commentId = Database::insert(
             "INSERT INTO ticket_comments (ticket_id, user_id, body, is_internal, created_at) VALUES (?, ?, ?, ?, NOW())",
@@ -689,7 +696,7 @@ class TicketController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::ticket($id));
+        Access::require(Access::staffTicket($id));
 
         Database::execute("UPDATE tickets SET archived_at = NOW(), status = 'closed' WHERE id = ?", [$id]);
         log_activity('ticket.archived', "Ticket #{$id} archived");
@@ -709,7 +716,7 @@ class TicketController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::ticket($id));
+        Access::require(Access::staffTicket($id));
 
         Database::execute("DELETE FROM ticket_files WHERE ticket_id = ?", [$id]);
         Database::execute("DELETE FROM ticket_comments WHERE ticket_id = ?", [$id]);

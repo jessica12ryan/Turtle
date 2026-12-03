@@ -118,6 +118,8 @@ class RentController
             ? RentLedger::defaultPeriod($propertyId, $property, $mainTenantId)
             : RentPeriod::forDate(date('Y-m-d'), $dueDay);
 
+        $canManageRent = Access::staffProperty($propertyId);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Rent - ' . $property['name']]);
         $view->render('rent/show', array_merge(compact(
@@ -129,7 +131,8 @@ class RentController
             'dueDay',
             'defaultPeriod',
             'mainTenantId',
-            'hasActiveTenant'
+            'hasActiveTenant',
+            'canManageRent'
         ), ['canExempt' => RentLedger::canExempt(Auth::instance()->user())]));
     }
 
@@ -139,7 +142,7 @@ class RentController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::property($propertyId));
+        Access::require(Access::staffProperty($propertyId));
         // Auto-detect main tenant for this property
         $mainTenant = Database::fetch(
             "SELECT pt.id, u.name as tenant_name FROM property_tenant pt
@@ -286,7 +289,7 @@ class RentController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::property($propertyId));
+        Access::require(Access::staffProperty($propertyId));
         Access::require(RentLedger::canExempt(Auth::instance()->user()));
 
         $property = Database::fetch("SELECT id FROM properties WHERE id = ?", [$propertyId]);
@@ -317,7 +320,7 @@ class RentController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::property($propertyId));
+        Access::require(Access::staffProperty($propertyId));
         Access::require(RentLedger::canExempt(Auth::instance()->user()));
 
         $periodStart = trim((string) ($_POST['period_start'] ?? ''));

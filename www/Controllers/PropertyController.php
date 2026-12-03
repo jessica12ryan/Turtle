@@ -281,7 +281,8 @@ class PropertyController
         $view->layout('layouts/main', ['title' => $property['name']]);
         $periods = RentLedger::periods($id, $property);
         $hasActiveTenant = RentLedger::activeTenancy($id) !== null;
-        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant'));
+        $canManageProperty = Access::staffProperty($id);
+        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant', 'canManageProperty'));
     }
 
     public function edit(int $id): void
@@ -292,7 +293,7 @@ class PropertyController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
 
         $landlords = Database::fetchAll(
             "SELECT id, name, email FROM users WHERE (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) AND archived_at IS NULL ORDER BY name"
@@ -318,7 +319,7 @@ class PropertyController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
 
         $validator = new Validator();
         if (
@@ -369,7 +370,7 @@ class PropertyController
             flash('error', __('Property not found.'));
             redirect('/properties');
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
 
         $newListed = $property['listed'] ? 0 : 1;
         Database::execute("UPDATE properties SET listed = ?, updated_at = NOW() WHERE id = ?", [$newListed, $id]);
@@ -440,7 +441,7 @@ class PropertyController
             echo json_encode(['error' => 'Property not found.']);
             return;
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
 
         header('Content-Type: application/json');
 
@@ -521,7 +522,7 @@ class PropertyController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
         $this->ensurePhotosTable();
         $photo = Database::fetch("SELECT id FROM property_photos WHERE id = ? AND property_id = ?", [$photoId, $id]);
         if ($photo === null) {
@@ -560,7 +561,7 @@ class PropertyController
             return;
         }
 
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
         $this->ensurePhotosTable();
 
         $submitted = is_array($payload) ? ($payload['ids'] ?? null) : null;
@@ -624,7 +625,7 @@ class PropertyController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
         $this->ensurePhotosTable();
         $photo = Database::fetch("SELECT * FROM property_photos WHERE id = ? AND property_id = ?", [$photoId, $id]);
         if ($photo) {
@@ -720,7 +721,7 @@ class PropertyController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
 
         $batch = $property['archived_batch'] ?? null;
         if (!$batch) {
@@ -803,7 +804,7 @@ class PropertyController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
 
         // Tag every row touched by this archive so a later restore can undo
         // exactly this operation instead of every historical move-out.
@@ -854,7 +855,7 @@ class PropertyController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::property($id));
+        Access::require(Access::staffProperty($id));
 
         try {
             Database::beginTransaction();

@@ -73,6 +73,7 @@ final class VacantRentViewTest extends TestCase
             'mainTenantId' => 0,
             'hasActiveTenant' => false,
             'canExempt' => $canExempt,
+            'canManageRent' => false,
         ]);
         return (string) ob_get_clean();
     }

@@ -294,7 +294,7 @@ class TenantController
         // A valid permission is not enough: the property must be one this user
         // actually manages. This also avoids creating an orphan tenant account
         // when a main tenant is requested on an already-occupied property.
-        Access::require(Access::property((int)$_POST['property_id']));
+        Access::require(Access::staffProperty((int)$_POST['property_id']));
 
         if ($existingMain && !empty($_POST['is_main_tenant'])) {
             flash('error', __('Main tenant already exists for :property. Uncheck "Main tenant" or choose a different property.', [':property' => h($existingMain['property_name'])]));

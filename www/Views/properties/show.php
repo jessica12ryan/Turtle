@@ -13,22 +13,22 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
         </div>
     </div>
     <div class="flex space-x-3">
-        <?php if (can('properties.edit')): ?>
+        <?php if ($canManageProperty && can('properties.edit')): ?>
             <a href="/properties/<?= $property['id'] ?>/edit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
         <?php endif; ?>
-        <?php if (can('properties.edit')): ?>
+        <?php if ($canManageProperty && can('properties.edit')): ?>
             <form method="POST" action="/properties/<?= $property['id'] ?>/listed" class="inline">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                 <button type="submit" class="<?= $property['listed'] ? 'bg-gray-500' : 'bg-green-600' ?> text-white px-4 py-2 rounded-lg hover:opacity-90 text-sm" data-tooltip="<?= $property['listed'] ? __('Unlist Property') : __('List Property') ?>"><?= $property['listed'] ? __('Unlist Property') : __('List Property') ?></button>
             </form>
         <?php endif; ?>
-        <?php if (can('leases.create')): ?>
+        <?php if ($canManageProperty && can('leases.create')): ?>
             <a href="/leases/create?property_id=<?= $property['id'] ?>" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm" data-tooltip="<?= __('Upload and manage documents') ?>"><?= __('Upload Document') ?></a>
         <?php endif; ?>
         <?php if (can('tickets.create')): ?>
             <a href="/tickets/create?property_id=<?= $property['id'] ?>" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm" data-tooltip="<?= __('View maintenance tickets') ?>"><?= __('New Ticket') ?></a>
         <?php endif; ?>
-        <?php if (can('properties.archive')): ?>
+        <?php if ($canManageProperty && can('properties.archive')): ?>
             <form method="POST" action="/properties/<?= $property['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this property and all its associated tenants, leases, and tickets. This is not reversible. Continue?') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                 <button type="submit" class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
@@ -143,7 +143,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                 </div>
             </details>
         <?php endif; ?>
-        <?php if (can('rents.payments.create') && $hasActiveTenant): ?>
+        <?php if ($canManageProperty && can('rents.payments.create') && $hasActiveTenant): ?>
             <form method="POST" action="/properties/<?= $property['id'] ?>/rent" class="mt-4 p-4 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                 <h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3"><?= __('Record Payment') ?></h4>
@@ -207,7 +207,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
             <div class="px-6 py-4 border-b dark:border-gray-700 flex justify-between items-center">
                 <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Tenants') ?></h2>
-                <?php if (can('tenants.create')): ?>
+                <?php if ($canManageProperty && can('tenants.create')): ?>
                     <a href="/tenants/create?property_id=<?= $property['id'] ?>" class="text-sm text-blue-600 dark:text-blue-400 hover:underline"><?= __('Add Tenant') ?></a>
                 <?php endif; ?>
             </div>

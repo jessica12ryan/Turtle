@@ -230,7 +230,7 @@ class LeaseController
             $_SESSION['_old'] = $_POST;
             redirect('/leases/create');
         }
-        Access::require(Access::property((int)$_POST['property_id']));
+        Access::require(Access::staffProperty((int)$_POST['property_id']));
 
         Database::beginTransaction();
 
@@ -369,9 +369,11 @@ class LeaseController
             [$id]
         );
 
+        $canManageLease = Access::staffLease($id);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => $lease['title']]);
-        $view->render('leases/show', compact('lease', 'documents', 'showArchived'));
+        $view->render('leases/show', compact('lease', 'documents', 'showArchived', 'canManageLease'));
     }
 
     public function restore(int $id): void
@@ -380,7 +382,7 @@ class LeaseController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::lease($id));
+        Access::require(Access::staffLease($id));
         Database::execute("UPDATE leases SET archived_at = NULL WHERE id = ?", [$id]);
         log_activity('lease.restored', "Document #{$id} restored");
         flash('success', __('Document restored successfully.'));
@@ -393,7 +395,7 @@ class LeaseController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::lease($id));
+        Access::require(Access::staffLease($id));
         Database::execute("UPDATE leases SET archived_at = NOW() WHERE id = ?", [$id]);
         log_activity('lease.archived', "Document #{$id} archived");
         flash('success', __('Document archived successfully.'));
@@ -406,7 +408,7 @@ class LeaseController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::lease($id));
+        Access::require(Access::staffLease($id));
         $documents = Database::fetchAll(
             "SELECT file_path FROM documents WHERE documentable_type = 'lease' AND documentable_id = ?",
             [$id]

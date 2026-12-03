@@ -61,14 +61,14 @@ foreach ($files ?? [] as $f) {
         </div>
         <div class="bg-white rounded-lg shadow">
             <div class="px-6 py-4 border-b">
-                <h2 class="text-lg font-semibold text-gray-800"><?= __('Comments') ?> (<?= count(array_filter($comments, fn($c) => is_staff_access_user($user) || !$c['is_internal'])) ?>)</h2>
+                <h2 class="text-lg font-semibold text-gray-800"><?= __('Comments') ?> (<?= count($comments) ?>)</h2>
             </div>
             <div class="p-6 space-y-4">
                 <?php if (empty($comments)): ?>
                     <p class="text-gray-500 text-sm"><?= __('No comments yet.') ?></p>
                 <?php else: ?>
                     <?php foreach ($comments as $comment): ?>
-                        <?php if ($comment['is_internal'] && is_tenant_only_user($user)) continue; ?>
+                        <?php if ($comment['is_internal'] && !$canManageTicket) continue; ?>
                         <?php if ($comment['is_system']): ?>
                             <div class="p-3 border rounded-lg bg-gray-50 border-gray-200">
                                 <div class="flex items-center justify-between mb-1">
@@ -124,7 +124,7 @@ foreach ($files ?? [] as $f) {
                 <div class="mb-3">
                     <textarea name="body" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required placeholder="<?= __('Type your comment...') ?>"></textarea>
                 </div>
-                <?php if (is_staff_access_user($user)): ?>
+                <?php if ($canManageTicket): ?>
                     <div class="mb-3">
                         <label class="flex items-center">
                             <input type="checkbox" name="is_internal" value="1" class="rounded border-gray-300 text-yellow-600 focus:ring-yellow-500">
@@ -144,7 +144,7 @@ foreach ($files ?? [] as $f) {
         <?php endif; ?>
     </div>
     <div class="space-y-6">
-        <?php if (!$ticket['archived_at'] && can('tickets.assign')): ?>
+        <?php if (!$ticket['archived_at'] && $canManageTicket && can('tickets.assign')): ?>
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-800 mb-4"><?= __('Assign') ?></h2>
                 <form method="POST" action="/tickets/<?= $ticket['id'] ?>/assign">
@@ -159,7 +159,7 @@ foreach ($files ?? [] as $f) {
                 </form>
             </div>
         <?php endif; ?>
-        <?php if (!$ticket['archived_at'] && can('tickets.update_status')): ?>
+        <?php if (!$ticket['archived_at'] && $canManageTicket && can('tickets.update_status')): ?>
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-800 mb-4"><?= __('Status') ?></h2>
                 <form method="POST" action="/tickets/<?= $ticket['id'] ?>/status">

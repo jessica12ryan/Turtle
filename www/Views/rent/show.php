@@ -49,7 +49,7 @@
         <?= __('No rent is expected while this property has no tenant. Payment history is kept below.') ?>
     </div>
 <?php endif; ?>
-<?php if (can('rents.payments.create') && $hasActiveTenant): ?>
+<?php if ($canManageRent && can('rents.payments.create') && $hasActiveTenant): ?>
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Record Payment') ?></h2>
         <form method="POST" action="/properties/<?= $property['id'] ?>/rent">
@@ -150,10 +150,10 @@
                         <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-[200px] truncate"><?= h($pym['notes'] ?? '—') ?></td>
                         <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400"><?= h($pym['recorded_by_name']) ?></td>
                         <td class="px-6 py-4 text-sm space-x-2">
-                            <?php if (can('rents.payments.edit')): ?>
+                            <?php if ($canManageRent && can('rents.payments.edit')): ?>
                                 <button type="button" data-toggle-target="edit-form-<?= $pym['id'] ?>" data-toggle-mode="toggle" class="text-blue-600 dark:text-blue-400 hover:underline"><?= __('Edit') ?></button>
                             <?php endif; ?>
-                            <?php if (can('rents.payments.archive')): ?>
+                            <?php if ($canManageRent && can('rents.payments.archive')): ?>
                                 <form method="POST" action="/payments/<?= $pym['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this payment?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                     <button type="submit" class="text-orange-600 dark:text-orange-400 hover:underline"><?= __('Archive') ?></button>

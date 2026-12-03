@@ -123,7 +123,7 @@ class DocumentController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::document($id));
+        Access::require(Access::staffDocument($id));
 
         $this->deleteDocumentFile($document);
         Database::execute("UPDATE documents SET archived_at = NOW() WHERE id = ?", [$id]);
@@ -146,7 +146,7 @@ class DocumentController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::document($id));
+        Access::require(Access::staffDocument($id));
 
         Database::execute("UPDATE documents SET archived_at = NULL WHERE id = ?", [$id]);
 
@@ -168,7 +168,7 @@ class DocumentController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::document($id));
+        Access::require(Access::staffDocument($id));
 
         $this->deleteDocumentFile($document);
         Database::execute("DELETE FROM documents WHERE id = ?", [$id]);

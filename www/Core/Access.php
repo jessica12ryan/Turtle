@@ -127,6 +127,11 @@ class Access
         return (bool) array_intersect($actorCompanies, $targetCompanies);
     }
 
+    /**
+     * Read-style property access: a tenant may view their own tenancy, and
+     * staff may view properties inside their staff scope. Never use this for
+     * staff mutations — residency alone must not grant staff authority.
+     */
     public static function property(int $propertyId, ?array $user = null): bool
     {
         $user = self::user($user);
@@ -158,6 +163,27 @@ class Access
         return $property ? \user_can_access_property($user, $property) : false;
     }
 
+    /**
+     * Staff authority over a property. Residency alone never qualifies:
+     * property managers must be assigned to the property; landlords and
+     * maintenance are scoped by company; admins may act on any property.
+     */
+    public static function staffProperty(int $propertyId, ?array $user = null): bool
+    {
+        $user = self::user($user);
+        if (!$user) {
+            return false;
+        }
+        if (\is_admin_user($user)) {
+            return true;
+        }
+        $property = Database::fetch(
+            "SELECT id, company_id, property_manager_id FROM properties WHERE id = ?",
+            [$propertyId]
+        );
+        return $property ? \user_can_access_property($user, $property) : false;
+    }
+
     public static function tenant(int $tenantId, ?array $user = null): bool
     {
         $user = self::user($user);
@@ -178,7 +204,7 @@ class Access
             [$tenantId]
         );
         foreach ($links as $link) {
-            if (self::property((int)$link['property_id'], $user)) {
+            if (self::staffProperty((int)$link['property_id'], $user)) {
                 return true;
             }
         }
@@ -217,6 +243,13 @@ class Access
         return $row ? self::property((int)$row['property_id'], $user) : false;
     }
 
+    /** Staff authority over a lease (mutations, not tenant read access). */
+    public static function staffLease(int $leaseId, ?array $user = null): bool
+    {
+        $row = Database::fetch("SELECT property_id FROM leases WHERE id = ?", [$leaseId]);
+        return $row ? self::staffProperty((int)$row['property_id'], $user) : false;
+    }
+
     public static function document(int $documentId, ?array $user = null): bool
     {
         $user = self::user($user);
@@ -242,13 +275,39 @@ class Access
         return (int)($doc['uploaded_by'] ?? 0) === (int)($user['id'] ?? 0);
     }
 
+    /** Staff authority over a document (archive/restore/delete). */
+    public static function staffDocument(int $documentId, ?array $user = null): bool
+    {
+        $user = self::user($user);
+        if (!$user) {
+            return false;
+        }
+        $doc = Database::fetch(
+            "SELECT documentable_type, documentable_id FROM documents WHERE id = ?",
+            [$documentId]
+        );
+        if (!$doc) {
+            return false;
+        }
+        if (\is_admin_user($user)) {
+            return true;
+        }
+        if (($doc['documentable_type'] ?? '') === 'lease') {
+            return self::staffLease((int)$doc['documentable_id'], $user);
+        }
+        if (($doc['documentable_type'] ?? '') === 'property') {
+            return self::staffProperty((int)$doc['documentable_id'], $user);
+        }
+        return false;
+    }
+
     public static function payment(int $paymentId, ?array $user = null): bool
     {
         $row = Database::fetch(
             "SELECT property_id FROM payments WHERE id = ?",
             [$paymentId]
         );
-        return $row ? self::property((int)$row['property_id'], $user) : false;
+        return $row ? self::staffProperty((int)$row['property_id'], $user) : false;
     }
 
     public static function photo(int $photoId, ?array $user = null): bool
@@ -284,5 +343,12 @@ class Access
             }
         }
         return self::property((int)$row['property_id'], $user);
+    }
+
+    /** Staff authority over a ticket (assignment, status, internal notes). */
+    public static function staffTicket(int $ticketId, ?array $user = null): bool
+    {
+        $row = Database::fetch("SELECT property_id FROM tickets WHERE id = ?", [$ticketId]);
+        return $row ? self::staffProperty((int)$row['property_id'], $user) : false;
     }
 }

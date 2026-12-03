@@ -58,8 +58,10 @@ class StaffController
                 []
             ) as $candidate
         ) {
-            $visible = Access::canManageUser($candidate, $viewer)
-                || (($candidate['role'] ?? '') === 'tenant' && Access::tenant((int)$candidate['id'], $viewer));
+            $isTenantPrimary = ($candidate['role'] ?? '') === 'tenant';
+            $visible = $isTenantPrimary
+                ? Access::tenant((int)$candidate['id'], $viewer)
+                : Access::canManageUser($candidate, $viewer);
             if ($visible) {
                 $visibleIds[] = (int)$candidate['id'];
             }
@@ -208,7 +210,7 @@ class StaffController
         );
         $assignedTickets = [];
         foreach ($candidates as $ticket) {
-            if (!Access::property((int)$ticket['property_id'], $viewer)) {
+            if (!Access::staffProperty((int)$ticket['property_id'], $viewer)) {
                 continue;
             }
             $assignedTickets[] = $ticket;

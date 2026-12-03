@@ -443,7 +443,7 @@ class ApplicationController
                 Database::rollback();
                 redirect('/applications/' . $id . '/convert');
             }
-            Access::require(Access::property((int)$_POST['property_id']));
+            Access::require(Access::staffProperty((int)$_POST['property_id']));
 
             // The dropdown is only a UI filter — never let a crafted POST
             // convert an application into an occupied, archived or out-of-scope
