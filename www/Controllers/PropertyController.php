@@ -126,6 +126,15 @@ class PropertyController
         }
         foreach ($properties as &$prop) {
             $prop['main_photo'] = $photoMap[$prop['id']] ?? null;
+
+            $hasActiveTenants = ((int)($prop['tenants_count'] ?? 0) > 0) || is_tenant_only_user($user);
+            $rentAmount = (float)($prop['rent_amount'] ?? 0);
+            if ($hasActiveTenants && $rentAmount > 0) {
+                $rentStatus = RentLedger::status((int)$prop['id'], $prop);
+                $prop['rent_status'] = $rentStatus['status'] ?? null;
+            } else {
+                $prop['rent_status'] = null;
+            }
         }
         unset($prop);
 

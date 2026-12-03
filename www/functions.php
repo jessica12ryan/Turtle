@@ -1492,6 +1492,7 @@ function notificationEventLabels(): array
         'new_application' => __('New Application'),
         'new_guest_chat' => __('New Guest Chat'),
         'guest_chat_reply' => __('Guest Chat Reply'),
+        'guest_chat' => __('Guest Chat'),
     ];
 }
 
