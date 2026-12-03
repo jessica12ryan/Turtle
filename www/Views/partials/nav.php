@@ -25,7 +25,7 @@ $isDefaultLogo = $logoUrl === '/assets/logo.svg';
             </div>
 
             <div class="flex items-center space-x-2">
-                <?php if ($listedPropertyCount > 0): ?>
+                <?php if ($listedPropertyCount > 0 && $auth->isStaff()): ?>
                     <a href="/listings"
                        data-testid="view-listings-link" data-tooltip="<?= __('View Listings') ?>"
                        class="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white px-2 py-1">
