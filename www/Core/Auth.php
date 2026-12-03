@@ -88,7 +88,7 @@ class Auth
             [$id]
         );
 
-        return ($user && $user['role'] === 'admin') ? $user : null;
+        return ($user && \is_admin_user($user)) ? $user : null;
     }
 
     /**
@@ -124,7 +124,7 @@ class Auth
         }
 
         $actor = $this->user();
-        if (!$actor || $actor['role'] !== 'admin' || (int) $actor['id'] <= 0) {
+        if (!$actor || !\is_admin_user($actor) || (int) $actor['id'] <= 0) {
             return false;
         }
 
@@ -262,7 +262,7 @@ class Auth
     public function isStaff(): bool
     {
         $user = $this->user();
-        return $user && in_array($user['role'], ['admin', 'landlord', 'property_manager', 'maintenance']);
+        return $user && \is_staff_access_user($user);
     }
 
     private static function regenerateSessionId(): void

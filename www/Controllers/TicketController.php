@@ -27,13 +27,13 @@ class TicketController
                   WHERE 1=1{$archivedClause}";
         $params = [];
 
-        if ($user['role'] === 'tenant') {
+        if (is_tenant_only_user($user)) {
             $query .= " AND (t.tenant_id = ? OR t.property_id IN (SELECT property_id FROM property_tenant WHERE tenant_id = ? AND moved_out_at IS NULL)) AND t.status != 'closed'";
             $params[] = $auth->id();
             $params[] = $auth->id();
-        } elseif ($user['role'] === 'admin') {
+        } elseif (is_admin_user($user)) {
             // Admin sees all tickets
-        } elseif ($user['role'] === 'maintenance') {
+        } elseif (highest_role($user) === 'maintenance') {
             $companyIds = Database::fetchAll(
                 "SELECT company_id FROM company_user WHERE user_id = ?",
                 [$auth->id()]
@@ -51,7 +51,7 @@ class TicketController
                 [$auth->id()]
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $pmClause = $user['role'] === 'property_manager' ? ' AND property_manager_id = ?' : '';
+            $pmClause = is_property_manager_user($user) ? ' AND property_manager_id = ?' : '';
             $pmParams = $pmClause ? [$auth->id()] : [];
             $propertyIds = Database::fetchAll(
                 "SELECT id FROM properties WHERE company_id IN ({$companyIdList}) AND archived_at IS NULL{$pmClause}",
@@ -65,6 +65,38 @@ class TicketController
 
         $tickets = Database::fetchAll($query, $params);
 
+        // A tenant with staff roles also sees tickets tied to their own active
+        // tenancy, even when that property is outside their staff scope.
+        if (is_tenant_user($user) && !is_tenant_only_user($user)) {
+            $own = Database::fetchAll(
+                "SELECT t.*, p.name as property_name, u.name as tenant_name, a.name as assignee_name,
+                        t.archived_at
+                 FROM tickets t
+                 LEFT JOIN properties p ON p.id = t.property_id
+                 JOIN users u ON u.id = t.tenant_id
+                 LEFT JOIN users a ON a.id = t.assigned_to
+                 WHERE 1=1{$archivedClause}
+                   AND (t.tenant_id = ? OR t.property_id IN (
+                       SELECT property_id FROM property_tenant WHERE tenant_id = ? AND moved_out_at IS NULL
+                   ))",
+                [$auth->id(), $auth->id()]
+            );
+            $seen = array_map(static fn($t) => (int)$t['id'], $tickets);
+            foreach ($own as $ticket) {
+                if (!in_array((int)$ticket['id'], $seen, true)) {
+                    $tickets[] = $ticket;
+                }
+            }
+            usort($tickets, static function (array $a, array $b): int {
+                $aArchived = empty($a['archived_at']) ? 0 : 1;
+                $bArchived = empty($b['archived_at']) ? 0 : 1;
+                if ($aArchived !== $bArchived) {
+                    return $aArchived <=> $bArchived;
+                }
+                return strcmp((string)$b['created_at'], (string)$a['created_at']);
+            });
+        }
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Tickets']);
         $view->render('tickets/index', compact('tickets', 'showArchived'));
@@ -75,7 +107,7 @@ class TicketController
         $auth = Auth::instance();
         $user = $auth->user();
 
-        if ($user['role'] === 'tenant') {
+        if (is_tenant_only_user($user)) {
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id
@@ -83,7 +115,7 @@ class TicketController
                  WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
                 [$auth->id()]
             );
-        } elseif ($user['role'] === 'admin') {
+        } elseif (is_admin_user($user)) {
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id 
@@ -102,6 +134,22 @@ class TicketController
                  WHERE p.company_id IN ({$companyIdList}) AND p.archived_at IS NULL 
                  ORDER BY p.name"
             );
+        }
+
+        if (is_tenant_user($user) && !is_tenant_only_user($user)) {
+            $seenIds = array_map(static fn($p) => (int)$p['id'], $properties);
+            $own = Database::fetchAll(
+                "SELECT p.*, u.name as landlord_name FROM properties p
+                 JOIN users u ON u.id = p.landlord_id
+                 JOIN property_tenant pt ON pt.property_id = p.id
+                 WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
+                [$auth->id()]
+            );
+            foreach ($own as $property) {
+                if (!in_array((int)$property['id'], $seenIds, true)) {
+                    $properties[] = $property;
+                }
+            }
         }
 
         $categories = ['plumbing', 'electrical', 'hvac', 'appliances', 'structural', 'pest_control', 'general_repair', 'other'];
@@ -168,7 +216,7 @@ class TicketController
         Access::require(Access::ticket($id));
 
         $user = Auth::instance()->user();
-        if ($user['role'] === 'tenant') {
+        if (is_tenant_only_user($user)) {
             if ($ticket['status'] === 'closed') {
                 http_response_code(403);
                 require base_path('www/Views/errors/403.php');
@@ -479,7 +527,7 @@ class TicketController
         Access::require(Access::ticket($id));
 
         $user = Auth::instance()->user();
-        if ($user['role'] === 'tenant') {
+        if (is_tenant_only_user($user)) {
             if ($ticket['status'] === 'closed') {
                 http_response_code(403);
                 require base_path('www/Views/errors/403.php');
@@ -532,13 +580,13 @@ class TicketController
         Access::require(Access::ticket($ticketId));
 
         // IDOR check: verify user has access to this ticket
-        if ($user['role'] === 'tenant') {
+        if (is_tenant_only_user($user)) {
             if ((int)$ticket['tenant_id'] !== (int)$user['id']) {
                 http_response_code(403);
                 require base_path('www/Views/errors/403.php');
                 return;
             }
-        } elseif (!in_array($user['role'], ['admin', 'landlord', 'property_manager', 'maintenance'])) {
+        } elseif (!is_staff_access_user($user)) {
             http_response_code(403);
             require base_path('www/Views/errors/404.php');
             return;

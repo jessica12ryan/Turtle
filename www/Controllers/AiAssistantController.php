@@ -338,7 +338,7 @@ class AiAssistantController
 
     private function buildSystemPrompt(array $user, array $context): string
     {
-        $roleLabel = ucwords(str_replace('_', ' ', (string)$user['role']));
+        $roleLabel = ucwords(str_replace('_', ' ', (string)(highest_role($user) ?? $user['role'])));
 
         $prompt = "You are an AI assistant for a property management application called Turtle. ";
         $prompt .= "The current user is {$roleLabel}. ";

@@ -35,6 +35,11 @@
                             <?php if ($tenant['archived_at']): ?>
                                 <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded ml-1"><?= __('Archived') ?></span>
                             <?php endif; ?>
+                            <?php if (!empty($tenant['secondary_roles'])): ?>
+                                <?php foreach (array_map('trim', explode(',', (string)$tenant['secondary_roles'])) as $secondaryRole): ?>
+                                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded ml-1"><?= ucwords(str_replace('_', ' ', $secondaryRole)) ?></span>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                             <?php if (!$tenant['is_main_tenant'] && !empty($tenant['primary_tenant_name'])): ?>
                                 <div class="text-xs text-gray-500 mt-0.5"><?= __('Primary Tenant') ?>: <?= h($tenant['primary_tenant_name']) ?></div>
                             <?php endif; ?>

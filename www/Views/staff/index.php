@@ -26,9 +26,13 @@
             </thead>
             <tbody class="divide-y divide-gray-200">
                 <?php foreach ($staff as $s): ?>
+                    <?php $isTenantAccount = ($s['role'] ?? '') === 'tenant'; ?>
                     <tr class="hover:bg-gray-50 <?= $s['archived_at'] ? 'opacity-60' : '' ?>">
                         <td class="px-6 py-4">
-                            <a href="/staff/<?= $s['id'] ?>" class="text-blue-600 hover:underline font-medium"><?= h($s['name']) ?></a>
+                            <a href="<?= $isTenantAccount ? '/tenants/' . (int)$s['id'] : '/staff/' . (int)$s['id'] ?>" class="text-blue-600 hover:underline font-medium"><?= h($s['name']) ?></a>
+                            <?php if ($isTenantAccount): ?>
+                                <span class="text-xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded ml-1"><?= __('Tenant account') ?></span>
+                            <?php endif; ?>
                             <?php if ($s['archived_at']): ?>
                                 <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded ml-1"><?= __('Archived') ?></span>
                             <?php endif; ?>
@@ -43,7 +47,11 @@
                             <?php endif; ?>
                         </td>
                         <td class="px-6 py-4 space-x-2">
-                            <?php if (!$s['archived_at']): ?>
+                            <?php if ($isTenantAccount): ?>
+                                <?php if (can('tenants.edit')): ?>
+                                    <a href="/tenants/<?= (int)$s['id'] ?>/edit" data-tooltip="<?= __('Edit this tenant') ?>" class="text-blue-600 hover:underline text-sm"><?= __('Edit') ?></a>
+                                <?php endif; ?>
+                            <?php elseif (!$s['archived_at']): ?>
                                 <?php if (can('staff.edit')): ?>
                                     <a href="/staff/<?= $s['id'] ?>/edit" data-tooltip="<?= __('Edit this item') ?>" class="text-blue-600 hover:underline text-sm"><?= __('Edit') ?></a>
                                 <?php endif; ?>

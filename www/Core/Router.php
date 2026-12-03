@@ -125,49 +125,63 @@ class Router
                 }
                 break;
             case 'role:admin':
-                if (!$auth->check() || $auth->user()['role'] !== 'admin') {
+                if (!$auth->check() || !\is_admin_user($auth->user())) {
                     http_response_code(403);
                     require base_path('www/Views/errors/403.php');
                     exit;
                 }
                 break;
             case 'role:admin,landlord':
-                if (!$auth->check() || !in_array($auth->user()['role'], ['admin', 'landlord'])) {
+                $user = $auth->check() ? $auth->user() : null;
+                if (!$user || (!\is_admin_user($user) && !\has_role($user, 'landlord'))) {
                     http_response_code(403);
                     require base_path('www/Views/errors/403.php');
                     exit;
                 }
                 break;
             case 'role:landlord':
-                if (!$auth->check() || !in_array($auth->user()['role'], ['admin', 'landlord'])) {
+                $user = $auth->check() ? $auth->user() : null;
+                if (!$user || (!\is_admin_user($user) && !\has_role($user, 'landlord'))) {
                     http_response_code(403);
                     require base_path('www/Views/errors/403.php');
                     exit;
                 }
                 break;
             case 'role:landlord,property_manager':
-                if (!$auth->check() || !in_array($auth->user()['role'], ['admin', 'landlord', 'property_manager'])) {
+                $user = $auth->check() ? $auth->user() : null;
+                if (
+                    !$user
+                    || (!\is_admin_user($user)
+                        && !\has_role($user, 'landlord')
+                        && !\has_role($user, 'property_manager'))
+                ) {
                     http_response_code(403);
                     require base_path('www/Views/errors/403.php');
                     exit;
                 }
                 break;
             case 'role:admin,landlord,property_manager':
-                if (!$auth->check() || !in_array($auth->user()['role'], ['admin', 'landlord', 'property_manager'])) {
+                $user = $auth->check() ? $auth->user() : null;
+                if (
+                    !$user
+                    || (!\is_admin_user($user)
+                        && !\has_role($user, 'landlord')
+                        && !\has_role($user, 'property_manager'))
+                ) {
                     http_response_code(403);
                     require base_path('www/Views/errors/403.php');
                     exit;
                 }
                 break;
             case 'role:tenant':
-                if (!$auth->check() || $auth->user()['role'] !== 'tenant') {
+                if (!$auth->check() || !\has_role($auth->user(), 'tenant')) {
                     http_response_code(403);
                     require base_path('www/Views/errors/403.php');
                     exit;
                 }
                 break;
             case 'role:staff':
-                if (!$auth->check() || !in_array($auth->user()['role'], ['admin', 'landlord', 'property_manager', 'maintenance'])) {
+                if (!$auth->check() || !\is_staff_access_user($auth->user())) {
                     http_response_code(403);
                     require base_path('www/Views/errors/403.php');
                     exit;

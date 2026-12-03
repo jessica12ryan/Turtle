@@ -78,6 +78,20 @@
         <div class="mb-4">
             <?php $currentTimezone = old('timezone'); require base_path('www/Views/partials/timezone.php'); ?>
         </div>
+        <?php if (!empty($canAssignSecondaryRoles)): ?>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Additional staff access') ?></label>
+                <p class="text-xs text-gray-500 mb-2"><?= __('This tenant can also use staff features granted by these roles.') ?></p>
+                <div class="space-y-2">
+                    <?php foreach (tenant_secondary_roles() as $role): ?>
+                        <label class="flex items-center">
+                            <input type="checkbox" name="secondary_roles[]" value="<?= h($role) ?>" <?= in_array($role, $tenantSecondaryRoles, true) ? 'checked' : '' ?> class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2 text-sm text-gray-700"><?= ucwords(str_replace('_', ' ', $role)) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endif; ?>
         <div class="mb-6">
             <label class="flex items-center">
                 <input type="checkbox" name="send_welcome_email" value="1" checked class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">

@@ -63,7 +63,7 @@ class ResourceController
 
         $auth = \App\Core\Auth::instance();
         $user = $auth->user();
-        $isStaff = $user && $user['role'] !== 'tenant';
+        $isStaff = $user && is_staff_access_user($user);
 
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Resources']);

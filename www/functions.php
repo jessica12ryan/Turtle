@@ -1099,6 +1099,58 @@ function is_tenant_only_user(array $user): bool
     return !array_intersect($roles, ['admin', 'landlord', 'property_manager', 'maintenance']);
 }
 
+/**
+ * Role precedence, highest authority first. Lower rank wins.
+ */
+function role_rank(string $role): int
+{
+    return [
+        'admin' => 0,
+        'landlord' => 1,
+        'property_manager' => 2,
+        'maintenance' => 3,
+        'tenant' => 4,
+    ][$role] ?? 99;
+}
+
+/**
+ * The strongest role granted by the user's primary and secondary roles.
+ */
+function highest_role(array $user): ?string
+{
+    $highest = null;
+    foreach (effective_roles($user) as $role) {
+        if ($highest === null || role_rank($role) < role_rank($highest)) {
+            $highest = $role;
+        }
+    }
+    return $highest;
+}
+
+/** Whether the user has any staff role, primary or secondary. */
+function is_staff_access_user(array $user): bool
+{
+    return (bool) array_intersect(
+        effective_roles($user),
+        ['admin', 'landlord', 'property_manager', 'maintenance']
+    );
+}
+
+/** Whether the user has the tenant role, primary or secondary. */
+function is_tenant_user(array $user): bool
+{
+    return has_role($user, 'tenant');
+}
+
+/**
+ * Secondary roles that may be assigned to a tenant account.
+ * Tenants cannot be escalated to admin or landlord.
+ */
+function tenant_secondary_roles(): array
+{
+    return ['property_manager', 'maintenance'];
+}
+
 function is_property_manager_user(array $user): bool
 {
     return has_role($user, 'property_manager');
@@ -1119,49 +1171,58 @@ function accessible_property_ids(array $user): array
         ));
     }
 
-    if (is_tenant_only_user($user)) {
-        return array_map('intval', array_column(
+    $ids = [];
+    $seen = [];
+
+    // Tenant access is additive: a tenant with staff secondary roles keeps
+    // access to their own active tenancy as well as their staff scope.
+    if (is_tenant_user($user)) {
+        foreach (
             \App\Core\Database::fetchAll(
                 "SELECT p.id FROM properties p
                  JOIN property_tenant pt ON pt.property_id = p.id
                  WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
                 [$user['id']]
-            ),
-            'id'
-        ));
-    }
-
-    $companyIds = user_company_ids((int)($user['id'] ?? 0));
-    $candidates = [];
-    if ($companyIds !== []) {
-        $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
-        $candidates = \App\Core\Database::fetchAll(
-            "SELECT id, company_id, property_manager_id FROM properties
-             WHERE company_id IN ({$placeholders}) AND archived_at IS NULL",
-            $companyIds
-        );
-    }
-    if (is_property_manager_user($user)) {
-        $managed = \App\Core\Database::fetchAll(
-            "SELECT id, company_id, property_manager_id FROM properties
-             WHERE property_manager_id = ? AND archived_at IS NULL",
-            [$user['id']]
-        );
-        $candidates = array_merge($candidates, $managed);
-    }
-
-    $seen = [];
-    $ids = [];
-    foreach ($candidates as $property) {
-        $id = (int)$property['id'];
-        if (isset($seen[$id])) {
-            continue;
-        }
-        $seen[$id] = true;
-        if (user_can_access_property($user, $property, $companyIds)) {
+            ) as $row
+        ) {
+            $id = (int)$row['id'];
             $ids[] = $id;
+            $seen[$id] = true;
         }
     }
+
+    if (is_staff_access_user($user)) {
+        $companyIds = user_company_ids((int)($user['id'] ?? 0));
+        $candidates = [];
+        if ($companyIds !== []) {
+            $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
+            $candidates = \App\Core\Database::fetchAll(
+                "SELECT id, company_id, property_manager_id FROM properties
+                 WHERE company_id IN ({$placeholders}) AND archived_at IS NULL",
+                $companyIds
+            );
+        }
+        if (is_property_manager_user($user)) {
+            $managed = \App\Core\Database::fetchAll(
+                "SELECT id, company_id, property_manager_id FROM properties
+                 WHERE property_manager_id = ? AND archived_at IS NULL",
+                [$user['id']]
+            );
+            $candidates = array_merge($candidates, $managed);
+        }
+
+        foreach ($candidates as $property) {
+            $id = (int)$property['id'];
+            if (isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+            if (user_can_access_property($user, $property, $companyIds)) {
+                $ids[] = $id;
+            }
+        }
+    }
+
     return $ids;
 }
 
@@ -1564,10 +1625,10 @@ function propertyNotificationRecipients(int $propertyId, string $event, string $
             return [];
         }
         $user = \App\Core\Database::fetch(
-            "SELECT id, name, email, role FROM users WHERE id = ? AND archived_at IS NULL",
+            "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
             [$recipientId]
         );
-        if ($user === null || ($user['role'] ?? '') === 'tenant') {
+        if ($user === null || is_tenant_only_user($user)) {
             return [];
         }
         return [$user];

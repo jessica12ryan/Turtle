@@ -18,7 +18,7 @@ class LeaseController
         $showArchived = !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND l.archived_at IS NULL';
 
-        if ($user['role'] === 'tenant') {
+        if (is_tenant_only_user($user)) {
             $leases = Database::fetchAll(
                 "SELECT l.*, p.name as property_name FROM leases l 
                  JOIN properties p ON p.id = l.property_id 
@@ -27,7 +27,7 @@ class LeaseController
                  ORDER BY l.archived_at IS NULL DESC, l.created_at DESC",
                 [$auth->id()]
             );
-        } elseif ($user['role'] === 'admin') {
+        } elseif (is_admin_user($user)) {
             $leases = Database::fetchAll(
                 "SELECT l.*, p.name as property_name, u.name as landlord_name,
                  (SELECT COUNT(*) FROM documents WHERE documentable_type = 'lease' AND documentable_id = l.id AND archived_at IS NULL) as documents_count,
@@ -44,7 +44,7 @@ class LeaseController
                 [$auth->id()]
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $pmClause = $user['role'] === 'property_manager' ? ' AND p.property_manager_id = ?' : '';
+            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
             $pmParams = $pmClause ? [$auth->id()] : [];
 
             $leases = Database::fetchAll(
@@ -58,6 +58,24 @@ class LeaseController
                  ORDER BY l.archived_at IS NULL DESC, l.created_at DESC",
                 $pmParams
             );
+        }
+
+        // Keep the tenant's own active lease visible alongside staff scope.
+        if (is_tenant_user($user) && !is_tenant_only_user($user)) {
+            $seenIds = array_map(static fn($l) => (int)$l['id'], $leases);
+            $own = Database::fetchAll(
+                "SELECT l.*, p.name as property_name FROM leases l
+                 JOIN properties p ON p.id = l.property_id
+                 JOIN property_tenant pt ON pt.property_id = l.property_id
+                 WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL{$archivedClause}
+                 ORDER BY l.archived_at IS NULL DESC, l.created_at DESC",
+                [$auth->id()]
+            );
+            foreach ($own as $lease) {
+                if (!in_array((int)$lease['id'], $seenIds, true)) {
+                    $leases[] = $lease;
+                }
+            }
         }
 
         // Get document counts for each lease
@@ -77,7 +95,7 @@ class LeaseController
     public function create(): void
     {
         $user = Auth::instance()->user();
-        if ($user['role'] === 'admin') {
+        if (is_admin_user($user)) {
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name,
                  " . Tenancy::mainTenantIdSql('p') . " as main_tenant_id
@@ -94,7 +112,7 @@ class LeaseController
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
 
-            $pmClause = $user['role'] === 'property_manager' ? ' AND p.property_manager_id = ?' : '';
+            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
             $params = $pmClause ? [$user['id']] : [];
 
             $properties = Database::fetchAll(
@@ -136,7 +154,7 @@ class LeaseController
         }
 
         $noTenantProperties = [];
-        if ($user['role'] === 'admin') {
+        if (is_admin_user($user)) {
             $noTenantProperties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id
@@ -150,7 +168,7 @@ class LeaseController
                 [$user['id']]
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $pmClause2 = $user['role'] === 'property_manager' ? ' AND p.property_manager_id = ?' : '';
+            $pmClause2 = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
             $params2 = $pmClause2 ? [$user['id']] : [];
             $noTenantProperties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 

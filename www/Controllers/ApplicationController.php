@@ -163,10 +163,10 @@ class ApplicationController
             $user = Auth::instance()->user();
             $pmClause = '';
             $params = [];
-            if ($user['role'] === 'property_manager') {
+            if (is_property_manager_user($user) && highest_role($user) === 'property_manager') {
                 $pmClause = ' AND p.property_manager_id = ?';
                 $params[] = $user['id'];
-            } elseif ($user['role'] !== 'admin') {
+            } elseif (!is_admin_user($user)) {
                 $companyIds = Database::fetchAll(
                     "SELECT company_id FROM company_user WHERE user_id = ?",
                     [$user['id']]
@@ -206,10 +206,10 @@ class ApplicationController
             $user = Auth::instance()->user();
             $pmClause = '';
             $params = [$id];
-            if ($user['role'] === 'property_manager') {
+            if (is_property_manager_user($user) && highest_role($user) === 'property_manager') {
                 $pmClause = ' AND p.property_manager_id = ?';
                 $params[] = $user['id'];
-            } elseif ($user['role'] !== 'admin') {
+            } elseif (!is_admin_user($user)) {
                 $companyIds = Database::fetchAll(
                     "SELECT company_id FROM company_user WHERE user_id = ?",
                     [$user['id']]

@@ -18,8 +18,8 @@ class MessageController
         $me = Auth::instance()->id();
         $cutoff = time() - PRESENCE_TIMEOUT_SECONDS;
         $presenceSeconds = PRESENCE_TIMEOUT_SECONDS;
-        $senderRole = Auth::instance()->user()['role'] ?? '';
-        $tenantFilter = $senderRole === 'tenant' ? " AND u.role != 'tenant'" : '';
+        $sender = Auth::instance()->user();
+        $tenantFilter = ($sender && is_tenant_only_user($sender)) ? " AND u.role != 'tenant'" : '';
 
         try {
             $rows = Database::fetchAll(
@@ -91,7 +91,8 @@ class MessageController
             return;
         }
 
-        if ((Auth::instance()->user()['role'] ?? '') === 'tenant' && $recipient['role'] === 'tenant') {
+        $sender = Auth::instance()->user();
+        if ($sender && is_tenant_only_user($sender) && $recipient['role'] === 'tenant') {
             http_response_code(403);
             echo json_encode(['error' => 'Tenants cannot message other tenants.']);
             return;
@@ -189,7 +190,7 @@ class MessageController
         }
 
         $sender = Auth::instance()->user();
-        if ($sender['role'] === 'tenant' && $recipient['role'] === 'tenant') {
+        if (is_tenant_only_user($sender) && $recipient['role'] === 'tenant') {
             http_response_code(403);
             echo json_encode(['error' => 'Tenants cannot message other tenants.']);
             return;

@@ -3,7 +3,7 @@ $auth = \App\Core\Auth::instance();
 $user = $auth->user();
 $isImpersonating = $auth->isImpersonating();
 $impersonator = $isImpersonating ? $auth->impersonator() : null;
-$canViewAs = !$isImpersonating && ($user['role'] ?? '') === 'admin';
+$canViewAs = !$isImpersonating && $user !== null && is_admin_user($user);
 $unread = \App\Core\Database::fetch("SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND read_at IS NULL AND (type IS NULL OR type != 'message')", [$user['id']])['count'] ?? 0;
 $listedPropertyCount = (int) (\App\Core\Database::fetch("SELECT COUNT(*) as count FROM properties WHERE listed = 1 AND archived_at IS NULL")['count'] ?? 0);
 $logoUrl = site_logo();
@@ -62,7 +62,7 @@ $isDefaultLogo = $logoUrl === '/assets/logo.svg';
                         <?php if ($canViewAs): ?>
                             <a href="/view-as" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-slate-800" data-tooltip="<?= __('View the app as another account') ?>"><?= __('View As') ?></a>
                         <?php endif; ?>
-                        <?php if ($user['role'] === 'admin'): ?>
+                        <?php if (is_admin_user($user)): ?>
                             <a href="/settings" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-slate-800" data-tooltip="<?= __('Open settings') ?>"><?= __('Settings') ?></a>
                         <?php endif; ?>
                         <?php if ($isImpersonating && $impersonator): ?>

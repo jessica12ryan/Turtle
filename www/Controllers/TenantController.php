@@ -12,6 +12,23 @@ use App\Core\Tenancy;
 
 class TenantController
 {
+    /** Only admins and landlords may grant staff roles to a tenant account. */
+    private function canAssignSecondaryRoles(?array $user = null): bool
+    {
+        $user ??= Auth::instance()->user();
+        return $user !== null && (is_admin_user($user) || has_role($user, 'landlord'));
+    }
+
+    /** Read, validate, and normalize the tenant secondary-role selection. */
+    private function parseSecondaryRoles(): array
+    {
+        $roles = $_POST['secondary_roles'] ?? [];
+        if (!is_array($roles)) {
+            return [];
+        }
+        return array_values(array_intersect($roles, tenant_secondary_roles()));
+    }
+
     private function getPropertyTenant(int $tenantId): ?array
     {
         return Database::fetch(
@@ -115,7 +132,7 @@ class TenantController
                  WHERE pt2.property_id = p.id AND pt2.is_main_tenant = 1
                  ORDER BY (pt2.moved_out_at IS NULL) DESC, pt2.id ASC LIMIT 1) AS primary_tenant_name";
 
-        if ($user['role'] === 'admin') {
+        if (is_admin_user($user)) {
             $tenants = Database::fetchAll(
                 "SELECT u.*, pt.is_main_tenant, pt.moved_out_at, pt.assigned_at,
                  p.name as property_name, p.id as property_id,
@@ -133,7 +150,7 @@ class TenantController
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
 
-            $pmClause = $user['role'] === 'property_manager' ? ' AND p.property_manager_id = ?' : '';
+            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
             $params = $pmClause ? [Auth::instance()->id()] : [];
 
             $tenants = Database::fetchAll(
@@ -157,7 +174,7 @@ class TenantController
     public function create(): void
     {
         $user = Auth::instance()->user();
-        if ($user['role'] === 'admin') {
+        if (is_admin_user($user)) {
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id 
@@ -171,7 +188,7 @@ class TenantController
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
 
-            $pmClause = $user['role'] === 'property_manager' ? ' AND p.property_manager_id = ?' : '';
+            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
             $params = $pmClause ? [$user['id']] : [];
 
             $properties = Database::fetchAll(
@@ -204,9 +221,13 @@ class TenantController
             }
         }
 
+        $canAssignSecondaryRoles = $this->canAssignSecondaryRoles($user);
+        $oldSecondary = old_raw('secondary_roles');
+        $tenantSecondaryRoles = is_array($oldSecondary) ? $oldSecondary : (strlen((string)$oldSecondary) ? [$oldSecondary] : []);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Invite Tenant']);
-        $view->render('tenants/create', compact('properties', 'mainTenants'));
+        $view->render('tenants/create', compact('properties', 'mainTenants', 'canAssignSecondaryRoles', 'tenantSecondaryRoles'));
     }
 
     public function store(): void
@@ -270,12 +291,14 @@ class TenantController
         $password = bin2hex(random_bytes(6));
         $timezone = $_POST['timezone'] ?: null;
         $language = $_POST['language'] ?: null;
+        $secondaryRoles = $this->canAssignSecondaryRoles() ? $this->parseSecondaryRoles() : [];
+        $secondaryRolesStr = $secondaryRoles !== [] ? implode(',', $secondaryRoles) : null;
 
         try {
             Database::beginTransaction();
             $tenantId = Database::insert(
-                "INSERT INTO users (name, email, phone, password, role, theme, timezone, language, must_change_password, created_at, updated_at) VALUES (?, ?, ?, ?, 'tenant', 'system', ?, ?, 1, NOW(), NOW())",
-                [$_POST['name'], $_POST['email'], $phone, password_hash($password, PASSWORD_DEFAULT), $timezone, $language]
+                "INSERT INTO users (name, email, phone, password, role, theme, timezone, language, secondary_roles, must_change_password, created_at, updated_at) VALUES (?, ?, ?, ?, 'tenant', 'system', ?, ?, ?, 1, NOW(), NOW())",
+                [$_POST['name'], $_POST['email'], $phone, password_hash($password, PASSWORD_DEFAULT), $timezone, $language, $secondaryRolesStr]
             );
 
             $isMain = !$existingMain ? 1 : 0;
@@ -385,7 +408,7 @@ class TenantController
         $pt = $this->getPropertyTenant($id);
 
         $user = Auth::instance()->user();
-        if ($user['role'] === 'admin') {
+        if (is_admin_user($user)) {
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id 
@@ -399,7 +422,7 @@ class TenantController
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
 
-            $pmClause = $user['role'] === 'property_manager' ? ' AND p.property_manager_id = ?' : '';
+            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
             $params = $pmClause ? [$user['id']] : [];
 
             $properties = Database::fetchAll(
@@ -433,9 +456,14 @@ class TenantController
             );
         }
 
+        $canAssignSecondaryRoles = $this->canAssignSecondaryRoles();
+        $tenantSecondaryRoles = !empty($tenant['secondary_roles'])
+            ? array_map('trim', explode(',', (string)$tenant['secondary_roles']))
+            : [];
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Edit Tenant']);
-        $view->render('tenants/edit', compact('tenant', 'properties', 'mainTenant'));
+        $view->render('tenants/edit', compact('tenant', 'properties', 'mainTenant', 'canAssignSecondaryRoles', 'tenantSecondaryRoles'));
     }
 
     public function update(int $id): void
@@ -448,7 +476,9 @@ class TenantController
         Access::require(Access::tenant($id));
 
         $currentUser = Auth::instance()->user();
-        $canEditEmail = in_array($currentUser['role'] ?? '', ['admin', 'landlord']);
+        $canEditEmail = $currentUser !== null
+            && (is_admin_user($currentUser) || has_role($currentUser, 'landlord'));
+        $canAssignSecondaryRoles = $this->canAssignSecondaryRoles($currentUser);
 
         // Normalize before validation so the rule sees what will be stored.
         $_POST['phone'] = $this->normalizePhone((string)($_POST['phone'] ?? ''));
@@ -490,6 +520,12 @@ class TenantController
         $mustChange = !empty($_POST['must_change_password']) ? 1 : 0;
         $sql .= ", must_change_password = ?";
         $params[] = $mustChange;
+
+        if ($canAssignSecondaryRoles) {
+            $secondaryRoles = $this->parseSecondaryRoles();
+            $sql .= ", secondary_roles = ?";
+            $params[] = $secondaryRoles !== [] ? implode(',', $secondaryRoles) : null;
+        }
 
         $sql .= " WHERE id = ?";
         $params[] = $id;

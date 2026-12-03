@@ -46,13 +46,21 @@ class StaffController
         $visibleIds = [];
         foreach (
             Database::fetchAll(
-                "SELECT u.id, u.role FROM users u
+                "SELECT u.id, u.role, u.secondary_roles FROM users u
              WHERE 1=1{$archivedClause}
-             AND u.role IN ('admin','landlord','property_manager','maintenance')",
+             AND (
+                 u.role IN ('admin','landlord','property_manager','maintenance')
+                 OR (u.role = 'tenant' AND (
+                     FIND_IN_SET('property_manager', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0
+                     OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0
+                 ))
+             )",
                 []
             ) as $candidate
         ) {
-            if (Access::canManageUser($candidate, $viewer)) {
+            $visible = Access::canManageUser($candidate, $viewer)
+                || (($candidate['role'] ?? '') === 'tenant' && Access::tenant((int)$candidate['id'], $viewer));
+            if ($visible) {
                 $visibleIds[] = (int)$candidate['id'];
             }
         }

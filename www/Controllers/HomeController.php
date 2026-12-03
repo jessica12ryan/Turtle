@@ -14,11 +14,18 @@ class HomeController
     {
         $auth = Auth::instance();
         $user = $auth->user();
-        $role = $user['role'];
+        $role = highest_role($user) ?? $user['role'];
         $isAdmin = is_admin_user($user);
-        $isTenant = is_tenant_only_user($user);
+        $isTenantOnly = is_tenant_only_user($user);
 
-        if ($isTenant) {
+        // Tenant widgets are populated for anyone with the tenant role. A
+        // tenant who also has staff roles keeps both dashboards.
+        $properties = [];
+        $openTickets = [];
+        $leases = [];
+        $rentInfo = [];
+
+        if (is_tenant_user($user)) {
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN property_tenant pt ON pt.property_id = p.id 
@@ -77,23 +84,25 @@ class HomeController
                 $rentInfo[] = $tp;
             }
 
-            $stats = [];
-            $stats['properties'] = count($properties);
-            $stats['tickets'] = $allTickets['cnt'] ?? 0;
-            $stats['leases'] = count($leases);
-            $stats['open_tickets'] = count($openTickets);
+            if ($isTenantOnly) {
+                $stats = [];
+                $stats['properties'] = count($properties);
+                $stats['tickets'] = $allTickets['cnt'] ?? 0;
+                $stats['leases'] = count($leases);
+                $stats['open_tickets'] = count($openTickets);
 
-            $alerts = [];
+                $alerts = [];
+                $recentTickets = [];
 
-            $recentTickets = [];
-
-            $view = new View();
-            $view->layout('layouts/main', ['title' => 'Home']);
-            $view->render('home/index', compact('alerts', 'stats', 'role', 'properties', 'openTickets', 'leases', 'recentTickets', 'rentInfo'));
-            return;
+                $view = new View();
+                $view->layout('layouts/main', ['title' => 'Home']);
+                $view->render('home/index', compact('alerts', 'stats', 'role', 'properties', 'openTickets', 'leases', 'recentTickets', 'rentInfo'));
+                return;
+            }
         }
 
         $alerts = [];
+        $recentTickets = [];
 
         // Telemetry opt-in nudge: the tenant branch returns above, so every
         // role reaching here is staff. Link to Settings only for admins.
@@ -244,6 +253,6 @@ class HomeController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Home']);
-        $view->render('home/index', compact('alerts', 'stats', 'role', 'recentTickets'));
+        $view->render('home/index', compact('alerts', 'stats', 'role', 'recentTickets', 'properties', 'openTickets', 'leases', 'rentInfo'));
     }
 }

@@ -98,6 +98,6 @@ class ImpersonationController
 
     private function isAdmin(?array $user): bool
     {
-        return $user !== null && ($user['role'] ?? '') === 'admin';
+        return $user !== null && is_admin_user($user);
     }
 }

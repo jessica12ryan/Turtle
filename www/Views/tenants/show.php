@@ -31,6 +31,16 @@
                 <dt class="text-sm text-gray-500"><?= __('Role') ?></dt>
                 <dd class="text-sm font-medium"><?= $tenant['is_main_tenant'] ? __('Main Tenant') : __('Additional Tenant') ?></dd>
             </div>
+            <?php if (!empty($tenant['secondary_roles'])): ?>
+                <div class="flex justify-between">
+                    <dt class="text-sm text-gray-500"><?= __('Staff access') ?></dt>
+                    <dd class="text-sm font-medium">
+                        <?php foreach (array_map('trim', explode(',', (string)$tenant['secondary_roles'])) as $secondaryRole): ?>
+                            <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded"><?= ucwords(str_replace('_', ' ', $secondaryRole)) ?></span>
+                        <?php endforeach; ?>
+                    </dd>
+                </div>
+            <?php endif; ?>
             <div class="flex justify-between">
                 <dt class="text-sm text-gray-500"><?= __('Assigned') ?></dt>
                 <dd class="text-sm text-gray-600"><?= display_time($tenant['assigned_at']) ?></dd>

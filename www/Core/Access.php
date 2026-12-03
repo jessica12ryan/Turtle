@@ -51,7 +51,7 @@ class Access
             return true;
         }
 
-        if (\is_tenant_only_user($actor)) {
+        if (\is_tenant_user($actor)) {
             // A tenant may see the avatar of the landlord/PM of their property.
             $row = Database::fetch(
                 "SELECT 1 FROM property_tenant pt
@@ -60,7 +60,12 @@ class Access
                    AND (p.landlord_id = ? OR p.property_manager_id = ?) LIMIT 1",
                 [$actor['id'], $userId, $userId]
             );
-            return (bool)$row;
+            if ($row) {
+                return true;
+            }
+            if (\is_tenant_only_user($actor)) {
+                return false;
+            }
         }
 
         // Staff may see avatars of other staff in a shared company.
@@ -95,7 +100,7 @@ class Access
         if (!$actor) {
             return false;
         }
-        if (($actor['role'] ?? '') === 'admin') {
+        if (\is_admin_user($actor)) {
             return true;
         }
         if ((int)($actor['id'] ?? 0) === (int)($target['id'] ?? 0)) {
@@ -104,8 +109,8 @@ class Access
             return true;
         }
 
-        $actorLevel = self::LEVELS[$actor['role'] ?? ''] ?? 99;
-        $targetLevel = self::LEVELS[$target['role'] ?? ''] ?? 99;
+        $actorLevel = self::LEVELS[\highest_role($actor) ?? ''] ?? 99;
+        $targetLevel = self::LEVELS[\highest_role($target) ?? ''] ?? 99;
         if ($actorLevel >= $targetLevel) {
             return false;
         }
@@ -128,10 +133,10 @@ class Access
         if (!$user) {
             return false;
         }
-        if (($user['role'] ?? '') === 'admin') {
+        if (\is_admin_user($user)) {
             return true;
         }
-        if (self::isTenantOnly($user)) {
+        if (\is_tenant_user($user)) {
             $row = Database::fetch(
                 "SELECT 1 FROM property_tenant pt
                  JOIN properties p ON p.id = pt.property_id
@@ -139,7 +144,12 @@ class Access
                    AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
                 [$propertyId, $user['id']]
             );
-            return (bool) $row;
+            if ($row) {
+                return true;
+            }
+            if (self::isTenantOnly($user)) {
+                return false;
+            }
         }
         $property = Database::fetch(
             "SELECT id, company_id, property_manager_id FROM properties WHERE id = ?",
@@ -154,7 +164,7 @@ class Access
         if (!$user) {
             return false;
         }
-        if (($user['role'] ?? '') === 'admin') {
+        if (\is_admin_user($user)) {
             return true;
         }
         if ((int)($user['id'] ?? 0) === $tenantId) {
@@ -181,7 +191,7 @@ class Access
         if (!$user) {
             return false;
         }
-        if (($user['role'] ?? '') === 'admin') {
+        if (\is_admin_user($user)) {
             return true;
         }
         $row = Database::fetch(
@@ -220,7 +230,7 @@ class Access
         if (!$doc) {
             return false;
         }
-        if (($user['role'] ?? '') === 'admin') {
+        if (\is_admin_user($user)) {
             return true;
         }
         if (($doc['documentable_type'] ?? '') === 'lease') {
@@ -257,7 +267,7 @@ class Access
         if (!$row) {
             return false;
         }
-        if (self::isTenantOnly($user)) {
+        if (\is_tenant_user($user)) {
             if ((int)$row['tenant_id'] === (int)($user['id'] ?? 0)) {
                 return true;
             }
@@ -266,7 +276,12 @@ class Access
                  WHERE tenant_id = ? AND property_id = ? AND moved_out_at IS NULL",
                 [$user['id'], $row['property_id']]
             );
-            return (bool) $link;
+            if ($link) {
+                return true;
+            }
+            if (self::isTenantOnly($user)) {
+                return false;
+            }
         }
         return self::property((int)$row['property_id'], $user);
     }

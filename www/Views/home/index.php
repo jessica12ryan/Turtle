@@ -110,7 +110,7 @@
     </div>
 <?php endif; ?>
 
-<?php if ($role === 'tenant' && !empty($rentInfo)): ?>
+<?php if (!empty($rentInfo)): ?>
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6">
         <div class="px-6 py-4 border-b dark:border-gray-700">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('My Rent') ?></h2>
@@ -148,7 +148,7 @@
     </div>
 <?php endif; ?>
 
-<?php if ($role === 'tenant' && !empty($properties)): ?>
+<?php if (!empty($properties)): ?>
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6">
         <div class="px-6 py-4 border-b dark:border-gray-700">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('My Properties') ?></h2>
@@ -164,7 +164,7 @@
     </div>
 <?php endif; ?>
 
-<?php if ($role === 'tenant' && !empty($openTickets)): ?>
+<?php if (!empty($openTickets)): ?>
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6">
         <div class="px-6 py-4 border-b dark:border-gray-700 flex justify-between items-center">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Open Tickets') ?></h2>

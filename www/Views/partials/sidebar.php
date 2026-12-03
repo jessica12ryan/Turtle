@@ -3,7 +3,7 @@ $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $user = \App\Core\Auth::instance()->user();
 $logoUrl = site_logo();
 $isDefaultLogo = $logoUrl === '/assets/logo.svg';
-$guestChatUnread = can('guest_chats.access') && ($user['role'] ?? '') !== 'tenant'
+$guestChatUnread = can('guest_chats.access') && $user && is_staff_access_user($user)
     ? \App\Core\GuestChat::unreadCount($user)
     : 0;
 
@@ -49,31 +49,31 @@ function navActive(string $prefix, string $currentUri): string
         if (can('properties.access')) {
             $items[] = ['/properties', __('Properties'), 'M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 21V9h2a2 2 0 012 2v10M3 21h18M8 7h2m2 0h2M8 11h2m2 0h2M8 15h2m2 0h2M10 21v-3h4v3'];
         }
-        if (can('rents.access') && $user['role'] !== 'tenant') {
+        if (can('rents.access') && is_staff_access_user($user)) {
             $items[] = ['/rent', __('Rent'), 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'];
         }
-        if (can('tenants.access') && $user['role'] !== 'tenant') {
+        if (can('tenants.access') && is_staff_access_user($user)) {
             $items[] = ['/tenants', __('Tenants'), 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'];
         }
-        if (can('leases.access') && $user['role'] !== 'tenant') {
+        if (can('leases.access') && is_staff_access_user($user)) {
             $items[] = ['/leases', __('Documents'), 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'];
         }
         if (can('tickets.access')) {
             $items[] = ['/tickets', __('Tickets'), 'M11 5a8 8 0 100 16 8 8 0 000-16zm0 0l3-3m-3 3l-3-3m3 3v6m0 0l3 3m-3-3l-3 3'];
         }
-        if (can('staff.access') && $user['role'] !== 'tenant') {
+        if (can('staff.access') && is_staff_access_user($user)) {
             $items[] = ['/staff', __('Staff'), 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'];
         }
         if (can('resources.access')) {
             $items[] = ['/resources', __('Resources'), 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'];
         }
-        if (can('calendar.access') && $user['role'] !== 'tenant') {
+        if (can('calendar.access') && is_staff_access_user($user)) {
             $items[] = ['/calendar', __('Calendar'), 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'];
         }
         if (can('applications.view')) {
             $items[] = ['/applications', __('Applications'), 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'];
         }
-        if (can('guest_chats.access') && $user['role'] !== 'tenant') {
+        if (can('guest_chats.access') && is_staff_access_user($user)) {
             $items[] = ['/guest-chats', __('Guest Chats'), 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z', $guestChatUnread];
         }
 

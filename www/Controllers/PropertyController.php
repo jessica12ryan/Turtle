@@ -41,13 +41,13 @@ class PropertyController
         $showArchived = !empty($_GET['show_archived']);
 
         $baseQuery = "p.*, u.name as landlord_name";
-        if ($user['role'] !== 'tenant') {
+        if (is_staff_access_user($user)) {
             $baseQuery .= ",
                  " . Tenancy::tenantCountSql('p') . " as tenants_count,
                  (SELECT COUNT(*) FROM tickets WHERE property_id = p.id AND archived_at IS NULL) as tickets_count";
         }
 
-        if ($user['role'] === 'tenant') {
+        if (is_tenant_only_user($user)) {
             $properties = Database::fetchAll(
                 "SELECT {$baseQuery} FROM properties p 
                  JOIN users u ON u.id = p.landlord_id
@@ -55,7 +55,7 @@ class PropertyController
                  WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
                 [$auth->id()]
             );
-        } elseif ($user['role'] === 'admin') {
+        } elseif (is_admin_user($user)) {
             $archivedClause = $showArchived ? '' : ' AND p.archived_at IS NULL';
             $properties = Database::fetchAll(
                 "SELECT {$baseQuery}, p.archived_at
@@ -72,7 +72,7 @@ class PropertyController
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
             $archivedClause = $showArchived ? '' : ' AND p.archived_at IS NULL';
 
-            $pmClause = $user['role'] === 'property_manager' ? ' AND p.property_manager_id = ?' : '';
+            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
             $params = $pmClause ? [$auth->id()] : [];
 
             $properties = Database::fetchAll(
@@ -83,6 +83,24 @@ class PropertyController
                  ORDER BY p.archived_at IS NULL DESC, p.name",
                 $params
             );
+        }
+
+        // A tenant with staff roles keeps their own active tenancy in the list
+        // in addition to their staff-scoped properties.
+        if (is_tenant_user($user) && !is_tenant_only_user($user)) {
+            $seenIds = array_map(static fn($p) => (int)$p['id'], $properties);
+            $own = Database::fetchAll(
+                "SELECT {$baseQuery} FROM properties p
+                 JOIN users u ON u.id = p.landlord_id
+                 JOIN property_tenant pt ON pt.property_id = p.id
+                 WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
+                [$auth->id()]
+            );
+            foreach ($own as $property) {
+                if (!in_array((int)$property['id'], $seenIds, true)) {
+                    $properties[] = $property;
+                }
+            }
         }
 
         // Attach main photo to each property — only for visible properties (scoped)
