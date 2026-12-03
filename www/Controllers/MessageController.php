@@ -250,11 +250,17 @@ class MessageController
             return;
         }
 
-        Database::execute(
-            "INSERT INTO user_presence (user_id, last_seen) VALUES (?, NOW())
-             ON DUPLICATE KEY UPDATE last_seen = NOW()",
-            [Auth::instance()->id()]
-        );
+        $auth = Auth::instance();
+        // While viewing as another account, keep the real actor's presence
+        // fresh instead of marking the viewed tenant as online.
+        $presenceUserId = $auth->realId();
+        if ($presenceUserId !== null) {
+            Database::execute(
+                "INSERT INTO user_presence (user_id, last_seen) VALUES (?, NOW())
+                 ON DUPLICATE KEY UPDATE last_seen = NOW()",
+                [$presenceUserId]
+            );
+        }
 
         echo json_encode(['success' => true]);
     }

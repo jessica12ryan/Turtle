@@ -84,7 +84,7 @@ class StaffController
     public function create(): void
     {
         $roles = ['property_manager', 'maintenance'];
-        if (Auth::instance()->user()['role'] === 'admin') {
+        if (is_admin_user(Auth::instance()->user())) {
             $roles[] = 'landlord';
         }
 
@@ -107,7 +107,7 @@ class StaffController
             redirectBack();
         }
         $allowedRoles = ['property_manager', 'maintenance'];
-        if (Auth::instance()->user()['role'] === 'admin') {
+        if (is_admin_user(Auth::instance()->user())) {
             $allowedRoles[] = 'landlord';
         }
 
@@ -146,7 +146,7 @@ class StaffController
         );
 
         $creator = Auth::instance()->user();
-        if ($creator['role'] === 'admin') {
+        if (is_admin_user($creator)) {
             Database::execute(
                 "INSERT IGNORE INTO company_user (company_id, user_id) SELECT id, ? FROM companies",
                 [$userId]
@@ -243,7 +243,7 @@ class StaffController
 
         $editingSelf = $id === Auth::instance()->id();
         $canChangeOwnRoles = $editingSelf && in_array($staff['role'], ['admin', 'landlord']);
-        $isAdmin = Auth::instance()->user()['role'] === 'admin';
+        $isAdmin = is_admin_user(Auth::instance()->user());
 
         $roles = ['property_manager', 'maintenance'];
         if ($staff['role'] === 'landlord' || $staff['role'] === 'admin') {
@@ -297,7 +297,7 @@ class StaffController
             redirect('/staff/' . $id . '/edit');
         }
 
-        $isAdmin = Auth::instance()->user()['role'] === 'admin';
+        $isAdmin = is_admin_user(Auth::instance()->user());
 
         $validator = new Validator();
         $rules = ['name' => 'required|max:255'];
@@ -395,7 +395,10 @@ class StaffController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        $target = Database::fetch("SELECT * FROM users WHERE id = ? AND archived_at IS NULL", [$id]);
+        $target = Database::fetch(
+            "SELECT * FROM users WHERE id = ? AND archived_at IS NULL AND role IN ('admin','landlord','property_manager','maintenance')",
+            [$id]
+        );
         if (!$target) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
@@ -521,7 +524,10 @@ class StaffController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        $target = Database::fetch("SELECT * FROM users WHERE id = ? AND archived_at IS NULL", [$id]);
+        $target = Database::fetch(
+            "SELECT * FROM users WHERE id = ? AND archived_at IS NULL AND role IN ('admin','landlord','property_manager','maintenance')",
+            [$id]
+        );
         if (!$target) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
@@ -681,7 +687,10 @@ class StaffController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        $target = Database::fetch("SELECT * FROM users WHERE id = ?", [$id]);
+        $target = Database::fetch(
+            "SELECT * FROM users WHERE id = ? AND role IN ('admin','landlord','property_manager','maintenance')",
+            [$id]
+        );
         if (!$target) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');

@@ -215,9 +215,10 @@ class HomeController
 
         $recentTickets = [];
         $stats = [];
-        $propertyIdList = implode(',', accessible_property_ids($user)) ?: '0';
+        $accessiblePropertyIds = accessible_property_ids($user);
+        $propertyIdList = implode(',', $accessiblePropertyIds) ?: '0';
 
-        $stats['properties'] = count(explode(',', $propertyIdList));
+        $stats['properties'] = count($accessiblePropertyIds);
         $stats['tenants'] = Database::fetch(
             "SELECT COUNT(*) as count FROM property_tenant pt
              JOIN users u ON u.id = pt.tenant_id

@@ -1,3 +1,7 @@
+<?php
+$editor = \App\Core\Auth::instance()->user();
+$canEditEmail = $editor !== null && (is_admin_user($editor) || has_role($editor, 'landlord'));
+?>
 <h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Edit Tenant') ?></h1>
 <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
     <form method="POST" action="/tenants/<?= $tenant['id'] ?>/update">
@@ -7,8 +11,8 @@
             <input type="text" name="name" value="<?= h($tenant['name']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
         </div>
         <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Email') ?> <?php if (in_array(\App\Core\Auth::instance()->user()['role'] ?? '', ['admin', 'landlord'])): ?><span class="text-red-500">*</span><?php endif; ?></label>
-            <?php if (in_array(\App\Core\Auth::instance()->user()['role'] ?? '', ['admin', 'landlord'])): ?>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Email') ?> <?php if ($canEditEmail): ?><span class="text-red-500">*</span><?php endif; ?></label>
+            <?php if ($canEditEmail): ?>
                 <input type="email" name="email" value="<?= h($tenant['email']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
             <?php else: ?>
                 <input type="email" value="<?= h($tenant['email']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-100" disabled>

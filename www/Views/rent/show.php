@@ -159,7 +159,8 @@
                                     <button type="submit" class="text-orange-600 dark:text-orange-400 hover:underline"><?= __('Archive') ?></button>
                                 </form>
                             <?php endif; ?>
-                            <?php if ((\App\Core\Auth::instance()->user()['role'] ?? '') === 'admin'): ?>
+                            <?php $rentViewer = \App\Core\Auth::instance()->user(); ?>
+                            <?php if ($rentViewer !== null && is_admin_user($rentViewer)): ?>
                                 <form method="POST" action="/payments/<?= $pym['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this payment? This cannot be undone.') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                     <button type="submit" class="text-red-600 dark:text-red-400 hover:underline"><?= __('Delete') ?></button>
