@@ -72,14 +72,22 @@ class PropertyController
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
             $archivedClause = $showArchived ? '' : ' AND p.archived_at IS NULL';
 
-            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
-            $params = $pmClause ? [$auth->id()] : [];
+            $clauses = [];
+            $params = [];
+            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
+                $clauses[] = "p.company_id IN ({$companyIdList})";
+            }
+            if (is_property_manager_user($user)) {
+                $clauses[] = "p.property_manager_id = ?";
+                $params[] = $auth->id();
+            }
+            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
 
             $properties = Database::fetchAll(
                 "SELECT {$baseQuery}, p.archived_at
                  FROM properties p 
                  JOIN users u ON u.id = p.landlord_id 
-                 WHERE p.company_id IN ({$companyIdList}){$archivedClause}{$pmClause}
+                 WHERE {$scope}{$archivedClause}
                  ORDER BY p.archived_at IS NULL DESC, p.name",
                 $params
             );

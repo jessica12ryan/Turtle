@@ -33,32 +33,13 @@ class TicketController
             $params[] = $auth->id();
         } elseif (is_admin_user($user)) {
             // Admin sees all tickets
-        } elseif (highest_role($user) === 'maintenance') {
-            $companyIds = Database::fetchAll(
-                "SELECT company_id FROM company_user WHERE user_id = ?",
-                [$auth->id()]
-            );
-            $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $propertyIds = Database::fetchAll(
-                "SELECT id FROM properties WHERE company_id IN ({$companyIdList}) AND archived_at IS NULL"
-            );
-            $propertyIdList = implode(',', array_column($propertyIds, 'id')) ?: '0';
-            $query .= " AND (t.assigned_to = ? OR t.property_id IN ({$propertyIdList}))";
-            $params[] = $auth->id();
-        } else {
-            $companyIds = Database::fetchAll(
-                "SELECT company_id FROM company_user WHERE user_id = ?",
-                [$auth->id()]
-            );
-            $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $pmClause = is_property_manager_user($user) ? ' AND property_manager_id = ?' : '';
-            $pmParams = $pmClause ? [$auth->id()] : [];
-            $propertyIds = Database::fetchAll(
-                "SELECT id FROM properties WHERE company_id IN ({$companyIdList}) AND archived_at IS NULL{$pmClause}",
-                $pmParams
-            );
-            $propertyIdList = implode(',', array_column($propertyIds, 'id')) ?: '0';
-            $query .= " AND t.property_id IN ({$propertyIdList})";
+        } elseif (is_staff_access_user($user)) {
+            $propertyIdList = implode(',', accessible_property_ids($user)) ?: '0';
+            $assignedClause = has_role($user, 'maintenance') ? 't.assigned_to = ? OR ' : '';
+            $query .= " AND ({$assignedClause}t.property_id IN ({$propertyIdList}))";
+            if (has_role($user, 'maintenance')) {
+                $params[] = $auth->id();
+            }
         }
 
         $query .= " ORDER BY t.archived_at IS NULL DESC, t.created_at DESC";
@@ -128,11 +109,22 @@ class TicketController
                 [$auth->id()]
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
+            $clauses = [];
+            $params = [];
+            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
+                $clauses[] = "p.company_id IN ({$companyIdList})";
+            }
+            if (is_property_manager_user($user)) {
+                $clauses[] = "p.property_manager_id = ?";
+                $params[] = $auth->id();
+            }
+            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id 
-                 WHERE p.company_id IN ({$companyIdList}) AND p.archived_at IS NULL 
-                 ORDER BY p.name"
+                 WHERE {$scope} AND p.archived_at IS NULL 
+                 ORDER BY p.name",
+                $params
             );
         }
 

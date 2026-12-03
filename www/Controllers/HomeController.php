@@ -201,9 +201,9 @@ class HomeController
             $alerts[$isAdmin ? 'warning' : 'critical'][] = ['msg' => 'No tenants exist. Add tenants to your properties.', 'link' => '/tenants/create'];
         }
 
-        $openTickets = Database::fetch("SELECT COUNT(*) as cnt FROM tickets WHERE status IN ('open','in_progress','awaiting_parts','awaiting_contractor') AND archived_at IS NULL");
-        if ($openTickets && $openTickets['cnt'] > 5) {
-            $alerts['warning'][] = ['msg' => $openTickets['cnt'] . ' open tickets need attention.', 'link' => '/tickets'];
+        $openTicketCount = Database::fetch("SELECT COUNT(*) as cnt FROM tickets WHERE status IN ('open','in_progress','awaiting_parts','awaiting_contractor') AND archived_at IS NULL");
+        if ($openTicketCount && $openTicketCount['cnt'] > 5) {
+            $alerts['warning'][] = ['msg' => $openTicketCount['cnt'] . ' open tickets need attention.', 'link' => '/tickets'];
         }
 
         if ($isAdmin || has_role($user, 'landlord')) {

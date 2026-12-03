@@ -57,6 +57,29 @@ final class ScopingIntegrationTest extends IntegrationTestCase
         ]));
     }
 
+    public function testTenantPropertyManagerCanAccessManagedPropertyWithoutCompanyMembership(): void
+    {
+        $landlord = $this->insertUser('scoping-nocompany-landlord@example.com', 'landlord');
+        $manager = $this->insertUser('scoping-nocompany-manager@example.com', 'tenant');
+        $company = $this->insertCompany();
+        $managed = $this->insertProperty($company, $landlord, 'Managed Property');
+        $other = $this->insertProperty($company, $landlord, 'Other Property');
+
+        Database::execute("UPDATE users SET secondary_roles = 'property_manager' WHERE id = ?", [$manager]);
+        Database::execute("UPDATE properties SET property_manager_id = ? WHERE id = ?", [$manager, $managed]);
+
+        $user = Database::fetch("SELECT * FROM users WHERE id = ?", [$manager]);
+        self::assertNotNull($user);
+
+        $ids = accessible_property_ids($user);
+        self::assertContains($managed, $ids, 'PM-managed property should be accessible without company membership');
+        self::assertNotContains($other, $ids);
+        self::assertTrue(user_can_access_property($user, [
+            'company_id' => $company,
+            'property_manager_id' => $manager,
+        ]));
+    }
+
     public function testTenantOnlyUserSeesOnlyTheirActiveTenancies(): void
     {
         $landlord = $this->insertUser('scoping-owner@example.com', 'landlord');

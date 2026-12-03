@@ -44,8 +44,16 @@ class LeaseController
                 [$auth->id()]
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
-            $pmParams = $pmClause ? [$auth->id()] : [];
+            $clauses = [];
+            $pmParams = [];
+            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
+                $clauses[] = "p.company_id IN ({$companyIdList})";
+            }
+            if (is_property_manager_user($user)) {
+                $clauses[] = "p.property_manager_id = ?";
+                $pmParams[] = $auth->id();
+            }
+            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
 
             $leases = Database::fetchAll(
                 "SELECT l.*, p.name as property_name, u.name as landlord_name,
@@ -54,7 +62,7 @@ class LeaseController
                  FROM leases l 
                  JOIN properties p ON p.id = l.property_id 
                  JOIN users u ON u.id = p.landlord_id 
-                 WHERE p.company_id IN ({$companyIdList}){$archivedClause}{$pmClause}
+                 WHERE {$scope}{$archivedClause}
                  ORDER BY l.archived_at IS NULL DESC, l.created_at DESC",
                 $pmParams
             );
@@ -111,16 +119,23 @@ class LeaseController
                 [$user['id']]
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-
-            $pmClause = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
-            $params = $pmClause ? [$user['id']] : [];
+            $clauses = [];
+            $params = [];
+            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
+                $clauses[] = "p.company_id IN ({$companyIdList})";
+            }
+            if (is_property_manager_user($user)) {
+                $clauses[] = "p.property_manager_id = ?";
+                $params[] = $user['id'];
+            }
+            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
 
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name,
                  " . Tenancy::mainTenantIdSql('p') . " as main_tenant_id
                  FROM properties p 
                  JOIN users u ON u.id = p.landlord_id 
-                 WHERE p.company_id IN ({$companyIdList}) AND p.archived_at IS NULL{$pmClause}
+                 WHERE {$scope} AND p.archived_at IS NULL
                  AND " . Tenancy::hasTenantSql('p') . "
                  ORDER BY p.name",
                 $params
@@ -168,12 +183,20 @@ class LeaseController
                 [$user['id']]
             );
             $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $pmClause2 = is_property_manager_user($user) ? ' AND p.property_manager_id = ?' : '';
-            $params2 = $pmClause2 ? [$user['id']] : [];
+            $clauses = [];
+            $params2 = [];
+            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
+                $clauses[] = "p.company_id IN ({$companyIdList})";
+            }
+            if (is_property_manager_user($user)) {
+                $clauses[] = "p.property_manager_id = ?";
+                $params2[] = $user['id'];
+            }
+            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
             $noTenantProperties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id
-                 WHERE p.company_id IN ({$companyIdList}) AND p.archived_at IS NULL{$pmClause2}
+                 WHERE {$scope} AND p.archived_at IS NULL
                  AND NOT " . Tenancy::hasTenantSql('p') . "
                  ORDER BY p.name",
                 $params2

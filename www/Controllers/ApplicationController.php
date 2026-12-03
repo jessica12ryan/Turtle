@@ -161,25 +161,30 @@ class ApplicationController
             $this->ensureTable();
 
             $user = Auth::instance()->user();
-            $pmClause = '';
+            $scopeClause = '';
             $params = [];
-            if (is_property_manager_user($user) && highest_role($user) === 'property_manager') {
-                $pmClause = ' AND p.property_manager_id = ?';
-                $params[] = $user['id'];
-            } elseif (!is_admin_user($user)) {
+            if (!is_admin_user($user)) {
                 $companyIds = Database::fetchAll(
                     "SELECT company_id FROM company_user WHERE user_id = ?",
                     [$user['id']]
                 );
                 $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-                $pmClause = ' AND p.company_id IN (' . $companyIdList . ')';
+                $clauses = [];
+                if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
+                    $clauses[] = "p.company_id IN ({$companyIdList})";
+                }
+                if (is_property_manager_user($user)) {
+                    $clauses[] = "p.property_manager_id = ?";
+                    $params[] = $user['id'];
+                }
+                $scopeClause = $clauses ? ' AND (' . implode(' OR ', $clauses) . ')' : ' AND 1=0';
             }
 
             $applications = Database::fetchAll(
                 "SELECT a.*, p.name as property_name 
                  FROM tenant_applications a 
                  LEFT JOIN properties p ON p.id = a.property_id 
-                 WHERE 1=1{$archivedClause}{$approvedClause}{$rejectedClause}{$pmClause}
+                 WHERE 1=1{$archivedClause}{$approvedClause}{$rejectedClause}{$scopeClause}
                  ORDER BY a.created_at DESC",
                 $params
             );
@@ -204,25 +209,30 @@ class ApplicationController
             $this->ensureTable();
 
             $user = Auth::instance()->user();
-            $pmClause = '';
+            $scopeClause = '';
             $params = [$id];
-            if (is_property_manager_user($user) && highest_role($user) === 'property_manager') {
-                $pmClause = ' AND p.property_manager_id = ?';
-                $params[] = $user['id'];
-            } elseif (!is_admin_user($user)) {
+            if (!is_admin_user($user)) {
                 $companyIds = Database::fetchAll(
                     "SELECT company_id FROM company_user WHERE user_id = ?",
                     [$user['id']]
                 );
                 $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-                $pmClause = ' AND p.company_id IN (' . $companyIdList . ')';
+                $clauses = [];
+                if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
+                    $clauses[] = "p.company_id IN ({$companyIdList})";
+                }
+                if (is_property_manager_user($user)) {
+                    $clauses[] = "p.property_manager_id = ?";
+                    $params[] = $user['id'];
+                }
+                $scopeClause = $clauses ? ' AND (' . implode(' OR ', $clauses) . ')' : ' AND 1=0';
             }
 
             $application = Database::fetch(
                 "SELECT a.*, p.name as property_name 
                  FROM tenant_applications a 
                  LEFT JOIN properties p ON p.id = a.property_id 
-                 WHERE a.id = ?{$pmClause}",
+                 WHERE a.id = ?{$scopeClause}",
                 $params
             );
         } catch (\Throwable $e) {
