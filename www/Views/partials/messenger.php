@@ -55,7 +55,6 @@ $messengerStrings = [
                                         <span class="text-sm font-medium text-gray-800 dark:text-white break-words leading-tight min-w-0" x-text="user.name" :title="user.name"></span>
                                         <span x-show="user.unread > 0" class="ml-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5" x-text="user.unread"></span>
                                     </div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight" x-text="user.role" data-testid="messenger-user-role"></div>
                                     <div class="flex items-center mt-1">
                                         <span class="w-2 h-2 rounded-full mr-1" :class="user.online ? 'bg-green-500' : 'bg-gray-400'"></span>
                                         <span class="text-xs text-gray-500" x-text="lastSeenLabel(user)"></span>

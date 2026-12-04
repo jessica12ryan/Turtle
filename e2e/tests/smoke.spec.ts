@@ -117,15 +117,15 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
     await expectPageOk(page, path);
   }
 
-  // Messenger lists each user's primary role under their name.
+  // Messenger groups users by role.
   await page.locator('#messenger-toggle').click();
   const messenger = page.locator('#messenger-panel');
-  const roleFor = (name: string) =>
-    messenger.getByTestId('messenger-user').filter({ hasText: name }).getByTestId('messenger-user-role');
-  await expect(roleFor('Jane Manager')).toHaveText('Property Manager');
-  await expect(roleFor('Bob Maintenance')).toHaveText('Maintenance');
-  await expect(roleFor('Alice Landlord')).toHaveText('Landlord');
-  await expect(roleFor('Tom Tenant')).toHaveText('Tenant');
+  for (const role of ['Property Manager', 'Maintenance', 'Landlord', 'Tenant']) {
+    await expect(messenger.getByText(role, { exact: true }).first()).toBeVisible();
+  }
+  for (const name of ['Jane Manager', 'Bob Maintenance', 'Alice Landlord', 'Tom Tenant']) {
+    await expect(messenger.getByTestId('messenger-user').filter({ hasText: name })).toBeVisible();
+  }
   await messenger.getByRole('button', { name: 'Close' }).click();
   await expect(messenger).toBeHidden();
 
