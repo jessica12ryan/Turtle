@@ -44,34 +44,7 @@ class Access
         }
 
         $actor = self::user($actor);
-        if (!$actor) {
-            return false;
-        }
-        if ((int)($actor['id'] ?? 0) === $userId || \is_admin_user($actor)) {
-            return true;
-        }
-
-        if (\is_tenant_user($actor)) {
-            // A tenant may see the avatar of the landlord/PM of their property.
-            $row = Database::fetch(
-                "SELECT 1 FROM property_tenant pt
-                 JOIN properties p ON p.id = pt.property_id
-                 WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL
-                   AND (p.landlord_id = ? OR p.property_manager_id = ?) LIMIT 1",
-                [$actor['id'], $userId, $userId]
-            );
-            if ($row) {
-                return true;
-            }
-            if (\is_tenant_only_user($actor)) {
-                return false;
-            }
-        }
-
-        // Staff may see avatars of other staff in a shared company.
-        $actorCompanies = \user_company_ids((int)($actor['id'] ?? 0));
-        $targetCompanies = \user_company_ids($userId);
-        return (bool)array_intersect($actorCompanies, $targetCompanies);
+        return $actor !== null;
     }
 
     /** Abort with a 403 for the current request. */

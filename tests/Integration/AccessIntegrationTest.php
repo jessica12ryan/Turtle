@@ -83,4 +83,18 @@ final class AccessIntegrationTest extends IntegrationTestCase
         self::assertTrue(Access::ticket($f['ticket'], ['id' => $f['manager'], 'role' => 'property_manager']));
         self::assertFalse(Access::ticket(999_999, ['id' => $f['landlord'], 'role' => 'landlord']));
     }
+
+    public function testAvatarAccessAllowsAuthenticatedUsersButNotArchivedTargets(): void
+    {
+        $f = $this->fixture();
+        $crossCompany = $this->insertUser('other@access.test', 'landlord');
+
+        self::assertTrue(Access::avatar($f['tenant'], ['id' => $f['landlord'], 'role' => 'landlord']));
+        self::assertTrue(Access::avatar($crossCompany, ['id' => $f['landlord'], 'role' => 'landlord']));
+        self::assertTrue(Access::avatar($f['landlord'], ['id' => $f['tenant'], 'role' => 'tenant']));
+        self::assertFalse(Access::avatar($f['tenant'], null));
+
+        Database::execute('UPDATE users SET archived_at = NOW() WHERE id = ?', [$crossCompany]);
+        self::assertFalse(Access::avatar($crossCompany, ['id' => $f['landlord'], 'role' => 'landlord']));
+    }
 }
