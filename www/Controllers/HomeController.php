@@ -94,6 +94,21 @@ class HomeController
                 $alerts = [];
                 $recentTickets = [];
 
+                $unpaidRentProperties = count(array_filter(
+                    $rentInfo,
+                    static fn(array $r): bool => in_array($r['status'] ?? null, ['unpaid', 'partial'], true)
+                ));
+                if ($unpaidRentProperties > 0) {
+                    $key = $unpaidRentProperties > 1
+                        ? '%d properties have unpaid rent.'
+                        : '%d property has unpaid rent.';
+                    $unpaidRentAlert = ['msg' => sprintf(__($key), $unpaidRentProperties)];
+                    if (can('rents.access')) {
+                        $unpaidRentAlert['link'] = '/rent';
+                    }
+                    $alerts['warning'][] = $unpaidRentAlert;
+                }
+
                 $view = new View();
                 $view->layout('layouts/main', ['title' => 'Home']);
                 $view->render('home/index', compact('alerts', 'stats', 'role', 'properties', 'openTickets', 'leases', 'recentTickets', 'rentInfo'));
@@ -264,6 +279,49 @@ class HomeController
                     $noStaffAlert['link'] = '/staff/create';
                 }
                 $alerts['warning'][] = $noStaffAlert;
+            }
+        }
+
+        $isMaintenanceOnly = has_role($user, 'maintenance')
+            && !is_admin_user($user)
+            && !has_role($user, 'landlord')
+            && !is_property_manager_user($user)
+            && !is_tenant_user($user);
+        if (!$isMaintenanceOnly) {
+            $unpaidRentPropertyIds = [];
+
+            if ($accessiblePropertyIds !== []) {
+                $rentPropertyRows = Database::fetchAll(
+                    "SELECT id, rent_amount, rent_due_day
+                     FROM properties
+                     WHERE id IN ({$propertyIdList}) AND archived_at IS NULL AND rent_amount > 0"
+                );
+                foreach ($rentPropertyRows as $rentProperty) {
+                    $status = RentLedger::status((int)$rentProperty['id'], $rentProperty);
+                    if (in_array($status['status'] ?? null, ['unpaid', 'partial'], true)) {
+                        $unpaidRentPropertyIds[(int)$rentProperty['id']] = true;
+                    }
+                }
+            }
+
+            if (is_tenant_user($user)) {
+                foreach ($rentInfo as $rentProperty) {
+                    if (in_array($rentProperty['status'] ?? null, ['unpaid', 'partial'], true)) {
+                        $unpaidRentPropertyIds[(int)$rentProperty['id']] = true;
+                    }
+                }
+            }
+
+            $unpaidRentProperties = count($unpaidRentPropertyIds);
+            if ($unpaidRentProperties > 0) {
+                $key = $unpaidRentProperties > 1
+                    ? '%d properties have unpaid rent.'
+                    : '%d property has unpaid rent.';
+                $unpaidRentAlert = ['msg' => sprintf(__($key), $unpaidRentProperties)];
+                if (can('rents.access')) {
+                    $unpaidRentAlert['link'] = '/rent';
+                }
+                $alerts['warning'][] = $unpaidRentAlert;
             }
         }
 

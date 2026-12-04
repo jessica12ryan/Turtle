@@ -83,6 +83,8 @@
     'Properties' => 'Properties',
     '%d property has no tenants.' => '%d property has no tenants.',
     '%d properties have no tenants.' => '%d properties have no tenants.',
+    '%d property has unpaid rent.' => '%d property has unpaid rent.',
+    '%d properties have unpaid rent.' => '%d properties have unpaid rent.',
     'Tickets' => 'Tickets',
     'Assign all properties to' => 'Assign all properties to',
     'Assign all tickets to' => 'Assign all tickets to',

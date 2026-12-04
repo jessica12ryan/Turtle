@@ -10,6 +10,8 @@ return [
     'Account' => 'Compte',
     '%d property has no tenants.' => '%d propriété n\'a pas de locataire.',
     '%d properties have no tenants.' => '%d propriétés n\'ont pas de locataire.',
+    '%d property has unpaid rent.' => '%d propriété a un loyer impayé.',
+    '%d properties have unpaid rent.' => '%d propriétés ont un loyer impayé.',
     'Actions' => 'Actions',
     'Active' => 'Actif',
     'Add Comment' => 'Ajouter un commentaire',

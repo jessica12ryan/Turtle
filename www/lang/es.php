@@ -10,6 +10,8 @@ return [
     'Account' => 'Cuenta',
     '%d property has no tenants.' => '%d propiedad no tiene inquilinos.',
     '%d properties have no tenants.' => '%d propiedades no tienen inquilinos.',
+    '%d property has unpaid rent.' => '%d propiedad tiene renta sin pagar.',
+    '%d properties have unpaid rent.' => '%d propiedades tienen renta sin pagar.',
     'Actions' => 'Acciones',
     'Active' => 'Activo',
     'Add Comment' => 'Agregar Comentario',
