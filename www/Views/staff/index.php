@@ -1,6 +1,6 @@
-<div class="flex justify-between items-center mb-6">
+<div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
     <h1 class="text-2xl font-bold text-black dark:text-white"><?= __('Staff') ?></h1>
-    <div class="flex items-center space-x-3">
+    <div class="flex flex-wrap items-center gap-3">
         <?php if (can('staff.archive') || can('staff.restore')): ?>
             <a href="/staff?show_archived=<?= $showArchived ? '0' : '1' ?>" data-tooltip="<?= __('Show or hide archived') ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition">
                 <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
@@ -15,7 +15,8 @@
     <?php if (empty($staff)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No staff found.') ?></div>
     <?php else: ?>
-        <table class="w-full">
+        <div class="overflow-x-auto">
+        <table class="w-full min-w-[720px]">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Name') ?></th>
@@ -89,5 +90,6 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     <?php endif; ?>
 </div>

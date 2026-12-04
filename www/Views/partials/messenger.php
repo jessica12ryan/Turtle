@@ -112,7 +112,7 @@ $messengerStrings = [
                     <form class="p-3 border-t border-gray-200 dark:border-slate-700 flex items-end space-x-2 shrink-0" @submit.prevent="send()">
                         <textarea x-ref="composer" x-model="text" rows="1" :placeholder="strings.typeMessage"
                                   @input="autogrow($event.target)"
-                                  @keydown.enter.exact.prevent="send()"
+                                  @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); send(); }"
                                   class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 dark:border-slate-600 dark:text-white resize-none overflow-hidden max-h-40"></textarea>
                         <button type="submit" class="shrink-0 whitespace-nowrap bg-blue-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700" x-text="strings.send"></button>
                     </form>
