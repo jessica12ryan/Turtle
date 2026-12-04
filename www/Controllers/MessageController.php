@@ -199,6 +199,7 @@ class MessageController
                 'sender_name' => $row['sender_name'],
                 'body' => $row['body'],
                 'time' => display_time($row['created_at']),
+                'read_at' => !empty($row['read_at']) ? display_time($row['read_at']) : null,
             ];
         }
 
@@ -323,6 +324,7 @@ class MessageController
                 'sender_name' => $sender['name'],
                 'body' => $body,
                 'time' => display_time($saved['created_at'] ?? date('Y-m-d H:i:s')),
+                'read_at' => null,
             ],
         ]);
     }
@@ -388,6 +390,26 @@ class MessageController
             [$groupKey]
         );
 
+        $readers = [];
+        try {
+            $markerRows = Database::fetchAll(
+                "SELECT r.user_id, r.last_read_message_id, u.name
+                 FROM group_message_reads r
+                 JOIN users u ON u.id = r.user_id
+                 WHERE r.group_key = ?",
+                [$groupKey]
+            );
+            foreach ($markerRows as $marker) {
+                $readers[] = [
+                    'user_id' => (int)($marker['user_id'] ?? 0),
+                    'name' => (string)($marker['name'] ?? ''),
+                    'last_read_message_id' => (int)($marker['last_read_message_id'] ?? 0),
+                ];
+            }
+        } catch (\Throwable $e) {
+            $readers = [];
+        }
+
         $maxId = 0;
         $messages = [];
         foreach ($rows as $row) {
@@ -395,12 +417,22 @@ class MessageController
             if ($id > $maxId) {
                 $maxId = $id;
             }
+            $mine = (int)$row['sender_id'] === $me;
+            $readBy = [];
+            if ($mine) {
+                foreach ($readers as $reader) {
+                    if ($reader['user_id'] !== $me && $reader['last_read_message_id'] >= $id && $reader['name'] !== '') {
+                        $readBy[] = $reader['name'];
+                    }
+                }
+            }
             $messages[] = [
                 'id' => $id,
-                'mine' => (int)$row['sender_id'] === $me,
+                'mine' => $mine,
                 'sender_name' => $row['sender_name'],
                 'body' => $row['body'],
                 'time' => display_time($row['created_at']),
+                'read_by' => $readBy,
             ];
         }
 
@@ -500,6 +532,7 @@ class MessageController
                 'sender_name' => $actor['name'],
                 'body' => $body,
                 'time' => display_time($saved['created_at'] ?? date('Y-m-d H:i:s')),
+                'read_by' => [],
             ],
         ]);
     }

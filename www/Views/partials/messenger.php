@@ -16,6 +16,9 @@ $messengerStrings = [
     'you' => __('You'),
     'resize' => __('Resize panel'),
     'groupConversation' => __('Group conversation'),
+    'delivered' => __('Delivered'),
+    'read' => __('Read'),
+    'readBy' => __('Read by'),
 ];
 ?>
 <input type="hidden" id="messenger-csrf" value="<?= csrf_token() ?>">
@@ -100,6 +103,7 @@ $messengerStrings = [
                                     <p x-show="!message.mine && selected && selected.kind === 'group'" class="text-xs font-semibold mb-1 opacity-80" x-text="message.sender_name"></p>
                                     <p class="whitespace-pre-wrap break-words" x-text="message.body"></p>
                                     <p class="text-xs mt-1 opacity-70" x-text="message.time"></p>
+                                    <p x-show="message.mine && message.id === lastMineMessageId()" class="text-[11px] mt-1 opacity-70" x-text="receiptText(message)"></p>
                                 </div>
                             </div>
                         </template>
@@ -304,6 +308,20 @@ function messenger(strings) {
         },
         isGroup(item) {
             return !!(item && item.kind === 'group');
+        },
+        lastMineMessageId() {
+            for (let i = this.messages.length - 1; i >= 0; i--) {
+                if (this.messages[i] && this.messages[i].mine) return this.messages[i].id;
+            }
+            return null;
+        },
+        receiptText(message) {
+            if (!message || !message.mine) return '';
+            if (this.isGroup(this.selected)) {
+                const names = Array.isArray(message.read_by) ? message.read_by : [];
+                return names.length ? (this.strings.readBy + ' ' + names.join(', ')) : this.strings.delivered;
+            }
+            return message.read_at ? this.strings.read : this.strings.delivered;
         },
         async refreshThread() {
             if (!this.selected) return;
