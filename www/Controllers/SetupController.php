@@ -202,9 +202,7 @@ class SetupController
         // This endpoint exists for restoring a backup on a fresh install,
         // where there is no account to log in with yet. Once *any* active user
         // exists it must be disabled entirely: the restore drops every table
-        // and executes SQL from the archive, so a landlord-only install must
-        // not leave it anonymous either. Archive files containing .env are
-        // rejected. Admins use Settings restore for the same reason.
+        // and executes SQL from the archive. Admins use Settings restore.
         if (!setup_is_fresh()) {
             http_response_code(403);
             require base_path('www/Views/errors/403.php');
@@ -243,6 +241,14 @@ class SetupController
             redirect('/setup');
         }
 
+        $archiveError = backup_archive_validate($zip);
+        if ($archiveError !== null) {
+            $zip->close();
+            unlink($destPath);
+            flash('error', $archiveError);
+            redirect('/setup');
+        }
+
         // Extract SQL dump
         $sqlContent = $zip->getFromName('database.sql');
         if ($sqlContent === false) {
@@ -252,33 +258,40 @@ class SetupController
             redirect('/setup');
         }
 
-        // Exported backups never contain .env (it holds APP_KEY and DB/mail
-        // credentials). A crafted archive that does contain one is rejected so
-        // it cannot redirect the app at an attacker-controlled database.
-        if (backup_archive_contains_env($zip)) {
-            $zip->close();
-            unlink($destPath);
-            flash('error', __('Invalid backup file: archives must not contain .env.'));
-            redirect('/setup');
+        $requiredTables = ['settings', 'users', 'properties', 'payments'];
+        foreach ($requiredTables as $table) {
+            if (!preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?' . preg_quote($table, '/') . '`?/i', $sqlContent)) {
+                $zip->close();
+                unlink($destPath);
+                flash('error', __('Invalid backup file: required table :table is missing.', [':table' => $table]));
+                redirect('/setup');
+            }
         }
 
+        $db = Database::instance()->getConnection();
+        $snapshot = \App\Core\Database::dumpSql();
         try {
-            // Drop all tables
-            $pdo = Database::instance()->getConnection();
-            $pdo->exec("SET FOREIGN_KEY_CHECKS = 0");
-            $tables = $pdo->query("SHOW TABLES")->fetchAll(\PDO::FETCH_COLUMN);
+            $db->exec("SET FOREIGN_KEY_CHECKS = 0");
+            $tables = $db->query("SHOW TABLES")->fetchAll(\PDO::FETCH_COLUMN);
             foreach ($tables as $table) {
-                $pdo->exec("DROP TABLE IF EXISTS `$table`");
+                $db->exec("DROP TABLE IF EXISTS `$table`");
             }
-            $pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
 
             // Quote-aware splitting; abort on the first failing statement.
             \App\Core\Database::executeSql($sqlContent);
+            $db->exec("SET FOREIGN_KEY_CHECKS = 1");
         } catch (\Throwable $e) {
+            \App\Core\Logger::error('Setup restore error, replaying snapshot: ' . $e->getMessage());
+            try {
+                $db->exec("SET FOREIGN_KEY_CHECKS = 0");
+                \App\Core\Database::executeSql($snapshot);
+                $db->exec("SET FOREIGN_KEY_CHECKS = 1");
+            } catch (\Throwable $rollbackError) {
+                \App\Core\Logger::error('Setup restore rollback failed: ' . $rollbackError->getMessage());
+            }
             $zip->close();
             unlink($destPath);
-            \App\Core\Logger::error('Setup restore error: ' . $e->getMessage());
-            flash('error', __('Database restore failed.') . ' ' . $e->getMessage());
+            flash('error', __('Database restore failed. The previous database was restored; check the error logs for details.'));
             redirect('/setup');
         }
 

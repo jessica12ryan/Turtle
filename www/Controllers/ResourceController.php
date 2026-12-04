@@ -376,19 +376,30 @@ class ResourceController
             return;
         }
 
-        $fullPath = base_path($filePath);
-        if (!is_file($fullPath)) {
+        $fullPath = base_path(ltrim($filePath, '/'));
+        $allowedBase = realpath(base_path('storage/uploads/resources'));
+        $realFull = realpath($fullPath);
+        if (
+            $allowedBase === false
+            || $realFull === false
+            || !is_file($realFull)
+            || !str_starts_with($realFull, rtrim($allowedBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+        ) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
 
-        $name = sanitize_filename((string)($link['original_name'] ?? basename($fullPath)));
-        $mime = (string)($link['mime_type'] ?? 'application/octet-stream');
+        $name = sanitize_filename((string)($link['original_name'] ?? basename($realFull)));
+        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
+        if ($mime === '' || str_contains($mime, "\r") || str_contains($mime, "\n")) {
+            $mime = 'application/octet-stream';
+        }
+        header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $mime);
         header('Content-Disposition: attachment; filename="' . str_replace('"', '', $name) . '"');
-        header('Content-Length: ' . (string)filesize($fullPath));
-        readfile($fullPath);
+        header('Content-Length: ' . (string)filesize($realFull));
+        readfile($realFull);
         exit;
     }
 
@@ -421,19 +432,30 @@ class ResourceController
             return;
         }
 
-        $fullPath = base_path($filePath);
-        if (!is_file($fullPath)) {
+        $fullPath = base_path(ltrim($filePath, '/'));
+        $allowedBase = realpath(base_path('storage/uploads/resources'));
+        $realFull = realpath($fullPath);
+        if (
+            $allowedBase === false
+            || $realFull === false
+            || !is_file($realFull)
+            || !str_starts_with($realFull, rtrim($allowedBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+        ) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
 
-        $name = sanitize_filename((string)($link['original_name'] ?? basename($fullPath)));
-        $mime = (string)($link['mime_type'] ?? 'application/octet-stream');
+        $name = sanitize_filename((string)($link['original_name'] ?? basename($realFull)));
+        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
+        if ($mime === '' || str_contains($mime, "\r") || str_contains($mime, "\n")) {
+            $mime = 'application/octet-stream';
+        }
+        header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $mime);
         header('Content-Disposition: inline; filename="' . str_replace('"', '', $name) . '"');
-        header('Content-Length: ' . (string)filesize($fullPath));
-        readfile($fullPath);
+        header('Content-Length: ' . (string)filesize($realFull));
+        readfile($realFull);
         exit;
     }
 

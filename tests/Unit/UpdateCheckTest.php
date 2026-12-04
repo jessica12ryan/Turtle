@@ -28,4 +28,27 @@ final class UpdateCheckTest extends TestCase
     {
         self::assertTrue(UpdateController::shouldCheckUpdates('not-a-date', time()));
     }
+
+    public function testSafeBranchAllowsExpectedNames(): void
+    {
+        self::assertSame('master', UpdateController::safeBranch('master'));
+        self::assertSame('feature/foo', UpdateController::safeBranch('feature/foo'));
+        self::assertSame('release-1.2.3', UpdateController::safeBranch('release-1.2.3'));
+    }
+
+    public function testSafeBranchRejectsMaliciousNames(): void
+    {
+        self::assertSame('master', UpdateController::safeBranch('master; rm -rf /'));
+        self::assertSame('master', UpdateController::safeBranch('foo$(whoami)'));
+        self::assertSame('master', UpdateController::safeBranch('../evil'));
+        self::assertSame('master', UpdateController::safeBranch(''));
+    }
+
+    public function testQuotedOriginRefEscapesBranch(): void
+    {
+        $ref = UpdateController::quotedOriginRef('feature/foo');
+        self::assertSame(escapeshellarg('origin/feature/foo'), $ref);
+        $malicious = UpdateController::quotedOriginRef('master; rm -rf /');
+        self::assertSame(escapeshellarg('origin/master'), $malicious);
+    }
 }

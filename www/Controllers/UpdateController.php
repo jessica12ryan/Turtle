@@ -17,6 +17,25 @@ class UpdateController
         return $path;
     }
 
+    public static function safeBranch(string $branch): string
+    {
+        $branch = trim($branch);
+        if ($branch === '' || !preg_match('/^[A-Za-z0-9._\/-]+$/', $branch) || str_contains($branch, '..')) {
+            return 'master';
+        }
+        return $branch;
+    }
+
+    public static function quotedOriginRef(string $branch): string
+    {
+        return escapeshellarg('origin/' . self::safeBranch($branch));
+    }
+
+    public static function quotedRangeToOrigin(string $branch): string
+    {
+        return escapeshellarg('HEAD..origin/' . self::safeBranch($branch));
+    }
+
     public const UPDATE_CHECK_TTL = 21600; // six hours
 
     /** Pure staleness test so the throttle can be unit tested. */
@@ -202,7 +221,9 @@ class UpdateController
     {
         $repo = self::repoPath();
         $git = 'git -c safe.directory=' . $repo . ' -C ' . $repo;
-        $branch = escapeshellarg(trim(shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1") ?: 'master'));
+        $branch = self::safeBranch(trim((string)shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+        $originRef = self::quotedOriginRef($branch);
+        $rangeRef = self::quotedRangeToOrigin($branch);
 
         // Try git fetch first — works when container has outbound git access
         exec("{$git} fetch origin 2>&1", $fetchOutput, $fetchExitCode);
@@ -214,7 +235,7 @@ class UpdateController
             return $this->checkDevViaApi($currentVersion);
         }
 
-        exec("{$git} rev-list --count HEAD..origin/{$branch} 2>&1", $countOutput, $countExitCode);
+        exec("{$git} rev-list --count {$rangeRef} 2>&1", $countOutput, $countExitCode);
 
         if ($countExitCode !== 0) {
             $countOut = implode("\n", $countOutput);
@@ -228,13 +249,14 @@ class UpdateController
         $currentHash = trim($hashOutput[0] ?? $currentVersion);
 
         if ($behindCount > 0) {
-            exec("{$git} rev-parse --short origin/{$branch} 2>&1", $remoteHashOutput);
+            exec("{$git} rev-parse --short {$originRef} 2>&1", $remoteHashOutput);
             $remoteHash = trim($remoteHashOutput[0] ?? '');
+            $originLabel = 'origin/' . $branch;
             return [
-                'latest_version' => $remoteHash ?: "origin/{$branch}",
+                'latest_version' => $remoteHash ?: $originLabel,
                 'update_available' => true,
                 'behind_count' => $behindCount,
-                'release_body' => "{$behindCount} commit(s) behind origin/{$branch}.",
+                'release_body' => "{$behindCount} commit(s) behind {$originLabel}.",
             ];
         }
 
@@ -313,7 +335,10 @@ class UpdateController
         $git = 'git -c safe.directory=' . $repo;
         $cd = 'cd ' . $repo;
 
-        $branch = escapeshellarg(trim(shell_exec("{$git} -C {$repo} rev-parse --abbrev-ref HEAD 2>&1") ?: 'master'));
+        $branch = self::safeBranch(trim((string)shell_exec("{$git} -C {$repo} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+        $originRef = self::quotedOriginRef($branch);
+        $rangeRef = self::quotedRangeToOrigin($branch);
+        $branchArg = escapeshellarg($branch);
 
         $steps = [
             // Snapshot everything that is not managed by git before touching
@@ -323,12 +348,12 @@ class UpdateController
             'Fixing permissions...' => "chmod 755 {$repo} 2>&1 || echo 'WARNING: chmod repo failed (check ownership, continuing)' >&2; chmod -R 775 {$repo}/storage {$repo}/.git {$repo}/www/assets/uploads 2>&1 || echo 'WARNING: chmod storage/.git failed (check ownership, continuing)' >&2; if command -v sudo >/dev/null 2>&1; then sudo chmod -R 775 {$repo}/storage {$repo}/.git 2>&1 || echo 'sudo chmod failed, continuing without sudo' >&2; fi; true",
             'Ensuring storage directories...' => "{$cd} && mkdir -p storage/uploads/property_photos storage/uploads/leases storage/uploads/application_photos storage/framework storage/logs www/assets/uploads/logo 2>&1",
             'Fetching latest code...' => "{$cd} && {$git} fetch origin 2>&1",
-            'Checking for changes...' => "{$cd} && {$git} log HEAD..origin/{$branch} --oneline 2>&1",
+            'Checking for changes...' => "{$cd} && {$git} log {$rangeRef} --oneline 2>&1",
             // No reset/clean: untracked or locally modified files are never
             // silently deleted. A fast-forward-only pull fails safely if the
             // working tree has local changes, and the backup above can be used
             // to recover.
-            'Pulling updates...' => "{$cd} && {$git} pull --ff-only origin {$branch} 2>&1",
+            'Pulling updates...' => "{$cd} && {$git} pull --ff-only origin {$branchArg} 2>&1",
             'Running migrations...' => "{$cd} && bash database/migrate.sh 2>&1",
             'Restarting services...' => "{$cd} && php -r 'opcache_reset();' 2>&1; apachectl graceful 2>&1 || httpd -k graceful 2>&1 || true",
         ];
@@ -483,13 +508,15 @@ class UpdateController
         if ($channel === 'development') {
             $repo = self::repoPath();
             $git = 'git -c safe.directory=' . $repo . ' -C ' . $repo;
-            $branch = trim(shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1") ?: 'master');
+            $branch = self::safeBranch(trim((string)shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+            $originRef = self::quotedOriginRef($branch);
+            $rangeRef = self::quotedRangeToOrigin($branch);
             exec("{$git} fetch origin 2>&1", $fetchOutput, $fetchExitCode);
             if ($fetchExitCode !== 0) {
                 return null;
             }
 
-            exec("{$git} rev-list --count HEAD..origin/{$branch} 2>&1", $countOutput, $countExitCode);
+            exec("{$git} rev-list --count {$rangeRef} 2>&1", $countOutput, $countExitCode);
             if ($countExitCode !== 0) {
                 return null;
             }
@@ -499,7 +526,7 @@ class UpdateController
                 return null;
             }
 
-            exec("{$git} rev-parse --short origin/{$branch} 2>&1", $hashOutput);
+            exec("{$git} rev-parse --short {$originRef} 2>&1", $hashOutput);
             return trim($hashOutput[0] ?? '');
         }
 

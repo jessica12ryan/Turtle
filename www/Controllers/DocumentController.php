@@ -51,17 +51,21 @@ class DocumentController
         }
         Access::require(Access::document($id));
 
-        $filePath = $document['file_path'];
-        if (str_starts_with($filePath, '/')) {
-            $fullPath = $filePath;
-        } else {
-            $fullPath = base_path($filePath);
-        }
-        if (!file_exists($fullPath)) {
+        $filePath = (string)($document['file_path'] ?? '');
+        $fullPath = base_path(ltrim($filePath, '/'));
+        $allowedBase = realpath(base_path('storage/uploads'));
+        $realFull = realpath($fullPath);
+        if (
+            $allowedBase === false
+            || $realFull === false
+            || !is_file($realFull)
+            || !str_starts_with($realFull, rtrim($allowedBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+        ) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
+        $fullPath = $realFull;
 
         // Never trust the stored MIME for inline delivery: a forged row could
         // otherwise serve HTML/SVG same-origin. Verify the actual file type.
@@ -91,22 +95,30 @@ class DocumentController
         }
         Access::require(Access::document($id));
 
-        $filePath = $document['file_path'];
-        if (str_starts_with($filePath, '/')) {
-            $fullPath = $filePath;
-        } else {
-            $fullPath = base_path($filePath);
-        }
-        if (!file_exists($fullPath)) {
+        $filePath = (string)($document['file_path'] ?? '');
+        $fullPath = base_path(ltrim($filePath, '/'));
+        $allowedBase = realpath(base_path('storage/uploads'));
+        $realFull = realpath($fullPath);
+        if (
+            $allowedBase === false
+            || $realFull === false
+            || !is_file($realFull)
+            || !str_starts_with($realFull, rtrim($allowedBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+        ) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
 
-        header('Content-Type: ' . ($document['mime_type'] ?? 'application/octet-stream'));
+        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
+        if ($mime === '' || str_contains($mime, "\r") || str_contains($mime, "\n")) {
+            $mime = 'application/octet-stream';
+        }
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: ' . $mime);
         header('Content-Disposition: attachment; filename="' . sanitize_filename($document['original_name']) . '"');
-        header('Content-Length: ' . filesize($fullPath));
-        readfile($fullPath);
+        header('Content-Length: ' . filesize($realFull));
+        readfile($realFull);
         exit;
     }
 

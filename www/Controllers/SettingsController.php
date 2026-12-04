@@ -1374,40 +1374,12 @@ class SettingsController
             redirect('/settings?tab=backup');
         }
 
-        // ZIP slip prevention: validate normalized paths before extraction
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $entry = $zip->getNameIndex($i);
-            if ($entry === false) {
-                continue;
-            }
-            // Reject absolute paths, leading slashes, and .. traversal
-            $normalized = trim($entry);
-            if ($normalized === '' || $normalized[0] === '/' || $normalized[0] === '\\') {
-                $zip->close();
-                self::rrmdir($tmpDir);
-                flash('error', __('Invalid backup file: absolute path entry detected.'));
-                redirect('/settings?tab=backup');
-            }
-            // Normalize separators and check for .. segments
-            $parts = explode('/', str_replace('\\', '/', $normalized));
-            foreach ($parts as $part) {
-                if ($part === '..') {
-                    $zip->close();
-                    self::rrmdir($tmpDir);
-                    flash('error', __('Invalid backup file: path traversal entry detected.'));
-                    redirect('/settings?tab=backup');
-                }
-            }
-            // Also reject entries that would escape tmpDir via string prefix check
-            $target = $tmpDir . '/' . $normalized;
-            $canonicalTmp = rtrim(realpath($tmpDir) ?: $tmpDir, '/') . '/';
-            $canonicalTarget = $canonicalTmp . $normalized;
-            if (!str_starts_with($canonicalTarget, $canonicalTmp)) {
-                $zip->close();
-                self::rrmdir($tmpDir);
-                flash('error', __('Invalid backup file: contains entries outside extraction directory.'));
-                redirect('/settings?tab=backup');
-            }
+        $archiveError = backup_archive_validate($zip);
+        if ($archiveError !== null) {
+            $zip->close();
+            self::rrmdir($tmpDir);
+            flash('error', $archiveError);
+            redirect('/settings?tab=backup');
         }
 
         $zip->extractTo($tmpDir);
@@ -1496,13 +1468,57 @@ class SettingsController
                 \RecursiveIteratorIterator::LEAVES_ONLY
             );
             foreach ($iterator as $file) {
+                if ($file->isLink() || !$file->isFile()) {
+                    continue;
+                }
                 $relativePath = substr($file->getPathname(), strlen($srcDir) + 1);
+                $relativePath = str_replace('\\', '/', $relativePath);
+                if (!backup_restore_target_is_safe($destBase, $relativePath)) {
+                    continue;
+                }
+
+                $ext = strtolower(pathinfo($relativePath, PATHINFO_EXTENSION));
+                $isLogo = $destRel === 'www/assets/uploads/logo';
+                if ($isLogo) {
+                    $allowedLogoExts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+                    if (!in_array($ext, $allowedLogoExts, true)) {
+                        continue;
+                    }
+                    $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($file->getPathname())));
+                    $allowedLogoMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+                    if (!in_array($mime, $allowedLogoMimes, true)) {
+                        continue;
+                    }
+                } else {
+                    $blockedExts = ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'phps', 'pht', 'shtml', 'cgi', 'pl', 'py', 'sh', 'bash', 'exe'];
+                    if (in_array($ext, $blockedExts, true)) {
+                        continue;
+                    }
+                }
+
                 $target = $destBase . '/' . $relativePath;
                 $targetDir = dirname($target);
-                if (!is_dir($targetDir)) {
-                    mkdir($targetDir, 0755, true);
+                $destBaseReal = realpath($destBase);
+                $targetDirReal = realpath($targetDir);
+                if ($destBaseReal === false) {
+                    continue;
                 }
-                copy($file->getPathname(), $target);
+                if ($targetDirReal === false) {
+                    if (!mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+                        continue;
+                    }
+                    $targetDirReal = realpath($targetDir);
+                }
+                if ($targetDirReal === false) {
+                    continue;
+                }
+                $destBaseReal = rtrim($destBaseReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+                $targetDirReal = rtrim($targetDirReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+                if (!str_starts_with($targetDirReal, $destBaseReal)) {
+                    continue;
+                }
+
+                copy($file->getPathname(), $targetDirReal . basename($target));
             }
         }
 

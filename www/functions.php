@@ -189,6 +189,149 @@ function backup_archive_contains_env(\ZipArchive $zip): bool
     return $zip->locateName('.env') !== false;
 }
 
+/**
+ * Preflight validation for .turtle backup archives before extraction/read.
+ * Returns an error message on failure, or null when the archive looks safe.
+ */
+function backup_archive_validate(\ZipArchive $zip): ?string
+{
+    $maxEntries = 5000;
+    $maxTotalUncompressed = 512 * 1024 * 1024;
+    $maxSingleFile = 256 * 1024 * 1024;
+    $maxDatabaseSql = 128 * 1024 * 1024;
+
+    if ($zip->numFiles < 1) {
+        return __('Invalid backup file: archive is empty.');
+    }
+    if ($zip->numFiles > $maxEntries) {
+        return __('Invalid backup file: too many entries.');
+    }
+
+    $total = 0;
+    $hasDatabaseSql = false;
+
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $entry = $zip->getNameIndex($i);
+        if ($entry === false) {
+            return __('Invalid backup file: unreadable archive entry.');
+        }
+
+        $normalized = trim(str_replace('\\', '/', $entry));
+        if ($normalized === '' || str_starts_with($normalized, '/') || preg_match('/^[A-Za-z]:\//', $normalized) === 1) {
+            return __('Invalid backup file: absolute path entry detected.');
+        }
+        foreach (explode('/', $normalized) as $part) {
+            if ($part === '..') {
+                return __('Invalid backup file: path traversal entry detected.');
+            }
+        }
+
+        $stat = $zip->statIndex($i);
+        if ($stat === false) {
+            return __('Invalid backup file: unreadable archive metadata.');
+        }
+        $size = (int)($stat['size'] ?? 0);
+        if ($size < 0 || $size > $maxSingleFile) {
+            return __('Invalid backup file: an entry exceeds the size limit.');
+        }
+        $total += $size;
+        if ($total > $maxTotalUncompressed) {
+            return __('Invalid backup file: archive exceeds the size limit.');
+        }
+
+        $opsys = 0;
+        $attr = 0;
+        if ($zip->getExternalAttributesIndex($i, $opsys, $attr)) {
+            $isUnix = defined('ZipArchive::OPS_UNIX') ? $opsys === \ZipArchive::OPS_UNIX : $opsys === 3;
+            $mode = ($attr >> 16) & 0xF000;
+            $isSymlink = $isUnix && $mode === 0xA000;
+            $isSpecial = $isUnix && in_array($mode, [0x1000, 0x2000, 0x6000, 0xC000], true);
+            if ($isSymlink || $isSpecial) {
+                return __('Invalid backup file: links and special files are not allowed.');
+            }
+        }
+
+        if ($normalized === 'database.sql') {
+            $hasDatabaseSql = true;
+            if ($size > $maxDatabaseSql) {
+                return __('Invalid backup file: database.sql exceeds the size limit.');
+            }
+        }
+
+        if ($normalized === '.env' || str_ends_with($normalized, '/.env')) {
+            return __('Invalid backup file: archives must not contain .env.');
+        }
+    }
+
+    if (!$hasDatabaseSql) {
+        return __('Invalid backup file: database.sql not found.');
+    }
+
+    return null;
+}
+
+/** Validate a restored upload file path stays inside an expected base directory. */
+function backup_restore_target_is_safe(string $baseDir, string $relativePath): bool
+{
+    $relativePath = str_replace('\\', '/', trim($relativePath));
+    if ($relativePath === '' || str_starts_with($relativePath, '/') || preg_match('/^[A-Za-z]:\//', $relativePath) === 1) {
+        return false;
+    }
+    $parts = [];
+    foreach (explode('/', $relativePath) as $part) {
+        if ($part === '' || $part === '.') {
+            continue;
+        }
+        if ($part === '..') {
+            return false;
+        }
+        $parts[] = $part;
+    }
+    if ($parts === []) {
+        return false;
+    }
+
+    $baseReal = realpath($baseDir);
+    if ($baseReal === false) {
+        return false;
+    }
+    $baseReal = rtrim($baseReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+    $current = $baseReal;
+    $dirParts = array_slice($parts, 0, -1);
+    foreach ($dirParts as $part) {
+        $next = $current . $part;
+        if (is_link($next)) {
+            return false;
+        }
+        if (is_dir($next)) {
+            $resolved = realpath($next);
+            if ($resolved === false) {
+                return false;
+            }
+            $current = rtrim($resolved, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+            if (!str_starts_with($current, $baseReal)) {
+                return false;
+            }
+        } else {
+            // Directory will be created during restore; logical path is safe because '..' was rejected.
+            $current = $current . $part . DIRECTORY_SEPARATOR;
+        }
+    }
+
+    $target = $current . end($parts);
+    if (is_link($target)) {
+        return false;
+    }
+    if (file_exists($target)) {
+        $resolved = realpath($target);
+        if ($resolved === false || !str_starts_with($resolved, $baseReal)) {
+            return false;
+        }
+    }
+    return str_starts_with($target, $baseReal);
+}
+
 /** MIME types the app accepts for image uploads. HEIC/HEIF are converted to JPEG. */
 function image_upload_mimes(): array
 {
