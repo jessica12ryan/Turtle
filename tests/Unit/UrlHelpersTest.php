@@ -73,4 +73,11 @@ final class UrlHelpersTest extends TestCase
         self::assertSame('https://example.com/x', resolveHttpUrl('https://example.com/a/c', '/x'));
         self::assertSame('https://other.example/x', resolveHttpUrl('https://example.com/a', 'https://other.example/x'));
     }
+
+    public function testHttpPostJsonRejectsNonPublicUrls(): void
+    {
+        self::assertNull(httpPostJson('http://example.com/api', '{}'));
+        self::assertNull(httpPostJson('https://127.0.0.1/api', '{}'));
+        self::assertNull(httpPostJson('https://169.254.169.254/latest/meta-data', '{}'));
+    }
 }

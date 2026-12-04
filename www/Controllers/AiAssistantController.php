@@ -433,10 +433,10 @@ class AiAssistantController
     {
         $request = AiProviders::chatRequest($providerId, $apiKey, $model, $base, $messages);
 
-        $result = AiProviders::httpRequest($request['url'], $request['headers'], 'POST', $request['body']);
+        $result = AiProviders::httpRequest($request['url'], $request['headers'], 'POST', $request['body'], $providerId);
         if ($result['status'] === 401 && $providerId === 'opencode_server') {
             $headers = AiProviders::fallbackAuthHeaders($request['headers'], $apiKey);
-            $result = AiProviders::httpRequest($request['url'], $headers, 'POST', $request['body']);
+            $result = AiProviders::httpRequest($request['url'], $headers, 'POST', $request['body'], $providerId);
         }
 
         if ($result['error'] !== '') {

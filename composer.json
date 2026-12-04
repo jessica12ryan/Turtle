@@ -14,6 +14,7 @@
     "scripts": {
         "analyse": "phpstan analyse --no-progress --memory-limit=1G",
         "phpcs": "phpcs",
+        "audit": "composer audit --no-interaction",
         "lint": [
             "@analyse",
             "@phpcs"

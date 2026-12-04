@@ -169,6 +169,25 @@ function sanitize_filename(string $name): string
 }
 
 /**
+ * Resolve a stored file path to a real file within an allowed base directory.
+ * Returns null when the path is missing, escapes the base, or is not a file.
+ */
+function resolve_secure_path(string $path, string $allowedBase): ?string
+{
+    $fullPath = str_starts_with($path, '/') ? $path : base_path(ltrim($path, '/'));
+    $realBase = realpath($allowedBase);
+    $realFull = realpath($fullPath);
+    if ($realBase === false || $realFull === false || !is_file($realFull)) {
+        return null;
+    }
+    $realBase = rtrim($realBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    if (!str_starts_with($realFull, $realBase)) {
+        return null;
+    }
+    return $realFull;
+}
+
+/**
  * Whether the last update check reported an update. Used instead of comparing
  * app_version (a tag) with latest_version (a commit hash on the dev channel).
  */
@@ -931,6 +950,11 @@ function parseHttpDateHeader(string $headerStr): ?int
  */
 function httpPostJson(string $url, string $jsonBody, array $headers = [], int $timeout = 5): ?array
 {
+    if (!isPublicHttpsUrl($url)) {
+        \App\Core\Logger::warning('httpPostJson refused a non-public URL.');
+        return null;
+    }
+
     if (function_exists('curl_init')) {
         $ch = curl_init();
         $defaultHeaders = ['Content-Type: application/json', 'Content-Length: ' . strlen($jsonBody)];
@@ -946,6 +970,9 @@ function httpPostJson(string $url, string $jsonBody, array $headers = [], int $t
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_USERAGENT => 'Turtle/1.0',
             CURLOPT_HEADER => false,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
         ]);
         $body = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -964,6 +991,7 @@ function httpPostJson(string $url, string $jsonBody, array $headers = [], int $t
                 'content' => $jsonBody,
                 'timeout' => $timeout,
                 'ignore_errors' => true,
+                'follow_location' => 0,
             ],
             'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
         ]);

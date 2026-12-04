@@ -598,17 +598,22 @@ class TicketController
             return;
         }
 
-        $fullPath = base_path($file['file_path']);
-        if (!file_exists($fullPath)) {
+        $realFull = resolve_secure_path((string)($file['file_path'] ?? ''), base_path('storage/uploads/ticket_files'));
+        if ($realFull === null) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
 
-        header('Content-Type: ' . ($file['mime_type'] ?? 'application/octet-stream'));
-        header('Content-Disposition: attachment; filename="' . sanitize_filename($file['original_name']) . '"');
-        header('Content-Length: ' . filesize($fullPath));
-        readfile($fullPath);
+        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
+        if ($mime === '' || str_contains($mime, "\r") || str_contains($mime, "\n")) {
+            $mime = 'application/octet-stream';
+        }
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: ' . $mime);
+        header('Content-Disposition: attachment; filename="' . sanitize_filename((string)($file['original_name'] ?? basename($realFull))) . '"');
+        header('Content-Length: ' . (string)filesize($realFull));
+        readfile($realFull);
         exit;
     }
 

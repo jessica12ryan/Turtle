@@ -506,12 +506,23 @@ class SettingsController
             $provider = 'openai';
         }
 
+        $opencodeBase = rtrim(trim((string)($_POST['opencode_base_url'] ?? '')), '/');
+        $opencodeServerBase = rtrim(trim((string)($_POST['opencode_server_base_url'] ?? '')), '/');
+        if ($opencodeBase !== '' && \App\Core\AiProviders::validateBaseUrl('opencode', $opencodeBase) === null) {
+            flash('error', __('OpenCode base URL is invalid or not allowed.'));
+            redirect('/settings?tab=ai_assistant');
+        }
+        if ($opencodeServerBase !== '' && \App\Core\AiProviders::validateBaseUrl('opencode_server', $opencodeServerBase) === null) {
+            flash('error', __('OpenCode Server base URL is invalid or not allowed. Use a local or private HTTP(S) URL.'));
+            redirect('/settings?tab=ai_assistant');
+        }
+
         $values = [
             'ai_assistant_enabled' => !empty($_POST['ai_assistant_enabled']) ? '1' : '0',
             'ai_provider' => $provider,
             'ai_model' => trim((string)($_POST['ai_model'] ?? '')) ?: \App\Core\AiProviders::defaultModel($provider),
-            'opencode_base_url' => rtrim(trim((string)($_POST['opencode_base_url'] ?? '')), '/'),
-            'opencode_server_base_url' => rtrim(trim((string)($_POST['opencode_server_base_url'] ?? '')), '/'),
+            'opencode_base_url' => $opencodeBase,
+            'opencode_server_base_url' => $opencodeServerBase,
         ];
         foreach (['openai_api_key', 'anthropic_api_key', 'gemini_api_key', 'openrouter_api_key', 'opencode_api_key', 'opencode_server_password'] as $key) {
             if (array_key_exists($key, $_POST) && trim((string)$_POST[$key]) !== '') {
@@ -569,14 +580,21 @@ class SettingsController
             $baseRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = ?", [$baseSetting]);
             $base = trim((string)($baseRow['value'] ?? ''));
         }
+        if ($base !== '' && \App\Core\AiProviders::validateBaseUrl($providerId, $base) === null) {
+            echo json_encode([
+                'models' => \App\Core\AiProviders::fallbackModels($providerId),
+                'warning' => (string)__('Provider base URL is invalid or not allowed.'),
+            ]);
+            return;
+        }
 
         $url = \App\Core\AiProviders::modelsGetUrl($providerId, $base, $apiKey);
         $headers = \App\Core\AiProviders::modelHeaders($providerId, $apiKey);
-        $request = \App\Core\AiProviders::httpRequest($url, $headers);
+        $request = \App\Core\AiProviders::httpRequest($url, $headers, 'GET', '', $providerId);
         if ($request['status'] === 401 && $providerId === 'opencode_server') {
             // Some builds expect an empty username instead of "opencode".
             $headers = \App\Core\AiProviders::fallbackAuthHeaders($headers, $apiKey);
-            $request = \App\Core\AiProviders::httpRequest($url, $headers);
+            $request = \App\Core\AiProviders::httpRequest($url, $headers, 'GET', '', $providerId);
         }
         $status = $request['status'];
         $error = $request['error'];

@@ -144,4 +144,30 @@ final class AiProvidersTest extends TestCase
             self::assertNotSame([], AiProviders::fallbackModels($id));
         }
     }
+
+    public function testValidateBaseUrlBlocksUnsafeCloudProviderTargets(): void
+    {
+        self::assertNull(AiProviders::validateBaseUrl('openai', 'http://127.0.0.1/v1'));
+        self::assertNull(AiProviders::validateBaseUrl('openai', 'https://169.254.169.254/v1'));
+        self::assertNull(AiProviders::validateBaseUrl('openai', 'https://10.0.0.5/v1'));
+        self::assertNull(AiProviders::validateBaseUrl('openrouter', 'ftp://example.com/v1'));
+        self::assertNull(AiProviders::validateBaseUrl('openai', 'https://user:pass@1.1.1.1/v1'));
+        self::assertSame('https://1.1.1.1/v1', AiProviders::validateBaseUrl('openai', 'https://1.1.1.1/v1/'));
+    }
+
+    public function testValidateBaseUrlAllowsSelfHostedServerTargets(): void
+    {
+        self::assertSame('http://localhost:4096', AiProviders::validateBaseUrl('opencode_server', 'http://localhost:4096/'));
+        self::assertSame('http://127.0.0.1:4096', AiProviders::validateBaseUrl('opencode_server', 'http://127.0.0.1:4096'));
+        self::assertSame('http://192.168.2.4:4096', AiProviders::validateBaseUrl('opencode_server', 'http://192.168.2.4:4096'));
+        self::assertNull(AiProviders::validateBaseUrl('opencode_server', 'http://169.254.169.254:4096'));
+        self::assertNull(AiProviders::validateBaseUrl('opencode_server', 'http://0.0.0.0:4096'));
+    }
+
+    public function testHttpRequestBlocksUnsafeProviderUrl(): void
+    {
+        $result = AiProviders::httpRequest('http://127.0.0.1:4096/api/model', [], 'GET', '', 'openai');
+        self::assertSame(0, $result['status']);
+        self::assertSame('Blocked unsafe AI provider URL.', $result['error']);
+    }
 }

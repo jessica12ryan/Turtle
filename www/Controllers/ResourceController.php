@@ -9,66 +9,10 @@ use App\Core\Validator;
 
 class ResourceController
 {
-    private ?string $tableCreateError = null;
-
-    private function ensureTableExists(): void
-    {
-        $pdo = \App\Core\Database::instance()->getConnection();
-
-        try {
-            Database::execute("SELECT 1 FROM resources LIMIT 1");
-        } catch (\Throwable $e) {
-            try {
-                $pdo->exec("CREATE TABLE IF NOT EXISTS resources (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    title VARCHAR(255) NOT NULL,
-                    url VARCHAR(500) DEFAULT NULL,
-                    description TEXT,
-                    type VARCHAR(20) NOT NULL DEFAULT 'general',
-                    file_path VARCHAR(500) DEFAULT NULL,
-                    original_name VARCHAR(255) DEFAULT NULL,
-                    mime_type VARCHAR(100) DEFAULT NULL,
-                    file_size INT UNSIGNED DEFAULT NULL,
-                    created_by INT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-            } catch (\Throwable $e2) {
-                $this->tableCreateError = $e2->getMessage();
-                \App\Core\Logger::error('ResourceController ensureTableExists failed: ' . $e2->getMessage());
-                return;
-            }
-
-            try {
-                $pdo->exec("ALTER TABLE resources ADD CONSTRAINT fk_resources_created_by FOREIGN KEY (created_by) REFERENCES users(id)");
-            } catch (\Throwable $e4) {
-                \App\Core\Logger::error('ResourceController ensureTableExists FK failed: ' . $e4->getMessage());
-            }
-        }
-
-        // Idempotent column upgrades for existing installs.
-        $alters = [
-            "ALTER TABLE resources ADD COLUMN type VARCHAR(20) NOT NULL DEFAULT 'general' AFTER description",
-            "ALTER TABLE resources MODIFY COLUMN url VARCHAR(500) DEFAULT NULL",
-            "ALTER TABLE resources ADD COLUMN file_path VARCHAR(500) DEFAULT NULL AFTER type",
-            "ALTER TABLE resources ADD COLUMN original_name VARCHAR(255) DEFAULT NULL AFTER file_path",
-            "ALTER TABLE resources ADD COLUMN mime_type VARCHAR(100) DEFAULT NULL AFTER original_name",
-            "ALTER TABLE resources ADD COLUMN file_size INT UNSIGNED DEFAULT NULL AFTER mime_type",
-        ];
-        foreach ($alters as $sql) {
-            try {
-                $pdo->exec($sql);
-            } catch (\Throwable $e) {
-                // Column may already exist / be in desired form.
-            }
-        }
-    }
-
     public function index(): void
     {
         try {
-            $this->ensureTableExists();
-            $generalLinks = Database::fetchAll(
+                $generalLinks = Database::fetchAll(
                 "SELECT r.*, u.name as created_by_name, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
                  FROM resources r JOIN users u ON u.id = r.created_by
                  WHERE r.type = 'general' ORDER BY r.title"
@@ -102,7 +46,6 @@ class ResourceController
 
     public function store(): void
     {
-        $this->ensureTableExists();
         if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
             flash('error', __('Invalid security token.'));
             redirect('/resources/create');
@@ -157,9 +100,6 @@ class ResourceController
             );
         } catch (\Throwable $e) {
             \App\Core\Logger::error('ResourceController@store insert failed: ' . $e->getMessage());
-            if ($this->tableCreateError) {
-                \App\Core\Logger::error('ResourceController@store table creation error: ' . $this->tableCreateError);
-            }
             flash('error', __('Failed to add resource. Please try again.'));
             $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/resources/create');
@@ -185,7 +125,6 @@ class ResourceController
 
     public function edit(int $id): void
     {
-        $this->ensureTableExists();
         $link = Database::fetch(
             "SELECT r.*, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
              FROM resources r LEFT JOIN users u ON u.id = r.created_by
@@ -214,7 +153,6 @@ class ResourceController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        $this->ensureTableExists();
         $link = Database::fetch(
             "SELECT r.*, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
              FROM resources r LEFT JOIN users u ON u.id = r.created_by
@@ -321,7 +259,6 @@ class ResourceController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        $this->ensureTableExists();
         $link = Database::fetch(
             "SELECT r.*, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
              FROM resources r LEFT JOIN users u ON u.id = r.created_by
@@ -348,7 +285,6 @@ class ResourceController
 
     public function download(int $id): void
     {
-        $this->ensureTableExists();
         $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
         if (!$link) {
             http_response_code(404);
@@ -404,7 +340,6 @@ class ResourceController
 
     public function view(int $id): void
     {
-        $this->ensureTableExists();
         $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
         if (!$link) {
             http_response_code(404);

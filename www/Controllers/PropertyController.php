@@ -673,20 +673,23 @@ class PropertyController
             return;
         }
 
-        $path = $photo['file_path'];
-        $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
-
-        if (!file_exists($fullPath)) {
+        $realFull = resolve_secure_path((string)($photo['file_path'] ?? ''), base_path('storage/uploads/property_photos'));
+        if ($realFull === null) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
 
-        $mime = $photo['mime_type'] ?: 'application/octet-stream';
+        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
+        $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif'];
+        if (!in_array($mime, $allowed, true)) {
+            $mime = 'application/octet-stream';
+        }
+        header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($fullPath));
+        header('Content-Length: ' . (string)filesize($realFull));
         header('Cache-Control: max-age=86400');
-        readfile($fullPath);
+        readfile($realFull);
         exit;
     }
 
@@ -701,20 +704,22 @@ class PropertyController
             return;
         }
 
-        $path = $photo['file_path'];
-        $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
-
-        if (!file_exists($fullPath)) {
+        $realFull = resolve_secure_path((string)($photo['file_path'] ?? ''), base_path('storage/uploads/property_photos'));
+        if ($realFull === null) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
 
-        $mime = $photo['mime_type'] ?: 'application/octet-stream';
+        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
+        if ($mime === '' || str_contains($mime, "\r") || str_contains($mime, "\n")) {
+            $mime = 'application/octet-stream';
+        }
+        header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $mime);
-        header('Content-Disposition: attachment; filename="' . sanitize_filename($photo['original_name']) . '"');
-        header('Content-Length: ' . filesize($fullPath));
-        readfile($fullPath);
+        header('Content-Disposition: attachment; filename="' . sanitize_filename((string)($photo['original_name'] ?? basename($realFull))) . '"');
+        header('Content-Length: ' . (string)filesize($realFull));
+        readfile($realFull);
         exit;
     }
 

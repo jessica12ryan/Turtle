@@ -76,9 +76,148 @@ final class AiProviders
 
     public static function baseUrl(string $id, string $configured): string
     {
+        $validated = self::validateBaseUrl($id, $configured);
+        if ($validated !== null) {
+            return $validated;
+        }
         $provider = self::get($id);
-        $base = $configured !== '' ? $configured : (string)($provider['base'] ?? '');
-        return rtrim($base, '/');
+        return rtrim((string)($provider['base'] ?? ''), '/');
+    }
+
+    /** Validate and normalize a provider base URL. Empty uses the provider default. */
+    public static function validateBaseUrl(string $id, string $configured): ?string
+    {
+        $provider = self::get($id);
+        if ($provider === null) {
+            return null;
+        }
+        $base = trim($configured);
+        if ($base === '') {
+            $base = (string)($provider['base'] ?? '');
+        }
+        $base = rtrim($base, '/');
+        $parts = parse_url($base);
+        if ($parts === false || empty($parts['host'])) {
+            return null;
+        }
+        $scheme = strtolower((string)($parts['scheme'] ?? ''));
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return null;
+        }
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+
+        $host = trim((string)$parts['host'], '[]');
+        $port = isset($parts['port']) ? ':' . (int)$parts['port'] : '';
+        $path = (string)($parts['path'] ?? '');
+        $path = ($path === '' || $path === '/') ? '' : '/' . ltrim(rtrim($path, '/'), '/');
+        $normalizedHost = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? '[' . $host . ']' : $host;
+        $candidate = $scheme . '://' . $normalizedHost . $port . $path;
+
+        if (in_array($id, ['opencode', 'opencode_server'], true)) {
+            return self::isAllowedSelfHostedBaseUrl($candidate) ? $candidate : null;
+        }
+
+        if ($scheme !== 'https') {
+            // Cloud providers must use HTTPS.
+            $candidate = 'https://' . $normalizedHost . $port . $path;
+        }
+        return \isPublicHttpsUrl($candidate) ? $candidate : null;
+    }
+
+    private static function isAllowedSelfHostedBaseUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        if ($parts === false || empty($parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower((string)($parts['scheme'] ?? ''));
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+        $host = trim((string)$parts['host'], '[]');
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return !self::isBlockedIp($host);
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $mapped = self::mappedIpv4($host);
+            if ($mapped !== null) {
+                return !self::isBlockedIp($mapped);
+            }
+            return !self::isBlockedIpv6($host);
+        }
+        $addresses = @gethostbynamel($host) ?: [];
+        if ($addresses === []) {
+            return false;
+        }
+        foreach ($addresses as $address) {
+            if (self::isBlockedIp($address)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function isBlockedIp(string $ip): bool
+    {
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            return true;
+        }
+        $value = ip2long($ip);
+        $ranges = [
+            ['0.0.0.0', '0.255.255.255'],
+            ['100.64.0.0', '100.127.255.255'],
+            ['169.254.0.0', '169.254.255.255'],
+            ['192.0.0.0', '192.0.0.255'],
+            ['198.18.0.0', '198.19.255.255'],
+            ['224.0.0.0', '255.255.255.255'],
+        ];
+        foreach ($ranges as [$from, $to]) {
+            if ($value >= ip2long($from) && $value <= ip2long($to)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function mappedIpv4(string $ip): ?string
+    {
+        $packed = @inet_pton($ip);
+        if ($packed === false || strlen($packed) !== 16) {
+            return null;
+        }
+        if (substr($packed, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
+            $mapped = @inet_ntop(substr($packed, 12, 4));
+            return $mapped !== false ? $mapped : null;
+        }
+        return null;
+    }
+
+    private static function isBlockedIpv6(string $ip): bool
+    {
+        $packed = @inet_pton($ip);
+        if ($packed === false || strlen($packed) !== 16) {
+            return true;
+        }
+        if ($packed === str_repeat("\0", 15) . "\1") {
+            // ::1 loopback is allowed for self-hosted servers.
+            return false;
+        }
+        if ((ord($packed[0]) & 0xfe) === 0xfc) {
+            // fc00::/7 unique local is allowed for self-hosted servers.
+            return false;
+        }
+        if (ord($packed[0]) === 0xfe && (ord($packed[1]) & 0xc0) === 0x80) {
+            return true; // fe80::/10 link local
+        }
+        if ((ord($packed[0]) & 0xff) === 0xff) {
+            return true; // multicast
+        }
+        return false;
     }
 
     /** Endpoint used to list available models. */
@@ -226,15 +365,33 @@ final class AiProviders
         );
     }
 
-    /** Small shared cURL wrapper; returns status, body and error separately. */
-    public static function httpRequest(string $url, array $headers, string $method = 'GET', string $body = ''): array
+    public static function isAllowedRequestUrl(string $id, string $url): bool
     {
+        if (in_array($id, ['opencode', 'opencode_server'], true)) {
+            return self::isAllowedSelfHostedBaseUrl($url);
+        }
+        return \isPublicHttpsUrl($url);
+    }
+
+    /** Small shared cURL wrapper; returns status, body and error separately. */
+    public static function httpRequest(string $url, array $headers, string $method = 'GET', string $body = '', ?string $providerId = null): array
+    {
+        if ($providerId !== null && !self::isAllowedRequestUrl($providerId, $url)) {
+            return ['status' => 0, 'body' => '', 'error' => 'Blocked unsafe AI provider URL.'];
+        }
+        if ($providerId === null && !\isPublicHttpsUrl($url)) {
+            return ['status' => 0, 'body' => '', 'error' => 'Blocked unsafe URL.'];
+        }
+
         $ch = curl_init($url);
         $options = [
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 30,
             CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         ];
         if ($method === 'POST') {
             $options[CURLOPT_POST] = true;
