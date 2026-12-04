@@ -83,14 +83,24 @@ foreach ($files ?? [] as $f) {
                                     <div>
                                         <span class="font-medium text-sm"><?= h($comment['user_name']) ?></span>
                                         <span class="text-xs bg-gray-100 px-2 py-0.5 rounded ml-1"><?php
-                                            $roles = [ucwords(str_replace('_', ' ', $comment['user_role']))];
-                                            if (!empty($comment['secondary_roles'])) {
-                                                foreach (explode(',', $comment['secondary_roles']) as $sr) {
-                                                    $sr = trim($sr);
-                                                    if ($sr) $roles[] = ucwords(str_replace('_', ' ', $sr));
+                                            $commentUser = [
+                                                'role' => (string)($comment['user_role'] ?? ''),
+                                                'secondary_roles' => $comment['secondary_roles'] ?? '',
+                                            ];
+                                            $displayRoles = [];
+                                            $highest = highest_role($commentUser);
+                                            if ($highest !== null) {
+                                                $displayRoles[] = $highest;
+                                            }
+                                            foreach (effective_roles($commentUser) as $r) {
+                                                if (!in_array($r, $displayRoles, true)) {
+                                                    $displayRoles[] = $r;
                                                 }
                                             }
-                                            echo h(implode(', ', $roles));
+                                            echo h(implode(', ', array_map(
+                                                static fn($r) => ucwords(str_replace('_', ' ', $r)),
+                                                $displayRoles
+                                            )));
                                         ?></span>
                                         <?php if ($comment['is_internal']): ?>
                                             <span class="text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 px-2 py-0.5 rounded ml-1"><?= __('Internal') ?></span>
@@ -152,7 +162,7 @@ foreach ($files ?? [] as $f) {
                     <select name="assigned_to" class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 focus:ring-2 focus:ring-blue-500">
                         <option value=""><?= __('Unassigned') ?></option>
                         <?php foreach ($staffUsers as $su): ?>
-                            <option value="<?= $su['id'] ?>" <?= $su['id'] == $ticket['assigned_to'] ? 'selected' : '' ?>><?= h($su['name']) ?> (<?= ucwords(str_replace('_', ' ', $su['role'])) ?>)</option>
+                            <option value="<?= $su['id'] ?>" <?= $su['id'] == $ticket['assigned_to'] ? 'selected' : '' ?>><?= h($su['name']) ?> (<?= h(ucwords(str_replace('_', ' ', highest_role($su) ?? (string)$su['role']))) ?>)</option>
                         <?php endforeach; ?>
                     </select>
                     <button type="submit" class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm"><?= __('Update') ?></button>

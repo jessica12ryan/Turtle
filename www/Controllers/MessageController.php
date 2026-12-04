@@ -19,11 +19,13 @@ class MessageController
         $cutoff = time() - PRESENCE_TIMEOUT_SECONDS;
         $presenceSeconds = PRESENCE_TIMEOUT_SECONDS;
         $sender = Auth::instance()->user();
-        $tenantFilter = ($sender && is_tenant_only_user($sender)) ? " AND u.role != 'tenant'" : '';
+        $tenantFilter = ($sender && is_tenant_only_user($sender))
+            ? " AND (u.role != 'tenant' OR FIND_IN_SET('property_manager', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0 OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0)"
+            : '';
 
         try {
             $rows = Database::fetchAll(
-                "SELECT u.id, u.name, u.role, u.avatar_path, p.last_seen,
+                "SELECT u.id, u.name, u.role, u.secondary_roles, u.avatar_path, p.last_seen,
                         (SELECT COUNT(*) FROM messages m
                          WHERE m.sender_id = u.id AND m.recipient_id = ? AND m.read_at IS NULL) AS unread
                  FROM users u
@@ -35,7 +37,7 @@ class MessageController
         } catch (\Throwable $e) {
             try {
                 $rows = Database::fetchAll(
-                    "SELECT u.id, u.name, u.role, p.last_seen,
+                    "SELECT u.id, u.name, u.role, u.secondary_roles, p.last_seen,
                             (SELECT COUNT(*) FROM messages m
                              WHERE m.sender_id = u.id AND m.recipient_id = ? AND m.read_at IS NULL) AS unread
                      FROM users u
@@ -52,10 +54,14 @@ class MessageController
 
         $users = [];
         foreach ($rows as $row) {
+            $displayRole = highest_role([
+                'role' => (string)($row['role'] ?? ''),
+                'secondary_roles' => $row['secondary_roles'] ?? '',
+            ]) ?? (string)($row['role'] ?? '');
             $users[] = [
                 'id' => (int)$row['id'],
                 'name' => $row['name'],
-                'role' => __(ucwords(str_replace('_', ' ', (string)($row['role'] ?? '')))),
+                'role' => __(ucwords(str_replace('_', ' ', $displayRole))),
                 'avatar_url' => ($avatar = avatar_url(['id' => $row['id'], 'avatar_path' => $row['avatar_path'] ?? null])) ? ltrim($avatar, '/') : '',
                 'initials' => initials_for($row['name']),
                 'online' => ($seenAt = db_timestamp_epoch($row['last_seen'] ?? null)) !== null && $seenAt >= $cutoff,
@@ -84,7 +90,7 @@ class MessageController
             return;
         }
 
-        $recipient = Database::fetch("SELECT id, name, role FROM users WHERE id = ? AND archived_at IS NULL", [$other]);
+        $recipient = Database::fetch("SELECT id, name, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL", [$other]);
         if (!$recipient) {
             http_response_code(404);
             echo json_encode(['error' => 'User not found.']);
@@ -92,7 +98,11 @@ class MessageController
         }
 
         $sender = Auth::instance()->user();
-        if ($sender && is_tenant_only_user($sender) && $recipient['role'] === 'tenant') {
+        $recipientUser = [
+            'role' => (string)($recipient['role'] ?? ''),
+            'secondary_roles' => $recipient['secondary_roles'] ?? '',
+        ];
+        if ($sender && is_tenant_only_user($sender) && is_tenant_only_user($recipientUser)) {
             http_response_code(403);
             echo json_encode(['error' => 'Tenants cannot message other tenants.']);
             return;
@@ -182,7 +192,7 @@ class MessageController
             return;
         }
 
-        $recipient = Database::fetch("SELECT id, name, role FROM users WHERE id = ? AND archived_at IS NULL", [$recipientId]);
+        $recipient = Database::fetch("SELECT id, name, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL", [$recipientId]);
         if (!$recipient) {
             http_response_code(404);
             echo json_encode(['error' => 'User not found.']);
@@ -190,7 +200,11 @@ class MessageController
         }
 
         $sender = Auth::instance()->user();
-        if (is_tenant_only_user($sender) && $recipient['role'] === 'tenant') {
+        $recipientUser = [
+            'role' => (string)($recipient['role'] ?? ''),
+            'secondary_roles' => $recipient['secondary_roles'] ?? '',
+        ];
+        if (is_tenant_only_user($sender) && is_tenant_only_user($recipientUser)) {
             http_response_code(403);
             echo json_encode(['error' => 'Tenants cannot message other tenants.']);
             return;
@@ -215,7 +229,8 @@ class MessageController
 
         // Online recipients are notified by the messenger overlay (badge + sound).
         // Only offline recipients get a persisted notification record.
-        if (!$this->isOnline($recipientId) && shouldNotifyInApp('new_message', $recipient['role'])) {
+        $recipientRole = highest_role($recipientUser) ?? (string)($recipient['role'] ?? '');
+        if (!$this->isOnline($recipientId) && shouldNotifyInApp('new_message', $recipientRole)) {
             $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
             Database::execute(
                 "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
