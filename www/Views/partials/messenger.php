@@ -48,7 +48,7 @@ $messengerStrings = [
                                 class="w-full text-left px-3 py-3 border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800"
                                 :class="userClass(user)">
                             <div class="flex items-center space-x-2">
-                                <img x-show="user.avatar_url" :src="user.avatar_url" :alt="user.name" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-gray-200">
+                                <img x-show="user.avatar_url" :src="assetUrl(user.avatar_url)" :alt="user.name" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-gray-200">
                                 <div x-show="!user.avatar_url" class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-medium flex-shrink-0" x-text="user.initials"></div>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center justify-between">
@@ -75,7 +75,7 @@ $messengerStrings = [
             <template x-if="selected">
                 <div class="flex-1 min-h-0 flex flex-col">
                     <div class="px-3 py-2 border-b border-gray-200 dark:border-slate-700 flex items-center space-x-2">
-                        <img x-show="selected.avatar_url" :src="selected.avatar_url" :alt="selected.name" class="w-7 h-7 rounded-full object-cover flex-shrink-0">
+                        <img x-show="selected.avatar_url" :src="assetUrl(selected.avatar_url)" :alt="selected.name" class="w-7 h-7 rounded-full object-cover flex-shrink-0">
                         <div x-show="!selected.avatar_url" class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-medium flex-shrink-0" x-text="selected.initials"></div>
                         <span class="w-2 h-2 rounded-full" :class="selected.online ? 'bg-green-500' : 'bg-gray-400'"></span>
                         <span class="text-sm font-medium text-gray-800 dark:text-white break-words min-w-0" x-text="selected.name" :title="selected.name"></span>

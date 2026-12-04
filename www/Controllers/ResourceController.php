@@ -12,7 +12,7 @@ class ResourceController
     public function index(): void
     {
         try {
-                $generalLinks = Database::fetchAll(
+            $generalLinks = Database::fetchAll(
                 "SELECT r.*, u.name as created_by_name, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
                  FROM resources r JOIN users u ON u.id = r.created_by
                  WHERE r.type = 'general' ORDER BY r.title"

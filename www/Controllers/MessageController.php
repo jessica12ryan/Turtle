@@ -65,7 +65,7 @@ class MessageController
                 'name' => $row['name'],
                 'role_key' => $displayRole,
                 'role' => __(ucwords(str_replace('_', ' ', $displayRole))),
-                'avatar_url' => ($avatar = avatar_url(['id' => $row['id'], 'avatar_path' => $row['avatar_path'] ?? null])) ? ltrim($avatar, '/') : '',
+                'avatar_url' => avatar_url(['id' => $row['id'], 'avatar_path' => $row['avatar_path'] ?? null]) ?? '',
                 'initials' => initials_for($row['name']),
                 'online' => $isOnline,
                 'last_seen_ts' => $seenAt,
