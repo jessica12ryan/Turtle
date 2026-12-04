@@ -290,7 +290,7 @@ function messenger(strings) {
                 if (this.unread > this.lastUnread && this.lastUnread !== 0) playSound();
                 this.lastUnread = this.unread;
                 await this.loadUsers();
-                if (this.open && this.selected && (forceThread || this.unread > 0)) {
+                if (this.open && this.selected) {
                     await this.refreshThread();
                 }
             } catch (e) {}
