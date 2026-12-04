@@ -159,6 +159,7 @@ function messenger(strings) {
         lastUnread: 0,
         lastActivity: Date.now(),
         lastHeartbeat: 0,
+        refreshingThread: false,
         panelWidth: (() => {
             const saved = parseInt(localStorage.getItem('turtle.messengerWidth')
                 || localStorage.getItem('turtle.panelWidth')
@@ -252,6 +253,10 @@ function messenger(strings) {
                     const current = proxy();
                     if (current) current.poll();
                 }, 5000);
+                this.threadTimer = setInterval(() => {
+                    const current = proxy();
+                    if (current && current.open && current.selected) current.refreshThread({ silent: true });
+                }, 1500);
                 this.heartbeatTimer = setInterval(() => {
                     const current = proxy();
                     if (current) current.sendHeartbeat();
@@ -291,7 +296,7 @@ function messenger(strings) {
                 this.lastUnread = this.unread;
                 await this.loadUsers();
                 if (this.open && this.selected) {
-                    await this.refreshThread();
+                    await this.refreshThread({ silent: true });
                 }
             } catch (e) {}
         },
@@ -323,8 +328,9 @@ function messenger(strings) {
             }
             return message.read_at ? this.strings.read : this.strings.delivered;
         },
-        async refreshThread() {
-            if (!this.selected) return;
+        async refreshThread(options = {}) {
+            if (!this.selected || this.refreshingThread) return;
+            this.refreshingThread = true;
             try {
                 let endpoint = url('/messages/thread') + '?user_id=' + encodeURIComponent(this.selected.id);
                 if (this.isGroup(this.selected)) {
@@ -340,7 +346,11 @@ function messenger(strings) {
                     this.$nextTick(() => { if (this.$refs.thread) this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight; });
                 }
             } catch (e) {
-                alert(this.strings.loadFailed);
+                if (!options.silent) {
+                    alert(this.strings.loadFailed);
+                }
+            } finally {
+                this.refreshingThread = false;
             }
         },
         autogrow(el) {
