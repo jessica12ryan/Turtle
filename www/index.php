@@ -487,6 +487,9 @@ $router->post('/settings/permissions', 'SettingsController@savePermissions', ['a
 $router->post('/settings/notifications', 'SettingsController@saveNotifications', ['auth', 'role:admin']);
 $router->post('/settings/inapp-notifications', 'SettingsController@saveInAppNotifications', ['auth', 'role:admin']);
 $router->post('/settings/messenger', 'SettingsController@saveMessenger', ['auth', 'role:admin']);
+$router->post('/settings/messenger/messages/{id}/delete', 'SettingsController@deleteMessengerMessage', ['auth', 'role:admin']);
+$router->post('/settings/messenger/history/clear', 'SettingsController@clearMessengerHistory', ['auth', 'role:admin']);
+$router->post('/settings/messenger/presence/reset', 'SettingsController@resetMessengerPresence', ['auth', 'role:admin']);
 $router->post('/settings/logging', 'SettingsController@saveLogging', ['auth', 'role:admin']);
 $router->post('/settings/applications', 'ApplicationController@saveSettings', ['auth', 'role:admin']);
 $router->get('/settings/logs/download/{type}', 'SettingsController@downloadLogs', ['auth', 'role:admin']);

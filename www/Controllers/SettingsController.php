@@ -287,6 +287,13 @@ class SettingsController
             $data['conversations'] = $conversations;
             $data['selectedConversation'] = $selectedKey;
             $data['threadMessages'] = $thread;
+            $data['messengerUsers'] = Database::fetchAll(
+                "SELECT u.id, u.name, u.email, u.role, u.archived_at, p.last_seen
+                 FROM users u
+                 LEFT JOIN user_presence p ON p.user_id = u.id
+                 ORDER BY (u.archived_at IS NULL) DESC, u.name",
+                []
+            );
         }
 
         if ($tab === 'guest_chats') {
@@ -1029,6 +1036,82 @@ class SettingsController
 
         log_activity('settings.messenger_saved', __('Messenger settings saved'));
         flash('success', __('Messenger settings saved successfully.'));
+        redirect('/settings?tab=messenger');
+    }
+
+    public function deleteMessengerMessage(int $id): void
+    {
+        if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
+            flash('error', __('Invalid security token.'));
+            redirect('/settings?tab=messenger');
+        }
+
+        $message = Database::fetch(
+            "SELECT id, sender_id, recipient_id FROM messages WHERE id = ?",
+            [$id]
+        );
+        if (!$message) {
+            flash('error', __('Message not found.'));
+            redirect('/settings?tab=messenger');
+        }
+
+        Database::execute("DELETE FROM messages WHERE id = ?", [$id]);
+        log_activity('settings.messenger_message_deleted', 'Deleted messenger message #' . $id);
+
+        $conversation = min((int)$message['sender_id'], (int)$message['recipient_id'])
+            . '-' . max((int)$message['sender_id'], (int)$message['recipient_id']);
+        $search = trim((string)($_POST['q'] ?? ''));
+        $query = 'tab=messenger&conversation=' . urlencode($conversation);
+        if ($search !== '') {
+            $query .= '&q=' . urlencode($search);
+        }
+
+        flash('success', __('Message deleted successfully.'));
+        redirect('/settings?' . $query);
+    }
+
+    public function clearMessengerHistory(): void
+    {
+        if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
+            flash('error', __('Invalid security token.'));
+            redirect('/settings?tab=messenger');
+        }
+
+        $userId = (int)($_POST['user_id'] ?? 0);
+        $user = Database::fetch("SELECT id, name FROM users WHERE id = ?", [$userId]);
+        if (!$user) {
+            flash('error', __('User not found.'));
+            redirect('/settings?tab=messenger');
+        }
+
+        $count = Database::execute(
+            "DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?",
+            [$userId, $userId]
+        );
+
+        log_activity('settings.messenger_history_cleared', 'Cleared messenger history for user #' . $userId . ' (' . $user['name'] . '), ' . $count . ' message(s) deleted');
+        flash('success', __('Chat history cleared successfully.'));
+        redirect('/settings?tab=messenger');
+    }
+
+    public function resetMessengerPresence(): void
+    {
+        if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
+            flash('error', __('Invalid security token.'));
+            redirect('/settings?tab=messenger');
+        }
+
+        $userId = (int)($_POST['user_id'] ?? 0);
+        $user = Database::fetch("SELECT id, name FROM users WHERE id = ?", [$userId]);
+        if (!$user) {
+            flash('error', __('User not found.'));
+            redirect('/settings?tab=messenger');
+        }
+
+        Database::execute("DELETE FROM user_presence WHERE user_id = ?", [$userId]);
+
+        log_activity('settings.messenger_presence_reset', 'Reset messenger presence for user #' . $userId . ' (' . $user['name'] . ')');
+        flash('success', __('Last seen status reset successfully. It will show as Never until the user is active again.'));
         redirect('/settings?tab=messenger');
     }
 
