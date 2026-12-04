@@ -254,6 +254,7 @@ class SettingsController
                         continue;
                     }
                 }
+                $row['source'] = 'dm';
                 $matchedRows[] = $row;
                 if (!isset($conversations[$key])) {
                     $conversations[$key] = [
@@ -269,16 +270,78 @@ class SettingsController
                 $conversations[$key]['count']++;
             }
 
+            $groupRows = [];
+            try {
+                $groupRows = Database::fetchAll(
+                    "SELECT gm.id, gm.group_key, gm.sender_id, gm.body, gm.created_at,
+                            sender.name AS sender_name
+                     FROM group_messages gm
+                     JOIN users sender ON sender.id = gm.sender_id
+                     ORDER BY gm.created_at DESC
+                     LIMIT 2000",
+                    []
+                );
+            } catch (\Throwable $e) {
+                $groupRows = [];
+            }
+
+            $matchedGroupRows = [];
+            foreach ($groupRows as $row) {
+                $groupKey = (string)($row['group_key'] ?? '');
+                $groupName = $groupKey === 'staff' ? __('Staff') : $groupKey;
+                if ($needle !== '') {
+                    $haystack = mb_strtolower($groupName . ' ' . $row['sender_name'] . ' ' . $row['body']);
+                    if (strpos($haystack, $needle) === false) {
+                        continue;
+                    }
+                }
+                $key = 'group:' . $groupKey;
+                $row['source'] = 'group';
+                $row['group_name'] = $groupName;
+                $matchedGroupRows[] = $row;
+                if (!isset($conversations[$key])) {
+                    $conversations[$key] = [
+                        'key' => $key,
+                        'name' => $groupName,
+                        'count' => 0,
+                        'last_at' => $row['created_at'],
+                        'last_body' => $row['body'],
+                    ];
+                }
+                $conversations[$key]['count']++;
+            }
+
+            uasort($conversations, static function (array $a, array $b): int {
+                return strcmp((string)($b['last_at'] ?? ''), (string)($a['last_at'] ?? ''));
+            });
+
             $selectedKey = (string)($_GET['conversation'] ?? '');
             if ($selectedKey === '' || !isset($conversations[$selectedKey])) {
                 $selectedKey = array_key_first($conversations) ?? '';
             }
             $thread = [];
-            foreach ($matchedRows as $row) {
-                $low = min((int)$row['sender_id'], (int)$row['recipient_id']);
-                $high = max((int)$row['sender_id'], (int)$row['recipient_id']);
-                if ($low . '-' . $high === $selectedKey) {
-                    $thread[] = $row;
+            if (str_starts_with($selectedKey, 'group:')) {
+                $selectedGroupKey = substr($selectedKey, strlen('group:'));
+                foreach ($matchedGroupRows as $row) {
+                    if ((string)($row['group_key'] ?? '') !== $selectedGroupKey) {
+                        continue;
+                    }
+                    $thread[] = [
+                        'id' => (int)$row['id'],
+                        'sender_name' => $row['sender_name'],
+                        'recipient_name' => $row['group_name'] ?? $selectedGroupKey,
+                        'body' => $row['body'],
+                        'created_at' => $row['created_at'],
+                        'source' => 'group',
+                    ];
+                }
+            } else {
+                foreach ($matchedRows as $row) {
+                    $low = min((int)$row['sender_id'], (int)$row['recipient_id']);
+                    $high = max((int)$row['sender_id'], (int)$row['recipient_id']);
+                    if ($low . '-' . $high === $selectedKey) {
+                        $thread[] = $row;
+                    }
                 }
             }
             $thread = array_reverse($thread);
@@ -1065,6 +1128,32 @@ class SettingsController
             redirect('/settings?tab=messenger');
         }
 
+        $source = (string)($_POST['source'] ?? 'dm');
+        $search = trim((string)($_POST['q'] ?? ''));
+
+        if ($source === 'group') {
+            $message = Database::fetch(
+                "SELECT id, group_key FROM group_messages WHERE id = ?",
+                [$id]
+            );
+            if (!$message) {
+                flash('error', __('Message not found.'));
+                redirect('/settings?tab=messenger');
+            }
+
+            Database::execute("DELETE FROM group_messages WHERE id = ?", [$id]);
+            log_activity('settings.messenger_message_deleted', 'Deleted group messenger message #' . $id . ' (' . ($message['group_key'] ?? '') . ')');
+
+            $conversation = 'group:' . (string)($message['group_key'] ?? 'staff');
+            $query = 'tab=messenger&conversation=' . urlencode($conversation);
+            if ($search !== '') {
+                $query .= '&q=' . urlencode($search);
+            }
+
+            flash('success', __('Message deleted successfully.'));
+            redirect('/settings?' . $query);
+        }
+
         $message = Database::fetch(
             "SELECT id, sender_id, recipient_id FROM messages WHERE id = ?",
             [$id]
@@ -1079,7 +1168,6 @@ class SettingsController
 
         $conversation = min((int)$message['sender_id'], (int)$message['recipient_id'])
             . '-' . max((int)$message['sender_id'], (int)$message['recipient_id']);
-        $search = trim((string)($_POST['q'] ?? ''));
         $query = 'tab=messenger&conversation=' . urlencode($conversation);
         if ($search !== '') {
             $query .= '&q=' . urlencode($search);

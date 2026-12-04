@@ -141,6 +141,28 @@ final class MessengerSettingsIntegrationTest extends IntegrationTestCase
         self::assertStringContainsString('tab=messenger', $url);
         self::assertSame('User not found.', $_SESSION['_flash']['error'] ?? null);
     }
+
+    public function testDeleteGroupMessengerMessageRemovesMessageAndRedirects(): void
+    {
+        $alice = $this->insertUser('groupalice@example.test', 'property_manager');
+        $id = Database::insert(
+            "INSERT INTO group_messages (group_key, sender_id, body, created_at) VALUES (?, ?, ?, NOW())",
+            ['staff', $alice, 'hello staff']
+        );
+        $csrf = $this->setCsrf();
+
+        try {
+            $_POST = ['_csrf' => $csrf, 'q' => 'hello', 'source' => 'group'];
+            $url = $this->captureRedirect(fn() => $this->makeController()->deleteMessengerMessage($id));
+        } finally {
+            $_POST = [];
+        }
+
+        self::assertNull(Database::fetch("SELECT id FROM group_messages WHERE id = ?", [$id]));
+        self::assertStringContainsString('tab=messenger', $url);
+        self::assertStringContainsString('conversation=group%3Astaff', $url);
+        self::assertStringContainsString('q=hello', $url);
+    }
 }
 
 namespace App\Controllers;

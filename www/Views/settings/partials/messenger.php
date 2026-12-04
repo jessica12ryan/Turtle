@@ -61,6 +61,7 @@
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="q" value="<?= h($messageSearch ?? '') ?>">
                                         <input type="hidden" name="conversation" value="<?= h($selectedConversation ?? '') ?>">
+                                        <input type="hidden" name="source" value="<?= h($message['source'] ?? 'dm') ?>">
                                         <button type="submit" class="text-xs text-red-600 hover:text-red-800"><?= __('Delete') ?></button>
                                     </form>
                                 </div>
@@ -76,7 +77,7 @@
 
 <div class="bg-white rounded-lg shadow mt-6 p-6">
     <h2 class="text-lg font-semibold mb-4"><?= __('User Messenger Management') ?></h2>
-    <p class="text-sm text-gray-500 mb-4"><?= __('Manage messenger data for a specific user. Clearing chat history removes all messages sent or received by that user.') ?></p>
+    <p class="text-sm text-gray-500 mb-4"><?= __('Manage messenger data for a specific user. Clearing chat history removes all direct messages and staff group messages sent by that user.') ?></p>
 
     <form method="POST" action="/settings/messenger/history/clear">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">

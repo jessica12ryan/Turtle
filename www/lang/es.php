@@ -986,7 +986,7 @@ return [
     'Delete all chat history for this user? This cannot be undone.' => '¿Eliminar todo el historial de chat de este usuario? Esto no se puede deshacer.',
     'Delete this message? This cannot be undone.' => '¿Eliminar este mensaje? Esto no se puede deshacer.',
     'Last seen status reset successfully. It will show as Never until the user is active again.' => 'Estado de última conexión restablecido correctamente. Se mostrará como Nunca hasta que el usuario vuelva a estar activo.',
-    'Manage messenger data for a specific user. Clearing chat history removes all messages sent or received by that user.' => 'Gestiona los datos de mensajería de un usuario específico. Borrar el historial elimina todos los mensajes enviados o recibidos por ese usuario.',
+    'Manage messenger data for a specific user. Clearing chat history removes all direct messages and staff group messages sent by that user.' => 'Gestiona los datos de mensajería de un usuario específico. Borrar el historial elimina todos los mensajes directos y los mensajes del grupo de personal enviados por ese usuario.',
     'Message deleted successfully.' => 'Mensaje eliminado correctamente.',
     'Message not found.' => 'Mensaje no encontrado.',
     'Reset Last Seen' => 'Restablecer última conexión',

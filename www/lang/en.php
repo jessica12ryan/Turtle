@@ -734,7 +734,7 @@
     'Delete all chat history for this user? This cannot be undone.' => 'Delete all chat history for this user? This cannot be undone.',
     'Delete this message? This cannot be undone.' => 'Delete this message? This cannot be undone.',
     'Last seen status reset successfully. It will show as Never until the user is active again.' => 'Last seen status reset successfully. It will show as Never until the user is active again.',
-    'Manage messenger data for a specific user. Clearing chat history removes all messages sent or received by that user.' => 'Manage messenger data for a specific user. Clearing chat history removes all messages sent or received by that user.',
+    'Manage messenger data for a specific user. Clearing chat history removes all direct messages and staff group messages sent by that user.' => 'Manage messenger data for a specific user. Clearing chat history removes all direct messages and staff group messages sent by that user.',
     'Message deleted successfully.' => 'Message deleted successfully.',
     'Message not found.' => 'Message not found.',
     'Reset Last Seen' => 'Reset Last Seen',
