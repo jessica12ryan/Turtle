@@ -336,14 +336,15 @@ $router->get('/resources/{id}/edit', 'ResourceController@edit', ['auth', 'perm:r
 $router->post('/resources/{id}/update', 'ResourceController@update', ['auth', 'perm:resources.edit']);
 $router->post('/resources/{id}/delete', 'ResourceController@destroy', ['auth', 'perm:resources.delete']);
 
-// Do Not Rent List (staff-only, integrated into Resources)
-$router->get('/resources/do-not-rent/create', 'DoNotRentController@create', ['auth', 'perm:resources.create']);
-$router->post('/resources/do-not-rent', 'DoNotRentController@store', ['auth', 'perm:resources.create']);
-$router->get('/resources/do-not-rent/{id}/edit', 'DoNotRentController@edit', ['auth', 'perm:resources.edit']);
-$router->post('/resources/do-not-rent/{id}/update', 'DoNotRentController@update', ['auth', 'perm:resources.edit']);
-$router->post('/resources/do-not-rent/{id}/delete', 'DoNotRentController@destroy', ['auth', 'perm:resources.delete']);
-$router->get('/resources/do-not-rent/{id}/view', 'DoNotRentController@view', ['auth', 'perm:resources.access']);
-$router->get('/resources/do-not-rent/{id}/download', 'DoNotRentController@download', ['auth', 'perm:resources.access']);
+// Do Not Rent List (staff-only)
+$router->get('/do-not-rent', 'DoNotRentController@index', ['auth', 'perm:resources.access']);
+$router->get('/do-not-rent/create', 'DoNotRentController@create', ['auth', 'perm:resources.create']);
+$router->post('/do-not-rent', 'DoNotRentController@store', ['auth', 'perm:resources.create']);
+$router->get('/do-not-rent/{id}/edit', 'DoNotRentController@edit', ['auth', 'perm:resources.edit']);
+$router->post('/do-not-rent/{id}/update', 'DoNotRentController@update', ['auth', 'perm:resources.edit']);
+$router->post('/do-not-rent/{id}/delete', 'DoNotRentController@destroy', ['auth', 'perm:resources.delete']);
+$router->get('/do-not-rent/{id}/view', 'DoNotRentController@view', ['auth', 'perm:resources.access']);
+$router->get('/do-not-rent/{id}/download', 'DoNotRentController@download', ['auth', 'perm:resources.access']);
 
 // Calendar
 $router->get('/calendar', 'CalendarController@index', ['auth', 'perm:calendar.access']);

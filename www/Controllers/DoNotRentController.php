@@ -20,12 +20,26 @@ class DoNotRentController
         return $user;
     }
 
+    public function index(): void
+    {
+        $user = $this->requireStaff();
+        $entries = Database::fetchAll(
+            "SELECT d.*, u.name as created_by_name, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
+             FROM do_not_rent_entries d JOIN users u ON u.id = d.created_by
+             ORDER BY d.name ASC, d.created_at DESC"
+        );
+
+        $view = new View();
+        $view->layout('layouts/main', ['title' => 'Do Not Rent List']);
+        $view->render('do_not_rent/index', compact('entries', 'user'));
+    }
+
     public function create(): void
     {
         $this->requireStaff();
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Add to Do Not Rent List']);
-        $view->render('resources/do_not_rent_create');
+        $view->render('do_not_rent/create');
     }
 
     public function store(): void
@@ -43,7 +57,7 @@ class DoNotRentController
         ])) {
             $_SESSION['_errors'] = $validator->errors();
             $_SESSION['_old'] = safe_old_input($_POST);
-            redirect('/resources/do-not-rent/create');
+            redirect('/do-not-rent/create');
         }
 
         $name = trim((string)($_POST['name'] ?? ''));
@@ -58,7 +72,7 @@ class DoNotRentController
             \App\Core\Logger::error('DoNotRentController@store insert failed: ' . $e->getMessage());
             flash('error', __('Failed to add entry. Please try again.'));
             $_SESSION['_old'] = safe_old_input($_POST);
-            redirect('/resources/do-not-rent/create');
+            redirect('/do-not-rent/create');
         }
 
         if ($this->hasUploadedIdFile()) {
@@ -66,7 +80,7 @@ class DoNotRentController
             if ($file === null) {
                 Database::execute("DELETE FROM do_not_rent_entries WHERE id = ?", [$id]);
                 $_SESSION['_old'] = safe_old_input($_POST);
-                redirect('/resources/do-not-rent/create');
+                redirect('/do-not-rent/create');
             }
             Database::execute(
                 "UPDATE do_not_rent_entries SET id_file_path = ?, original_name = ?, mime_type = ?, file_size = ? WHERE id = ?",
@@ -76,7 +90,7 @@ class DoNotRentController
 
         log_activity('do_not_rent.created', "Do Not Rent entry '{$name}' added");
         flash('success', __('Entry added to Do Not Rent list.'));
-        redirect('/resources');
+        redirect('/do-not-rent');
     }
 
     public function edit(int $id): void
@@ -94,7 +108,7 @@ class DoNotRentController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Edit Do Not Rent Entry']);
-        $view->render('resources/do_not_rent_edit', compact('entry'));
+        $view->render('do_not_rent/edit', compact('entry'));
     }
 
     public function update(int $id): void
@@ -121,7 +135,7 @@ class DoNotRentController
         ])) {
             $_SESSION['_errors'] = $validator->errors();
             $_SESSION['_old'] = safe_old_input($_POST);
-            redirect('/resources/do-not-rent/' . $id . '/edit');
+            redirect('/do-not-rent/' . $id . '/edit');
         }
 
         $name = trim((string)($_POST['name'] ?? ''));
@@ -141,7 +155,7 @@ class DoNotRentController
             $file = $this->storeIdFile($id);
             if ($file === null) {
                 $_SESSION['_old'] = safe_old_input($_POST);
-                redirect('/resources/do-not-rent/' . $id . '/edit');
+                redirect('/do-not-rent/' . $id . '/edit');
             }
             if (!empty($entry['id_file_path'])) {
                 $this->deleteIdFile($entry);
@@ -159,7 +173,7 @@ class DoNotRentController
 
         log_activity('do_not_rent.updated', "Do Not Rent entry '{$name}' updated");
         flash('success', __('Do Not Rent entry updated.'));
-        redirect('/resources');
+        redirect('/do-not-rent');
     }
 
     public function destroy(int $id): void
@@ -183,7 +197,7 @@ class DoNotRentController
         $this->deleteIdFile($entry);
         Database::execute("DELETE FROM do_not_rent_entries WHERE id = ?", [$id]);
         flash('success', __('Do Not Rent entry deleted.'));
-        redirect('/resources');
+        redirect('/do-not-rent');
     }
 
     public function view(int $id): void

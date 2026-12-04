@@ -21,6 +21,8 @@ return [
     'Add to Do Not Rent List' => 'Ajouter à la liste ne pas louer',
     'Add Do Not Rent Entry' => 'Ajouter une entrée ne pas louer',
     'Do Not Rent List' => 'Liste ne pas louer',
+    'No entries added yet.' => 'Aucune entrée ajoutée pour le moment.',
+    'Do Not Rent' => 'Ne pas louer',
     'Add Entry' => 'Ajouter une entrée',
     'Edit Do Not Rent Entry' => 'Modifier l’entrée ne pas louer',
     'View ID' => 'Voir la pièce d’identité',

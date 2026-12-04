@@ -1,6 +1,6 @@
 <h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Add to Do Not Rent List') ?></h1>
 <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
-    <form method="POST" action="/resources/do-not-rent" enctype="multipart/form-data">
+    <form method="POST" action="/do-not-rent" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Name') ?> <span class="text-red-500">*</span></label>
@@ -17,7 +17,7 @@
         </div>
         <div class="flex space-x-3">
             <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 font-medium"><?= __('Add Entry') ?></button>
-            <a href="/resources" class="text-gray-600 px-6 py-2 rounded-lg border hover:bg-gray-50"><?= __('Cancel') ?></a>
+            <a href="/do-not-rent" class="text-gray-600 px-6 py-2 rounded-lg border hover:bg-gray-50"><?= __('Cancel') ?></a>
         </div>
     </form>
 </div>

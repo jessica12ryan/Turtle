@@ -21,6 +21,8 @@ return [
     'Add to Do Not Rent List' => 'Agregar a la lista de no alquilar',
     'Add Do Not Rent Entry' => 'Agregar entrada de no alquilar',
     'Do Not Rent List' => 'Lista de no alquilar',
+    'No entries added yet.' => 'Aún no se han agregado entradas.',
+    'Do Not Rent' => 'No alquilar',
     'Add Entry' => 'Agregar entrada',
     'Edit Do Not Rent Entry' => 'Editar entrada de no alquilar',
     'View ID' => 'Ver identificación',

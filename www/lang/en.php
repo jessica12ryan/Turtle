@@ -491,6 +491,8 @@
     'Add to Do Not Rent List' => 'Add to Do Not Rent List',
     'Add Do Not Rent Entry' => 'Add Do Not Rent Entry',
     'Do Not Rent List' => 'Do Not Rent List',
+    'No entries added yet.' => 'No entries added yet.',
+    'Do Not Rent' => 'Do Not Rent',
     'Add Entry' => 'Add Entry',
     'Edit Do Not Rent Entry' => 'Edit Do Not Rent Entry',
     'View ID' => 'View ID',
