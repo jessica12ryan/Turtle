@@ -15,14 +15,23 @@
             <?php foreach ($generalLinks as $link): ?>
                 <div class="bg-white rounded-lg shadow p-5 hover:shadow-md transition">
                     <?php $isFileResource = !empty($link['file_path']); ?>
-                    <a href="<?= $isFileResource ? '/resources/' . (int)$link['id'] . '/download' : h($link['url'] ?? '#') ?>" <?= $isFileResource ? '' : 'target="_blank" rel="noopener noreferrer"' ?> class="text-lg font-semibold text-blue-600 hover:underline flex items-center space-x-2">
-                        <span><?= h($link['title']) ?></span>
-                        <?php if ($isFileResource): ?>
-                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        <?php else: ?>
+                    <?php if ($isFileResource): ?>
+                        <a href="/resources/<?= (int)$link['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-lg font-semibold text-blue-600 hover:underline flex items-center space-x-2">
+                            <span><?= h($link['title']) ?></span>
                             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                        <?php endif; ?>
-                    </a>
+                        </a>
+                    <?php else: ?>
+                        <a href="<?= h($link['url'] ?? '#') ?>" target="_blank" rel="noopener noreferrer" class="text-lg font-semibold text-blue-600 hover:underline flex items-center space-x-2">
+                            <span><?= h($link['title']) ?></span>
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($isFileResource): ?>
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <a href="/resources/<?= (int)$link['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 py-1 rounded border border-blue-600 text-blue-600 hover:bg-blue-50 text-xs font-medium"><?= __('Open') ?></a>
+                            <a href="/resources/<?= (int)$link['id'] ?>/download" class="inline-flex items-center px-2.5 py-1 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-medium"><?= __('Download') ?></a>
+                        </div>
+                    <?php endif; ?>
                     <?php if ($link['description']): ?>
                         <p class="text-sm text-gray-600 mt-2"><?= h($link['description']) ?></p>
                     <?php endif; ?>
@@ -53,14 +62,23 @@
             <?php foreach ($staffLinks as $link): ?>
                 <div class="bg-white rounded-lg shadow p-5 hover:shadow-md transition">
                     <?php $isFileResource = !empty($link['file_path']); ?>
-                    <a href="<?= $isFileResource ? '/resources/' . (int)$link['id'] . '/download' : h($link['url'] ?? '#') ?>" <?= $isFileResource ? '' : 'target="_blank" rel="noopener noreferrer"' ?> class="text-lg font-semibold text-blue-600 hover:underline flex items-center space-x-2">
-                        <span><?= h($link['title']) ?></span>
-                        <?php if ($isFileResource): ?>
-                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        <?php else: ?>
+                    <?php if ($isFileResource): ?>
+                        <a href="/resources/<?= (int)$link['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-lg font-semibold text-blue-600 hover:underline flex items-center space-x-2">
+                            <span><?= h($link['title']) ?></span>
                             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                        <?php endif; ?>
-                    </a>
+                        </a>
+                    <?php else: ?>
+                        <a href="<?= h($link['url'] ?? '#') ?>" target="_blank" rel="noopener noreferrer" class="text-lg font-semibold text-blue-600 hover:underline flex items-center space-x-2">
+                            <span><?= h($link['title']) ?></span>
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($isFileResource): ?>
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <a href="/resources/<?= (int)$link['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 py-1 rounded border border-blue-600 text-blue-600 hover:bg-blue-50 text-xs font-medium"><?= __('Open') ?></a>
+                            <a href="/resources/<?= (int)$link['id'] ?>/download" class="inline-flex items-center px-2.5 py-1 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-medium"><?= __('Download') ?></a>
+                        </div>
+                    <?php endif; ?>
                     <?php if ($link['description']): ?>
                         <p class="text-sm text-gray-600 mt-2"><?= h($link['description']) ?></p>
                     <?php endif; ?>

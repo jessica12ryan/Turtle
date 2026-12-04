@@ -392,6 +392,51 @@ class ResourceController
         exit;
     }
 
+    public function view(int $id): void
+    {
+        $this->ensureTableExists();
+        $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
+        if (!$link) {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            return;
+        }
+
+        $viewer = Auth::instance()->user();
+        if (($link['type'] ?? 'general') === 'staff' && !$viewer) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
+            return;
+        }
+        if (($link['type'] ?? 'general') === 'staff' && !is_staff_access_user($viewer)) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
+            return;
+        }
+
+        $filePath = (string)($link['file_path'] ?? '');
+        if ($filePath === '') {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            return;
+        }
+
+        $fullPath = base_path($filePath);
+        if (!is_file($fullPath)) {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            return;
+        }
+
+        $name = sanitize_filename((string)($link['original_name'] ?? basename($fullPath)));
+        $mime = (string)($link['mime_type'] ?? 'application/octet-stream');
+        header('Content-Type: ' . $mime);
+        header('Content-Disposition: inline; filename="' . str_replace('"', '', $name) . '"');
+        header('Content-Length: ' . (string)filesize($fullPath));
+        readfile($fullPath);
+        exit;
+    }
+
     private function hasUploadedResourceFile(): bool
     {
         return isset($_FILES['resource_file'])
