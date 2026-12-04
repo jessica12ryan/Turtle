@@ -32,9 +32,23 @@ class ResourceController
         $user = $auth->user();
         $isStaff = $user && is_staff_access_user($user);
 
+        $doNotRentEntries = [];
+        if ($isStaff) {
+            try {
+                $doNotRentEntries = Database::fetchAll(
+                    "SELECT d.*, u.name as created_by_name, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
+                     FROM do_not_rent_entries d JOIN users u ON u.id = d.created_by
+                     ORDER BY d.name ASC, d.created_at DESC"
+                );
+            } catch (\Throwable $e) {
+                \App\Core\Logger::error('ResourceController@index do_not_rent query failed: ' . $e->getMessage());
+                $doNotRentEntries = [];
+            }
+        }
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Resources']);
-        $view->render('resources/index', compact('generalLinks', 'staffLinks', 'isStaff'));
+        $view->render('resources/index', compact('generalLinks', 'staffLinks', 'isStaff', 'doNotRentEntries'));
     }
 
     public function create(): void

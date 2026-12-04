@@ -133,6 +133,8 @@ run_sql "ALTER TABLE resources ADD COLUMN file_path VARCHAR(500) DEFAULT NULL AF
 run_sql "ALTER TABLE resources ADD COLUMN original_name VARCHAR(255) DEFAULT NULL AFTER file_path;"
 run_sql "ALTER TABLE resources ADD COLUMN mime_type VARCHAR(100) DEFAULT NULL AFTER original_name;"
 run_sql "ALTER TABLE resources ADD COLUMN file_size INT UNSIGNED DEFAULT NULL AFTER mime_type;"
+
+run_sql "CREATE TABLE IF NOT EXISTS do_not_rent_entries (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL, comment TEXT, id_file_path VARCHAR(500) DEFAULT NULL, original_name VARCHAR(255) DEFAULT NULL, mime_type VARCHAR(100) DEFAULT NULL, file_size INT UNSIGNED DEFAULT NULL, created_by INT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (created_by) REFERENCES users(id), INDEX idx_dnr_name (name)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 run_sql "CREATE TABLE IF NOT EXISTS notification_events (event VARCHAR(100) NOT NULL, role VARCHAR(50) NOT NULL, PRIMARY KEY (event, role)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 run_sql "CREATE TABLE IF NOT EXISTS inapp_notification_events (event VARCHAR(100) NOT NULL, role VARCHAR(50) NOT NULL, PRIMARY KEY (event, role)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 run_sql "INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('inapp_notification_mode', 'default');"
