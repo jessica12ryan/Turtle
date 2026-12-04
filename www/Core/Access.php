@@ -47,6 +47,73 @@ class Access
         return $actor !== null;
     }
 
+    /** Tenant ids on properties currently managed by the given property manager. */
+    public static function managedTenantIds(int $propertyManagerId): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT DISTINCT pt.tenant_id AS id
+             FROM property_tenant pt
+             JOIN properties p ON p.id = pt.property_id
+             WHERE p.property_manager_id = ?
+               AND pt.moved_out_at IS NULL
+               AND p.archived_at IS NULL
+               AND pt.tenant_id != ?",
+            [$propertyManagerId, $propertyManagerId]
+        );
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /** Property manager ids for the properties a tenant currently rents. */
+    public static function propertyManagersForTenant(int $tenantId): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT DISTINCT p.property_manager_id AS id
+             FROM property_tenant pt
+             JOIN properties p ON p.id = pt.property_id
+             WHERE pt.tenant_id = ?
+               AND pt.moved_out_at IS NULL
+               AND p.archived_at IS NULL
+               AND p.property_manager_id IS NOT NULL
+               AND p.property_manager_id != ?",
+            [$tenantId, $tenantId]
+        );
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /**
+     * Whether one user may message another. Tenant-only users may only reach
+     * the managers of their own properties; property managers may only reach
+     * tenants they manage, but can still message other staff.
+     */
+    public static function canMessage(array $recipient, ?array $actor = null): bool
+    {
+        $actor = self::user($actor);
+        if (!$actor) {
+            return false;
+        }
+        $actorId = (int)($actor['id'] ?? 0);
+        $recipientId = (int)($recipient['id'] ?? 0);
+        if ($recipientId === 0 || $recipientId === $actorId) {
+            return false;
+        }
+
+        $tenantOnlyActor = \is_tenant_only_user($actor);
+        $tenantOnlyRecipient = \is_tenant_only_user($recipient);
+        if ($tenantOnlyActor && $tenantOnlyRecipient) {
+            return false;
+        }
+        if ($tenantOnlyActor) {
+            return in_array($recipientId, self::propertyManagersForTenant($actorId), true);
+        }
+        if (\is_admin_user($actor)) {
+            return true;
+        }
+        if (in_array('property_manager', \effective_roles($actor), true) && $tenantOnlyRecipient) {
+            return in_array($recipientId, self::managedTenantIds($actorId), true);
+        }
+        return true;
+    }
+
     /** Abort with a 403 for the current request. */
     public static function deny(): void
     {

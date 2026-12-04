@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Integration;
+
+use App\Core\Access;
+use App\Core\Database;
+
+final class MessengerAccessIntegrationTest extends IntegrationTestCase
+{
+    /** @return array<string,int> */
+    private function fixture(): array
+    {
+        $company = $this->insertCompany('Managed Co');
+        $otherCompany = $this->insertCompany('Other Co');
+        $landlord = $this->insertUser('mlandlord@msg.test', 'landlord');
+        $manager = $this->insertUser('pm@msg.test', 'property_manager');
+        $otherManager = $this->insertUser('other-pm@msg.test', 'property_manager');
+        $tenant = $this->insertUser('mtenant@msg.test', 'tenant');
+        $otherTenant = $this->insertUser('otenant@msg.test', 'tenant');
+        $admin = $this->insertUser('madmin@msg.test', 'admin');
+
+        foreach ([$landlord, $manager] as $userId) {
+            Database::execute(
+                'INSERT INTO company_user (company_id, user_id) VALUES (?, ?)',
+                [$company, $userId]
+            );
+        }
+        Database::execute(
+            'INSERT INTO company_user (company_id, user_id) VALUES (?, ?)',
+            [$otherCompany, $otherManager]
+        );
+
+        $property = Database::insert(
+            "INSERT INTO properties (landlord_id, company_id, property_manager_id, name, created_at, updated_at)
+             VALUES (?, ?, ?, 'Managed Property', NOW(), NOW())",
+            [$landlord, $company, $manager]
+        );
+        $otherProperty = Database::insert(
+            "INSERT INTO properties (landlord_id, company_id, property_manager_id, name, created_at, updated_at)
+             VALUES (?, ?, ?, 'Other Property', NOW(), NOW())",
+            [$landlord, $otherCompany, $otherManager]
+        );
+
+        Database::execute(
+            'INSERT INTO property_tenant (property_id, tenant_id, is_main_tenant) VALUES (?, ?, 1)',
+            [$property, $tenant]
+        );
+        Database::execute(
+            'INSERT INTO property_tenant (property_id, tenant_id, is_main_tenant) VALUES (?, ?, 1)',
+            [$otherProperty, $otherTenant]
+        );
+
+        return compact(
+            'company',
+            'otherCompany',
+            'landlord',
+            'manager',
+            'otherManager',
+            'tenant',
+            'otherTenant',
+            'admin',
+            'property',
+            'otherProperty'
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function userRow(int $id): array
+    {
+        $row = Database::fetch("SELECT id, role, secondary_roles FROM users WHERE id = ?", [$id]);
+        self::assertNotEmpty($row);
+        return $row;
+    }
+
+    public function testPropertyManagerOnlyMessagesTenantsTheyManage(): void
+    {
+        $f = $this->fixture();
+        $pm = $this->userRow($f['manager']);
+
+        self::assertContains($f['tenant'], Access::managedTenantIds($f['manager']));
+        self::assertNotContains($f['otherTenant'], Access::managedTenantIds($f['manager']));
+        self::assertTrue(Access::canMessage($this->userRow($f['tenant']), $pm));
+        self::assertFalse(Access::canMessage($this->userRow($f['otherTenant']), $pm));
+
+        // Staff remain reachable by property managers.
+        self::assertTrue(Access::canMessage($this->userRow($f['landlord']), $pm));
+        self::assertTrue(Access::canMessage($this->userRow($f['otherManager']), $pm));
+    }
+
+    public function testTenantOnlyMessagesManagerOfTheirProperty(): void
+    {
+        $f = $this->fixture();
+        $tenant = $this->userRow($f['tenant']);
+
+        self::assertSame([$f['manager']], Access::propertyManagersForTenant($f['tenant']));
+        self::assertTrue(Access::canMessage($this->userRow($f['manager']), $tenant));
+        self::assertFalse(Access::canMessage($this->userRow($f['otherManager']), $tenant));
+        self::assertFalse(Access::canMessage($this->userRow($f['landlord']), $tenant));
+        self::assertFalse(Access::canMessage($this->userRow($f['otherTenant']), $tenant));
+    }
+
+    public function testAdminCanMessageAnyone(): void
+    {
+        $f = $this->fixture();
+        $admin = $this->userRow($f['admin']);
+
+        self::assertTrue(Access::canMessage($this->userRow($f['tenant']), $admin));
+        self::assertTrue(Access::canMessage($this->userRow($f['otherTenant']), $admin));
+    }
+
+    public function testMovedOutTenantLosesMessagingAccess(): void
+    {
+        $f = $this->fixture();
+        Database::execute(
+            'UPDATE property_tenant SET moved_out_at = NOW() WHERE property_id = ? AND tenant_id = ?',
+            [$f['property'], $f['tenant']]
+        );
+
+        self::assertSame([], Access::propertyManagersForTenant($f['tenant']));
+        self::assertSame([], Access::managedTenantIds($f['manager']));
+        self::assertFalse(Access::canMessage($this->userRow($f['manager']), $this->userRow($f['tenant'])));
+    }
+}

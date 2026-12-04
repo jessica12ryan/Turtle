@@ -1234,4 +1234,5 @@ return [
     'Word document' => 'Document Word',
     'Loading document...' => 'Chargement du document...',
     'Unable to display this document in the browser. You can download it instead.' => 'Impossible d’afficher ce document dans le navigateur. Vous pouvez le télécharger à la place.',
+    'You cannot message this user.' => 'Vous ne pouvez pas envoyer de message à cet utilisateur.',
 ];

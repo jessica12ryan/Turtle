@@ -1141,4 +1141,5 @@
     'Word document' => 'Word document',
     'Loading document...' => 'Loading document...',
     'Unable to display this document in the browser. You can download it instead.' => 'Unable to display this document in the browser. You can download it instead.',
+    'You cannot message this user.' => 'You cannot message this user.',
 ];

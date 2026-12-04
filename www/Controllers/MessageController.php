@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Core\Access;
 use App\Core\Auth;
 use App\Core\Database;
 
@@ -19,9 +20,30 @@ class MessageController
         $cutoff = time() - PRESENCE_TIMEOUT_SECONDS;
         $presenceSeconds = PRESENCE_TIMEOUT_SECONDS;
         $sender = Auth::instance()->user();
-        $tenantFilter = ($sender && is_tenant_only_user($sender))
-            ? " AND (u.role != 'tenant' OR FIND_IN_SET('property_manager', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0 OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0)"
-            : '';
+        $tenantFilter = '';
+        $filterParams = [];
+
+        if ($sender && is_tenant_only_user($sender)) {
+            $managerIds = Access::propertyManagersForTenant((int)$me);
+            if ($managerIds === []) {
+                echo json_encode([]);
+                return;
+            }
+            $tenantFilter = ' AND u.id IN (' . implode(',', array_fill(0, count($managerIds), '?')) . ')';
+            $filterParams = $managerIds;
+        } elseif (
+            $sender
+            && !\is_admin_user($sender)
+            && in_array('property_manager', \effective_roles($sender), true)
+        ) {
+            $managedTenants = Access::managedTenantIds((int)$me);
+            $tenantFilter = $managedTenants === []
+                ? " AND u.role != 'tenant'"
+                : " AND (u.role != 'tenant' OR u.id IN (" . implode(',', array_fill(0, count($managedTenants), '?')) . '))';
+            $filterParams = $managedTenants;
+        }
+
+        $params = array_merge([$me, $me], $filterParams);
 
         try {
             $rows = Database::fetchAll(
@@ -32,7 +54,7 @@ class MessageController
                  LEFT JOIN user_presence p ON p.user_id = u.id
                  WHERE u.archived_at IS NULL AND u.id != ?{$tenantFilter}
                  ORDER BY (p.last_seen >= DATE_SUB(NOW(), INTERVAL {$presenceSeconds} SECOND)) DESC, u.name",
-                [$me, $me]
+                $params
             );
         } catch (\Throwable $e) {
             try {
@@ -44,7 +66,7 @@ class MessageController
                      LEFT JOIN user_presence p ON p.user_id = u.id
                      WHERE u.archived_at IS NULL AND u.id != ?{$tenantFilter}
                      ORDER BY (p.last_seen >= DATE_SUB(NOW(), INTERVAL {$presenceSeconds} SECOND)) DESC, u.name",
-                    [$me, $me]
+                    $params
                 );
             } catch (\Throwable $e2) {
                 echo json_encode([]);
@@ -130,12 +152,13 @@ class MessageController
 
         $sender = Auth::instance()->user();
         $recipientUser = [
+            'id' => (int)$recipient['id'],
             'role' => (string)($recipient['role'] ?? ''),
             'secondary_roles' => $recipient['secondary_roles'] ?? '',
         ];
-        if ($sender && is_tenant_only_user($sender) && is_tenant_only_user($recipientUser)) {
+        if (!$sender || !Access::canMessage($recipientUser, $sender)) {
             http_response_code(403);
-            echo json_encode(['error' => 'Tenants cannot message other tenants.']);
+            echo json_encode(['error' => 'You cannot message this user.']);
             return;
         }
 
@@ -232,12 +255,13 @@ class MessageController
 
         $sender = Auth::instance()->user();
         $recipientUser = [
+            'id' => (int)$recipient['id'],
             'role' => (string)($recipient['role'] ?? ''),
             'secondary_roles' => $recipient['secondary_roles'] ?? '',
         ];
-        if (is_tenant_only_user($sender) && is_tenant_only_user($recipientUser)) {
+        if (!$sender || !Access::canMessage($recipientUser, $sender)) {
             http_response_code(403);
-            echo json_encode(['error' => 'Tenants cannot message other tenants.']);
+            echo json_encode(['error' => 'You cannot message this user.']);
             return;
         }
 
