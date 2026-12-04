@@ -28,6 +28,8 @@
     'Tenants cannot message other tenants.' => 'Tenants cannot message other tenants.',
     'No conversations found.' => 'No conversations found.',
     'Select a conversation to view its messages.' => 'Select a conversation to view its messages.',
+    'Group conversation' => 'Group conversation',
+    'Groups' => 'Groups',
     'Email' => 'Email',
     'Chat History' => 'Chat History',
     'Search messages' => 'Search messages',

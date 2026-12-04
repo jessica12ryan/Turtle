@@ -15,6 +15,7 @@ $messengerStrings = [
     'loadFailed' => __('Unable to load messages.'),
     'you' => __('You'),
     'resize' => __('Resize panel'),
+    'groupConversation' => __('Group conversation'),
 ];
 ?>
 <input type="hidden" id="messenger-csrf" value="<?= csrf_token() ?>">
@@ -56,8 +57,15 @@ $messengerStrings = [
                                         <span x-show="user.unread > 0" class="ml-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5" x-text="user.unread"></span>
                                     </div>
                                     <div class="flex items-center mt-1">
-                                        <span class="w-2 h-2 rounded-full mr-1" :class="user.online ? 'bg-green-500' : 'bg-gray-400'"></span>
-                                        <span class="text-xs text-gray-500" x-text="lastSeenLabel(user)"></span>
+                                        <template x-if="user.kind === 'group'">
+                                            <span class="text-xs text-gray-500" x-text="strings.groupConversation"></span>
+                                        </template>
+                                        <template x-if="user.kind !== 'group'">
+                                            <div class="flex items-center">
+                                                <span class="w-2 h-2 rounded-full mr-1" :class="user.online ? 'bg-green-500' : 'bg-gray-400'"></span>
+                                                <span class="text-xs text-gray-500" x-text="lastSeenLabel(user)"></span>
+                                            </div>
+                                        </template>
                                     </div>
                                 </div>
                             </div>
@@ -77,7 +85,7 @@ $messengerStrings = [
                     <div class="px-3 py-2 border-b border-gray-200 dark:border-slate-700 flex items-center space-x-2">
                         <img x-show="selected.avatar_url" :src="assetUrl(selected.avatar_url)" :alt="selected.name" class="w-7 h-7 rounded-full object-cover flex-shrink-0">
                         <div x-show="!selected.avatar_url" class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-medium flex-shrink-0" x-text="selected.initials"></div>
-                        <span class="w-2 h-2 rounded-full" :class="selected.online ? 'bg-green-500' : 'bg-gray-400'"></span>
+                        <span x-show="!selected.kind" class="w-2 h-2 rounded-full" :class="selected.online ? 'bg-green-500' : 'bg-gray-400'"></span>
                         <span class="text-sm font-medium text-gray-800 dark:text-white break-words min-w-0" x-text="selected.name" :title="selected.name"></span>
                     </div>
 
@@ -89,6 +97,7 @@ $messengerStrings = [
                             <div class="flex" :class="message.mine ? 'justify-end' : 'justify-start'">
                                 <div class="max-w-[85%] rounded-lg px-3 py-2 text-sm"
                                      :class="message.mine ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 dark:bg-slate-800 dark:text-slate-200'">
+                                    <p x-show="!message.mine && selected && selected.kind === 'group'" class="text-xs font-semibold mb-1 opacity-80" x-text="message.sender_name"></p>
                                     <p class="whitespace-pre-wrap break-words" x-text="message.body"></p>
                                     <p class="text-xs mt-1 opacity-70" x-text="message.time"></p>
                                 </div>
@@ -293,12 +302,17 @@ function messenger(strings) {
                 }
             } catch (e) {}
         },
+        isGroup(item) {
+            return !!(item && item.kind === 'group');
+        },
         async refreshThread() {
             if (!this.selected) return;
             try {
-                const body = new URLSearchParams();
-                body.append('user_id', this.selected.id);
-                const res = await fetch(url('/messages/thread') + '?' + body.toString(), { credentials: 'same-origin', headers: xhrHeaders() });
+                let endpoint = url('/messages/thread') + '?user_id=' + encodeURIComponent(this.selected.id);
+                if (this.isGroup(this.selected)) {
+                    endpoint = url('/messages/group-thread') + '?group=' + encodeURIComponent(this.selected.group_key || this.selected.id);
+                }
+                const res = await fetch(endpoint, { credentials: 'same-origin', headers: xhrHeaders() });
                 if (!res.ok) throw new Error('failed');
                 const data = await res.json();
                 const grew = (data.messages || []).length > this.messages.length;
@@ -334,9 +348,15 @@ function messenger(strings) {
             try {
                 const data = new URLSearchParams();
                 data.append('_csrf', csrf());
-                data.append('recipient_id', this.selected.id);
                 data.append('body', body);
-                const res = await fetch(url('/messages/send'), {
+                let endpoint = url('/messages/send');
+                if (this.isGroup(this.selected)) {
+                    endpoint = url('/messages/group-send');
+                    data.append('group', this.selected.group_key || this.selected.id);
+                } else {
+                    data.append('recipient_id', this.selected.id);
+                }
+                const res = await fetch(endpoint, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: Object.assign(xhrHeaders(), { 'Content-Type': 'application/x-www-form-urlencoded' }),

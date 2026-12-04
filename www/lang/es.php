@@ -291,6 +291,8 @@ return [
     'Tenants cannot message other tenants.' => 'Los inquilinos no pueden enviar mensajes a otros inquilinos.',
     'No conversations found.' => 'No se encontraron conversaciones.',
     'Select a conversation to view its messages.' => 'Seleccione una conversación para ver sus mensajes.',
+    'Group conversation' => 'Conversación grupal',
+    'Groups' => 'Grupos',
     'Chat History' => 'Historial de conversaciones',
     'Search messages' => 'Buscar mensajes',
     'Message' => 'Mensaje',

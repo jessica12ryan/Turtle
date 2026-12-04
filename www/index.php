@@ -438,8 +438,10 @@ $router->post('/documents/{id}/hard-delete', 'DocumentController@hardDelete', ['
 // Messaging
 $router->get('/messages/users', 'MessageController@users', ['auth']);
 $router->get('/messages/thread', 'MessageController@thread', ['auth']);
+$router->get('/messages/group-thread', 'MessageController@groupThread', ['auth']);
 $router->get('/messages/unread', 'MessageController@unread', ['auth']);
 $router->post('/messages/send', 'MessageController@send', ['auth']);
+$router->post('/messages/group-send', 'MessageController@groupSend', ['auth']);
 $router->post('/messages/heartbeat', 'MessageController@heartbeat', ['auth']);
 
 // Notifications

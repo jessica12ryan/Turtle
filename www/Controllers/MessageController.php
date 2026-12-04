@@ -133,6 +133,10 @@ class MessageController
             return strcasecmp((string)($a['name'] ?? ''), (string)($b['name'] ?? ''));
         });
 
+        if ($sender && \is_staff_access_user($sender)) {
+            array_unshift($users, $this->staffGroupEntry((int)$me));
+        }
+
         echo json_encode($users);
     }
 
@@ -215,13 +219,20 @@ class MessageController
             "SELECT COUNT(*) as count FROM messages WHERE recipient_id = ? AND read_at IS NULL",
             [$me]
         )['count'] ?? 0;
+
+        $actor = Auth::instance()->user();
+        $groupUnread = 0;
+        if ($actor && \is_staff_access_user($actor)) {
+            $groupUnread = $this->groupUnreadCount('staff', (int)$me);
+        }
+
         $notifications = Database::fetch(
             "SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND read_at IS NULL AND (type IS NULL OR type != 'message')",
             [$me]
         )['count'] ?? 0;
 
         echo json_encode([
-            'messages' => (int)$messages,
+            'messages' => (int)$messages + $groupUnread,
             'notifications' => (int)$notifications,
         ]);
     }
@@ -343,6 +354,222 @@ class MessageController
         }
 
         echo json_encode(['success' => true]);
+    }
+
+    public function groupThread(): void
+    {
+        header('Content-Type: application/json');
+        if (!messaging_enabled()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Messaging is disabled.']);
+            return;
+        }
+        $actor = Auth::instance()->user();
+        if (!$actor || !\is_staff_access_user($actor)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You cannot access this conversation.']);
+            return;
+        }
+        $groupKey = $this->resolveGroupKey((string)($_GET['group'] ?? ''));
+        if ($groupKey === null) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Conversation not found.']);
+            return;
+        }
+
+        $me = (int)$actor['id'];
+        $rows = Database::fetchAll(
+            "SELECT gm.*, u.name as sender_name
+             FROM group_messages gm
+             JOIN users u ON u.id = gm.sender_id
+             WHERE gm.group_key = ?
+             ORDER BY gm.created_at ASC
+             LIMIT 200",
+            [$groupKey]
+        );
+
+        $maxId = 0;
+        $messages = [];
+        foreach ($rows as $row) {
+            $id = (int)$row['id'];
+            if ($id > $maxId) {
+                $maxId = $id;
+            }
+            $messages[] = [
+                'id' => $id,
+                'mine' => (int)$row['sender_id'] === $me,
+                'sender_name' => $row['sender_name'],
+                'body' => $row['body'],
+                'time' => display_time($row['created_at']),
+            ];
+        }
+
+        if ($maxId > 0) {
+            $this->markGroupRead($groupKey, $me, $maxId);
+        }
+
+        echo json_encode([
+            'group' => [
+                'key' => $groupKey,
+                'name' => $this->groupName($groupKey),
+            ],
+            'messages' => $messages,
+        ]);
+    }
+
+    public function groupSend(): void
+    {
+        header('Content-Type: application/json');
+        if (!verify_csrf($_POST['_csrf'] ?? '')) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Invalid form token.']);
+            return;
+        }
+        if (!messaging_enabled()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Messaging is disabled.']);
+            return;
+        }
+
+        $actor = Auth::instance()->user();
+        if (!$actor || !\is_staff_access_user($actor)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You cannot access this conversation.']);
+            return;
+        }
+
+        $groupKey = $this->resolveGroupKey((string)($_POST['group'] ?? ''));
+        if ($groupKey === null) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Conversation not found.']);
+            return;
+        }
+
+        $body = trim((string)($_POST['body'] ?? ''));
+        if ($body === '' || mb_strlen($body) > 2000) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Message cannot be empty or too long.']);
+            return;
+        }
+
+        $me = (int)$actor['id'];
+        $recent = Database::fetch(
+            "SELECT COUNT(*) as cnt FROM group_messages WHERE sender_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 30 SECOND)",
+            [$me]
+        );
+        if ($recent && (int)$recent['cnt'] >= 10) {
+            http_response_code(429);
+            echo json_encode(['error' => 'Message limit reached. Please wait a moment.']);
+            return;
+        }
+
+        $id = Database::insert(
+            "INSERT INTO group_messages (group_key, sender_id, body, created_at) VALUES (?, ?, ?, NOW())",
+            [$groupKey, $me, $body]
+        );
+        $saved = Database::fetch("SELECT created_at FROM group_messages WHERE id = ?", [$id]);
+        $this->markGroupRead($groupKey, $me, (int)$id);
+
+        // Online recipients are notified by the messenger overlay (badge + sound).
+        // Only offline staff recipients get a persisted notification record.
+        $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
+        $groupName = $this->groupName($groupKey);
+        $staffUsers = Database::fetchAll(
+            "SELECT id, role, secondary_roles FROM users WHERE archived_at IS NULL AND id != ?",
+            [$me]
+        );
+        foreach ($staffUsers as $recipient) {
+            if (!\is_staff_access_user($recipient)) {
+                continue;
+            }
+            $recipientId = (int)$recipient['id'];
+            $recipientRole = \highest_role($recipient) ?? (string)($recipient['role'] ?? '');
+            if (!$this->isOnline($recipientId) && \shouldNotifyInApp('new_message', $recipientRole)) {
+                Database::execute(
+                    "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
+                    [$recipientId, $actor['name'] . ' (' . $groupName . '): ' . $snippet]
+                );
+            }
+        }
+
+        echo json_encode([
+            'success' => true,
+            'message' => [
+                'id' => (int)$id,
+                'mine' => true,
+                'sender_name' => $actor['name'],
+                'body' => $body,
+                'time' => display_time($saved['created_at'] ?? date('Y-m-d H:i:s')),
+            ],
+        ]);
+    }
+
+    private function staffGroupEntry(int $userId): array
+    {
+        $unread = $this->groupUnreadCount('staff', $userId);
+        return [
+            'kind' => 'group',
+            'group_key' => 'staff',
+            'id' => 'group:staff',
+            'name' => __('Staff'),
+            'role_key' => '_group',
+            'role' => __('Groups'),
+            'avatar_url' => '',
+            'initials' => 'ST',
+            'online' => true,
+            'last_seen_ts' => null,
+            'last_seen' => null,
+            'unread' => $unread,
+        ];
+    }
+
+    private function resolveGroupKey(string $group): ?string
+    {
+        $group = trim($group);
+        if ($group === 'staff') {
+            return 'staff';
+        }
+        return null;
+    }
+
+    private function groupName(string $groupKey): string
+    {
+        if ($groupKey === 'staff') {
+            return __('Staff');
+        }
+        return $groupKey;
+    }
+
+    private function markGroupRead(string $groupKey, int $userId, int $messageId): void
+    {
+        try {
+            Database::execute(
+                "INSERT INTO group_message_reads (group_key, user_id, last_read_message_id, updated_at)
+                 VALUES (?, ?, ?, NOW())
+                 ON DUPLICATE KEY UPDATE last_read_message_id = GREATEST(last_read_message_id, ?), updated_at = NOW()",
+                [$groupKey, $userId, $messageId, $messageId]
+            );
+        } catch (\Throwable $e) {
+            // Group tables may not exist before migration.
+        }
+    }
+
+    private function groupUnreadCount(string $groupKey, int $userId): int
+    {
+        try {
+            $row = Database::fetch(
+                "SELECT COUNT(*) AS count
+                 FROM group_messages gm
+                 LEFT JOIN group_message_reads r ON r.group_key = gm.group_key AND r.user_id = ?
+                 WHERE gm.group_key = ?
+                   AND gm.sender_id != ?
+                   AND gm.id > COALESCE(r.last_read_message_id, 0)",
+                [$userId, $groupKey, $userId]
+            );
+            return (int)($row['count'] ?? 0);
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 
     private function isOnline(int $userId): bool

@@ -1107,6 +1107,18 @@ class SettingsController
             "DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?",
             [$userId, $userId]
         );
+        try {
+            $count += Database::execute(
+                "DELETE FROM group_messages WHERE sender_id = ?",
+                [$userId]
+            );
+            Database::execute(
+                "DELETE FROM group_message_reads WHERE user_id = ?",
+                [$userId]
+            );
+        } catch (\Throwable $e) {
+            // Group message tables may not exist before migration.
+        }
 
         log_activity('settings.messenger_history_cleared', 'Cleared messenger history for user #' . $userId . ' (' . $user['name'] . '), ' . $count . ' message(s) deleted');
         flash('success', __('Chat history cleared successfully.'));
