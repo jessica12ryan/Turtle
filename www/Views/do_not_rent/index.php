@@ -29,8 +29,8 @@
                             <td class="px-6 py-4 text-sm text-gray-600">
                                 <?php if (!empty($entry['id_file_path'])): ?>
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <a href="/do-not-rent/<?= (int)$entry['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"><?= __('View ID') ?></a>
-                                        <a href="/do-not-rent/<?= (int)$entry['id'] ?>/download" class="text-gray-600 hover:underline"><?= __('Download ID') ?></a>
+                                        <a href="/do-not-rent/<?= (int)$entry['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"><?= __('View') ?></a>
+                                        <a href="/do-not-rent/<?= (int)$entry['id'] ?>/download" class="text-gray-600 hover:underline"><?= __('Download') ?></a>
                                     </div>
                                 <?php else: ?>
                                     <span class="text-gray-400">—</span>

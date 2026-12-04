@@ -307,7 +307,7 @@ class DoNotRentController
         $prepared = prepare_image_upload(['tmp_name' => $tmpName]);
         if ($prepared === null) {
             $detectedType = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($tmpName)));
-            $allowedMimes = ['application/pdf'];
+            $allowedMimes = ['application/pdf', 'image/heic', 'image/heif'];
             if (!in_array($detectedType, $allowedMimes, true)) {
                 flash('error', __('ID file must be an image or PDF.'));
                 return null;
