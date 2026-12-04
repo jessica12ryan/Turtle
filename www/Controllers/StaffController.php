@@ -195,11 +195,17 @@ class StaffController
             require base_path('www/Views/errors/404.php');
             return;
         }
-        Access::require(Access::canManageUser($staff));
+
+        $viewer = Auth::instance()->user();
+        if (!is_staff_access_user($viewer)) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
+            return;
+        }
+        $canManage = Access::canManageUser($staff, $viewer);
 
         // A staff profile may only show tickets on properties the viewer can
         // access — otherwise a cross-company manager's assignments leak here.
-        $viewer = Auth::instance()->user();
         $candidates = Database::fetchAll(
             "SELECT t.*, p.name as property_name, p.company_id, p.property_manager_id
              FROM tickets t
@@ -221,7 +227,7 @@ class StaffController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => $staff['name']]);
-        $view->render('staff/show', compact('staff', 'assignedTickets'));
+        $view->render('staff/show', compact('staff', 'assignedTickets', 'canManage'));
     }
 
     public function edit(int $id): void
