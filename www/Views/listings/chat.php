@@ -63,6 +63,13 @@
         el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
     }
     body.addEventListener('input', function () { autogrow(body); });
+    body.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            if (form.requestSubmit) form.requestSubmit();
+            else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+    });
 
     function scrollToBottom() {
         list.scrollTop = list.scrollHeight;
