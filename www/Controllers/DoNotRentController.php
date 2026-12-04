@@ -51,10 +51,12 @@ class DoNotRentController
         }
 
         $validator = new Validator();
-        if (!$validator->validate($_POST, [
-            'name' => 'required|max:255',
-            'comment' => 'max:5000',
-        ])) {
+        if (
+            !$validator->validate($_POST, [
+                'name' => 'required|max:255',
+                'comment' => 'max:5000',
+            ])
+        ) {
             $_SESSION['_errors'] = $validator->errors();
             $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/do-not-rent/create');
@@ -129,10 +131,12 @@ class DoNotRentController
         }
 
         $validator = new Validator();
-        if (!$validator->validate($_POST, [
-            'name' => 'required|max:255',
-            'comment' => 'max:5000',
-        ])) {
+        if (
+            !$validator->validate($_POST, [
+                'name' => 'required|max:255',
+                'comment' => 'max:5000',
+            ])
+        ) {
             $_SESSION['_errors'] = $validator->errors();
             $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/do-not-rent/' . $id . '/edit');
