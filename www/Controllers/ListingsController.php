@@ -94,7 +94,7 @@ class ListingsController
             'body' => 'required|max:2000',
             ])
         ) {
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             $_SESSION['_errors'] = $validator->errors();
             flash('error', __('Please complete all fields.'));
             redirect('/listings');

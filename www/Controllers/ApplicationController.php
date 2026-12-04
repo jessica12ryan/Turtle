@@ -421,7 +421,7 @@ class ApplicationController
             $archived = Database::fetch("SELECT id FROM users WHERE email = ? AND archived_at IS NOT NULL", [$_POST['email']]);
             if ($archived) {
                 flash('error', __('Email exists in archived tenant.'));
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 $_SESSION['_old_app_id'] = $id;
                 Database::rollback();
                 redirect('/applications/' . $id . '/convert');
@@ -438,7 +438,7 @@ class ApplicationController
             ];
             if (!$validator->validate($_POST, $rules)) {
                 $_SESSION['_errors'] = $validator->errors();
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 $_SESSION['_old_app_id'] = $id;
                 Database::rollback();
                 redirect('/applications/' . $id . '/convert');
@@ -450,7 +450,7 @@ class ApplicationController
             // property.
             if (!self::propertyIsConvertible((int)$_POST['property_id'], Auth::instance()->user() ?? [])) {
                 flash('error', __('Selected property is not vacant or is unavailable.'));
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 $_SESSION['_old_app_id'] = $id;
                 Database::rollback();
                 redirect('/applications/' . $id . '/convert');
@@ -624,8 +624,8 @@ class ApplicationController
         } catch (\Throwable $e) {
             Database::rollback();
             \App\Core\Logger::error('Application conversion failed: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString());
-            flash('error', __('Failed to create tenant: :details', [':details' => $e->getMessage()]));
-            $_SESSION['_old'] = $_POST;
+            flash('error', __('Failed to create tenant. Please try again.'));
+            $_SESSION['_old'] = safe_old_input($_POST);
             $_SESSION['_old_app_id'] = $id;
             redirect('/applications/' . $id . '/convert');
         }

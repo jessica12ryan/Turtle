@@ -118,7 +118,7 @@ class StaffController
         if ($archived) {
             $roleLabel = $archived['role'] === 'tenant' ? 'tenant' : 'staff member';
             flash('error', __('Email exists in archived :type.', [':type' => $roleLabel]));
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/staff/create');
         }
 
@@ -131,7 +131,7 @@ class StaffController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/staff/create');
         }
 

@@ -169,7 +169,7 @@ class TicketController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/tickets/create');
         }
         Access::require(Access::property((int)$_POST['property_id']));

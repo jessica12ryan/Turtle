@@ -264,7 +264,7 @@ class TenantController
         $archived = Database::fetch("SELECT id FROM users WHERE email = ? AND archived_at IS NOT NULL", [$_POST['email']]);
         if ($archived) {
             flash('error', __('Email exists in archived tenant.'));
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/tenants/create');
         }
 
@@ -295,7 +295,7 @@ class TenantController
         $validator = new Validator();
         if (!$validator->validate($_POST, $rules)) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/tenants/create');
         }
 
@@ -306,7 +306,7 @@ class TenantController
 
         if ($existingMain && !empty($_POST['is_main_tenant'])) {
             flash('error', __('Main tenant already exists for :property. Uncheck "Main tenant" or choose a different property.', [':property' => h($existingMain['property_name'])]));
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/tenants/create');
         }
 

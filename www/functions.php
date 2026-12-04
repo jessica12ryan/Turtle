@@ -154,9 +154,9 @@ function render_ad_description(array $property): string
 
 function sanitize_filename(string $name): string
 {
-    // Strip path traversal, null bytes, and control chars
-    $name = str_replace(["\r", "\n", "\0"], '', $name);
-    $name = str_replace(['/', '\\'], '', $name);
+    // Strip path traversal, null bytes, control chars, and header-unsafe quotes.
+    $name = str_replace(["\r", "\n", "\0", '"', "'", '\\'], '', $name);
+    $name = str_replace(['/', ':'], '', $name);
     // Remove .. sequences and control characters
     $name = str_replace('..', '', $name);
     $name = preg_replace('/[\x00-\x1F\x7F]/', '', $name);
@@ -421,6 +421,15 @@ function old_raw_text(string $key, string $default = ''): string
 {
     $value = $_SESSION['_old'][$key] ?? $default;
     return is_scalar($value) ? (string) $value : $default;
+}
+
+/** Remove sensitive fields before storing form input for repopulation. */
+function safe_old_input(array $input): array
+{
+    foreach (['password', 'password_confirmation', 'current_password', 'new_password', 'new_password_confirmation', 'mail_password', 'smtp_password', 'api_key', 'secret'] as $key) {
+        unset($input[$key]);
+    }
+    return $input;
 }
 
 /**

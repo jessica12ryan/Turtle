@@ -55,7 +55,7 @@ class SetupController
                 ])
             ) {
                 $_SESSION['_errors'] = $validator->errors();
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 redirect('/setup');
             }
         } catch (\Throwable $e) {

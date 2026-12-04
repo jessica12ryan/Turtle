@@ -19,6 +19,7 @@ final class HelpersTest extends TestCase
         self::assertSame('evilname.txt', sanitize_filename("evil\r\nname.txt"));
         self::assertSame('ab', sanitize_filename("a\x1Fb"));
         self::assertSame('file.txt', sanitize_filename('..\\..\\file.txt'));
+        self::assertSame('filename.txt', sanitize_filename('"file\\"name\'.txt"'));
         self::assertSame(255, strlen(sanitize_filename(str_repeat('a', 300))));
     }
 

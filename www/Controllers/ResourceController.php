@@ -117,7 +117,7 @@ class ResourceController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/resources/create');
         }
 
@@ -125,7 +125,7 @@ class ResourceController
         $hasFile = $this->hasUploadedResourceFile();
         if ($url === '' && !$hasFile) {
             flash('error', __('Please provide a URL or upload a file.'));
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/resources/create');
         }
 
@@ -135,7 +135,7 @@ class ResourceController
             }
             if (strlen($url) > 500) {
                 flash('error', __('URL must not exceed 500 characters.'));
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 redirect('/resources/create');
             }
         } else {
@@ -157,12 +157,11 @@ class ResourceController
             );
         } catch (\Throwable $e) {
             \App\Core\Logger::error('ResourceController@store insert failed: ' . $e->getMessage());
-            $msg = 'Failed to add resource: ' . $e->getMessage();
             if ($this->tableCreateError) {
-                $msg .= ' | Table creation error: ' . $this->tableCreateError;
+                \App\Core\Logger::error('ResourceController@store table creation error: ' . $this->tableCreateError);
             }
-            flash('error', $msg);
-            $_SESSION['_old'] = $_POST;
+            flash('error', __('Failed to add resource. Please try again.'));
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/resources/create');
         }
 
@@ -170,7 +169,7 @@ class ResourceController
             $file = $this->storeResourceFile((int)$resourceId);
             if ($file === null) {
                 Database::execute("DELETE FROM resources WHERE id = ?", [$resourceId]);
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 redirect('/resources/create');
             }
             Database::execute(
@@ -242,7 +241,7 @@ class ResourceController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/resources/' . $id . '/edit');
         }
 
@@ -257,14 +256,14 @@ class ResourceController
             }
             if (strlen($url) > 500) {
                 flash('error', __('URL must not exceed 500 characters.'));
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 redirect('/resources/' . $id . '/edit');
             }
         }
 
         if (!$hasFile && $url === '' && $existingFile === '' && $existingUrl === '') {
             flash('error', __('Please provide a URL or upload a file.'));
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/resources/' . $id . '/edit');
         }
 
@@ -279,7 +278,7 @@ class ResourceController
         if ($hasFile) {
             $file = $this->storeResourceFile($id);
             if ($file === null) {
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 redirect('/resources/' . $id . '/edit');
             }
             $this->deleteResourceFile($link);
@@ -306,8 +305,8 @@ class ResourceController
             );
         } catch (\Throwable $e) {
             \App\Core\Logger::error('ResourceController@update failed: ' . $e->getMessage());
-            flash('error', __('Failed to update resource: :details', [':details' => $e->getMessage()]));
-            $_SESSION['_old'] = $_POST;
+            flash('error', __('Failed to update resource. Please try again.'));
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/resources/' . $id . '/edit');
         }
 

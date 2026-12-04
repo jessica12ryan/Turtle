@@ -639,7 +639,7 @@ class SettingsController
         $validator = new \App\Core\Validator();
         if (!$validator->validate($_POST, $fields)) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/settings?tab=general');
         }
 
@@ -767,11 +767,11 @@ class SettingsController
 
         if (!empty($_POST['reset_tenants'])) {
             $tenantIds = Database::fetchAll("SELECT id FROM users WHERE role = 'tenant' AND archived_at IS NULL", []);
-            $idList = array_column($tenantIds, 'id');
+            $idList = array_map('intval', array_column($tenantIds, 'id'));
             if (!empty($idList)) {
-                $idStr = implode(',', $idList);
-                Database::execute("DELETE FROM property_tenant WHERE tenant_id IN ({$idStr})", []);
-                Database::execute("DELETE FROM users WHERE id IN ({$idStr})", []);
+                $placeholders = implode(',', array_fill(0, count($idList), '?'));
+                Database::execute("DELETE FROM property_tenant WHERE tenant_id IN ({$placeholders})", $idList);
+                Database::execute("DELETE FROM users WHERE id IN ({$placeholders})", $idList);
             }
         }
 
@@ -785,11 +785,11 @@ class SettingsController
                 "SELECT id FROM users WHERE role IN ('landlord','property_manager','maintenance') AND id != ? AND archived_at IS NULL",
                 [$admin['id']]
             );
-            $idList = array_column($staffIds, 'id');
+            $idList = array_map('intval', array_column($staffIds, 'id'));
             if (!empty($idList)) {
-                $idStr = implode(',', $idList);
-                Database::execute("DELETE FROM company_user WHERE user_id IN ({$idStr})", []);
-                Database::execute("DELETE FROM users WHERE id IN ({$idStr})", []);
+                $placeholders = implode(',', array_fill(0, count($idList), '?'));
+                Database::execute("DELETE FROM company_user WHERE user_id IN ({$placeholders})", $idList);
+                Database::execute("DELETE FROM users WHERE id IN ({$placeholders})", $idList);
             }
         }
 
@@ -832,7 +832,8 @@ class SettingsController
                 echo json_encode(['error' => 'SMTP server rejected the connection. Check the error log for details.']);
             }
         } catch (\Throwable $e) {
-            echo json_encode(['error' => 'Exception: ' . $e->getMessage()]);
+            \App\Core\Logger::error('testMail failed: ' . $e->getMessage());
+            echo json_encode(['error' => 'Failed to send test email. Check the error log for details.']);
         }
     }
 

@@ -179,7 +179,7 @@ class PropertyController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/properties/create');
         }
 
@@ -346,7 +346,7 @@ class PropertyController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/properties/' . $id . '/edit');
         }
 

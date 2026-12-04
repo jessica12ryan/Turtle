@@ -227,7 +227,7 @@ class LeaseController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/leases/create');
         }
         Access::require(Access::staffProperty((int)$_POST['property_id']));
@@ -339,8 +339,8 @@ class LeaseController
         } catch (\Throwable $e) {
             Database::rollback();
             \App\Core\Logger::error('Document upload failed: ' . $e->getMessage());
-            $_SESSION['_errors'] = ['documents' => [$e->getMessage()]];
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_errors'] = ['documents' => [__('Failed to upload document. Please try again.')]];
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/leases/create');
         }
     }

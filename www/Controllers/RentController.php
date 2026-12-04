@@ -169,7 +169,7 @@ class RentController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/properties/' . $propertyId . '/rent');
         }
 
@@ -179,7 +179,7 @@ class RentController
             $periodStart = RentLedger::defaultPeriod($propertyId, $property ?? [], (int) $mainTenant['id']);
         } elseif (!RentLedger::validPeriodStart($periodStart, $dueDay)) {
             $_SESSION['_errors'] = ['period_start' => __('Select a valid pay period.')];
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/properties/' . $propertyId . '/rent');
         }
 
@@ -189,7 +189,7 @@ class RentController
             && RentPeriod::end($periodStart, $dueDay) < substr((string) $active['starts_on'], 0, 10)
         ) {
             $_SESSION['_errors'] = ['period_start' => __('No active tenant found for this pay period.')];
-            $_SESSION['_old'] = $_POST;
+            $_SESSION['_old'] = safe_old_input($_POST);
             redirect('/properties/' . $propertyId . '/rent');
         }
 

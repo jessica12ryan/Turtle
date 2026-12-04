@@ -44,7 +44,7 @@ class AuthController
                 'password' => 'required',
                 ])
             ) {
-                $_SESSION['_old'] = $_POST;
+                $_SESSION['_old'] = safe_old_input($_POST);
                 $_SESSION['_errors'] = $validator->errors();
                 redirect('/login');
             }
