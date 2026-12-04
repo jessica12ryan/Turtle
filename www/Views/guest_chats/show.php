@@ -49,9 +49,9 @@
         <?php endforeach; ?>
     </div>
     <?php if (empty($chat['archived_at'])): ?>
-        <form id="guest-chat-reply-form" method="POST" action="/guest-chats/<?= (int) $chat['id'] ?>/reply" class="border-t border-gray-200 p-4 flex gap-2 dark:border-slate-700">
+        <form id="guest-chat-reply-form" method="POST" action="/guest-chats/<?= (int) $chat['id'] ?>/reply" class="border-t border-gray-200 p-4 flex items-end gap-2 dark:border-slate-700">
             <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-            <textarea id="guest-chat-reply-body" name="body" rows="1" required maxlength="2000" placeholder="<?= __('Type a message...') ?>" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"></textarea>
+            <textarea id="guest-chat-reply-body" name="body" rows="1" required maxlength="2000" data-autogrow placeholder="<?= __('Type a message...') ?>" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none overflow-hidden"></textarea>
             <button type="submit" data-testid="guest-reply" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700"><?= __('Reply') ?></button>
         </form>
     <?php endif; ?>

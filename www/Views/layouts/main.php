@@ -41,6 +41,7 @@ $themePref = $themeUser['theme'] ?? 'system';
     </script>
     <script defer src="/assets/vendor/alpine.min.js"></script>
     <script defer src="/assets/js/actions.js"></script>
+    <script defer src="/assets/js/auto-grow.js" nonce="<?= h(csp_nonce()) ?>"></script>
     <script src="/assets/vendor/marked.min.js"></script>
     <script src="/assets/vendor/purify.min.js"></script>
     <style nonce="<?= h(csp_nonce()) ?>">
