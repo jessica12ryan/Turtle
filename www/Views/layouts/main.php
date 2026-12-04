@@ -168,7 +168,7 @@ $themePref = $themeUser['theme'] ?? 'system';
     </style>
 
 </head>
-<body class="bg-gray-50 min-h-screen overflow-x-clip"
+<body class="bg-gray-50 min-h-screen"
       x-data="{
           sidebarOpen: false,
           sidebarCollapsed: document.documentElement.classList.contains('sidebar-collapsed'),

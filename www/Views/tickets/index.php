@@ -15,8 +15,59 @@
     <?php if (empty($tickets)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No tickets found.') ?></div>
     <?php else: ?>
-        <div class="overflow-x-auto w-full max-w-full">
-        <table class="w-full min-w-[900px]">
+        <div class="md:hidden divide-y divide-gray-200">
+            <?php foreach ($tickets as $ticket): ?>
+                <div class="p-4 space-y-2 <?= $ticket['archived_at'] ? 'opacity-60' : '' ?>">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <a href="/tickets/<?= $ticket['id'] ?>" data-tooltip="<?= __('View this item') ?>" class="text-blue-600 hover:underline font-medium break-words"><?= h($ticket['subject']) ?></a>
+                            <?php if ($ticket['archived_at']): ?>
+                                <span class="ml-1 text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded"><?= __('Archived') ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <span class="shrink-0 px-2 py-1 text-xs rounded-full <?= $ticket['priority'] === 'emergency' ? 'bg-red-100 text-red-800' : ($ticket['priority'] === 'high' ? 'bg-orange-100 text-orange-800' : ($ticket['priority'] === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800')) ?>"><?= ucfirst($ticket['priority']) ?></span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2 py-1 text-xs rounded-full <?= $ticket['status'] === 'open' ? 'bg-yellow-100 text-yellow-800' : ($ticket['status'] === 'in_progress' ? 'bg-blue-100 text-blue-800' : ($ticket['status'] === 'awaiting_parts' ? 'bg-purple-100 text-purple-800' : ($ticket['status'] === 'awaiting_contractor' ? 'bg-indigo-100 text-indigo-800' : (in_array($ticket['status'], ['closed', 'resolved'], true) ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800')))) ?>"><?= ucfirst(str_replace('_', ' ', $ticket['status'])) ?></span>
+                    </div>
+                    <div class="text-sm text-gray-600 break-words"><span class="text-gray-500"><?= __('Property') ?>:</span> <?= h($ticket['property_name']) ?></div>
+                    <div class="text-sm text-gray-600 break-words"><span class="text-gray-500"><?= __('Tenant') ?>:</span> <?= h($ticket['tenant_name']) ?></div>
+                    <div class="text-sm text-gray-600 break-words"><span class="text-gray-500"><?= __('Assigned To') ?>:</span> <?= h($ticket['assignee_name'] ?? __('Unassigned')) ?></div>
+                    <div class="flex flex-wrap gap-3 pt-1">
+                        <?php if (!$ticket['archived_at']): ?>
+                            <?php if (can('tickets.archive')): ?>
+                                <form method="POST" action="/tickets/<?= $ticket['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this ticket. Continue?') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (can('tickets.delete')): ?>
+                                <form method="POST" action="/tickets/<?= $ticket['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this ticket and all associated data. This action cannot be undone. Continue?') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                </form>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <?php if (can('tickets.restore')): ?>
+                                <form method="POST" action="/tickets/<?= $ticket['id'] ?>/restore" class="inline">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-600 hover:underline text-sm"><?= __('Restore') ?></button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (can('tickets.delete')): ?>
+                                <form method="POST" action="/tickets/<?= $ticket['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this ticket and all associated data. This action cannot be undone. Continue?') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                </form>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto">
+        <table class="w-full">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Subject') ?></th>
