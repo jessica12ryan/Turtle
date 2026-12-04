@@ -168,7 +168,7 @@ $themePref = $themeUser['theme'] ?? 'system';
     </style>
 
 </head>
-<body class="bg-gray-50 min-h-screen"
+<body class="bg-gray-50 min-h-screen overflow-x-clip"
       x-data="{
           sidebarOpen: false,
           sidebarCollapsed: document.documentElement.classList.contains('sidebar-collapsed'),
@@ -191,7 +191,7 @@ $themePref = $themeUser['theme'] ?? 'system';
       @click="onPageClick($event)"
       x-init="$watch('sidebarCollapsed', value => { document.documentElement.classList.toggle('sidebar-collapsed', value); try { localStorage.setItem('turtle.sidebarCollapsed', value ? '1' : '0'); } catch (e) {} })">
     <?php require base_path('www/Views/partials/sidebar.php'); ?>
-    <div id="page-content" class="min-h-screen transition-all duration-200">
+    <div id="page-content" class="min-h-screen transition-all duration-200 overflow-x-clip">
     <?php require base_path('www/Views/partials/nav.php'); ?>
     <main class="max-w-7xl mx-auto px-4 py-8 overflow-x-hidden">
         <?php

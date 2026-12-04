@@ -27,9 +27,10 @@ $isDefaultLogo = $logoUrl === '/assets/logo.svg';
             <div class="flex items-center space-x-2">
                 <?php if ($listedPropertyCount > 0 && $auth->isStaff()): ?>
                     <a href="/listings"
-                       data-testid="view-listings-link" data-tooltip="<?= __('View Listings') ?>"
-                       class="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white px-2 py-1">
-                        <?= __('View Listings') ?>
+                       data-testid="view-listings-link" data-tooltip="<?= __('View Listings') ?>" aria-label="<?= __('View Listings') ?>"
+                       class="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white p-1 sm:px-2 sm:py-1">
+                        <svg class="w-6 h-6 sm:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        <span class="hidden sm:inline text-sm"><?= __('View Listings') ?></span>
                     </a>
                 <?php endif; ?>
                 <?php if (messaging_enabled()): ?>
