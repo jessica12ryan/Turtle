@@ -230,7 +230,7 @@ function backup_archive_validate(\ZipArchive $zip): ?string
         if ($stat === false) {
             return __('Invalid backup file: unreadable archive metadata.');
         }
-        $size = (int)($stat['size'] ?? 0);
+        $size = (int)$stat['size'];
         if ($size < 0 || $size > $maxSingleFile) {
             return __('Invalid backup file: an entry exceeds the size limit.');
         }
