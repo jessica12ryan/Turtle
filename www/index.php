@@ -166,21 +166,28 @@ try {
             }
 
             $expired = \App\Core\Database::fetchAll(
-                "SELECT pt.* FROM property_tenant pt 
+                "SELECT pt.*, u.role, u.secondary_roles FROM property_tenant pt
+                 JOIN users u ON u.id = pt.tenant_id
                  WHERE pt.move_out_date IS NOT NULL 
                  AND pt.move_out_date <= CURDATE() 
                  AND pt.moved_out_at IS NULL"
             );
             foreach ($expired as $pt) {
                 $batch = bin2hex(random_bytes(16));
+                $keepAccountActive = !is_tenant_only_user([
+                    'role' => (string)($pt['role'] ?? 'tenant'),
+                    'secondary_roles' => $pt['secondary_roles'] ?? '',
+                ]);
                 \App\Core\Database::execute(
                     "UPDATE property_tenant SET moved_out_at = NOW(), archived_batch = ?, updated_at = NOW() WHERE id = ? AND moved_out_at IS NULL",
                     [$batch, $pt['id']]
                 );
-                \App\Core\Database::execute(
-                    "UPDATE users SET archived_at = NOW() WHERE id = ? AND archived_at IS NULL",
-                    [$pt['tenant_id']]
-                );
+                if (!$keepAccountActive) {
+                    \App\Core\Database::execute(
+                        "UPDATE users SET archived_at = NOW() WHERE id = ? AND archived_at IS NULL",
+                        [$pt['tenant_id']]
+                    );
+                }
                 \App\Core\Database::execute(
                     "UPDATE leases SET archived_at = NOW(), archived_batch = ? WHERE tenant_id = ? AND archived_at IS NULL",
                     [$batch, $pt['tenant_id']]
@@ -192,13 +199,20 @@ try {
                 // If main tenant, cascade to secondary tenants
                 if (!empty($pt['is_main_tenant'])) {
                     $secondaries = \App\Core\Database::fetchAll(
-                        "SELECT id, tenant_id FROM property_tenant
-                         WHERE property_id = ? AND tenant_id != ? AND moved_out_at IS NULL",
+                        "SELECT pt2.id, pt2.tenant_id, u2.role, u2.secondary_roles FROM property_tenant pt2
+                         JOIN users u2 ON u2.id = pt2.tenant_id
+                         WHERE pt2.property_id = ? AND pt2.tenant_id != ? AND pt2.moved_out_at IS NULL",
                         [$pt['property_id'], $pt['tenant_id']]
                     );
                     foreach ($secondaries as $s) {
+                        $keepSecondaryActive = !is_tenant_only_user([
+                            'role' => (string)($s['role'] ?? 'tenant'),
+                            'secondary_roles' => $s['secondary_roles'] ?? '',
+                        ]);
                         \App\Core\Database::execute("UPDATE property_tenant SET moved_out_at = NOW(), archived_batch = ?, updated_at = NOW() WHERE id = ? AND moved_out_at IS NULL", [$batch, $s['id']]);
-                        \App\Core\Database::execute("UPDATE users SET archived_at = NOW() WHERE id = ? AND archived_at IS NULL", [$s['tenant_id']]);
+                        if (!$keepSecondaryActive) {
+                            \App\Core\Database::execute("UPDATE users SET archived_at = NOW() WHERE id = ? AND archived_at IS NULL", [$s['tenant_id']]);
+                        }
                         \App\Core\Database::execute("UPDATE leases SET archived_at = NOW(), archived_batch = ? WHERE tenant_id = ? AND archived_at IS NULL", [$batch, $s['tenant_id']]);
                         \App\Core\Database::execute("UPDATE payments SET archived_at = NOW(), archived_batch = ? WHERE property_id = ? AND property_tenant_id = ? AND archived_at IS NULL", [$batch, $pt['property_id'], $s['id']]);
                     }

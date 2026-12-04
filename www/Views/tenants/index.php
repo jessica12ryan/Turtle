@@ -62,14 +62,15 @@
                         </td>
                         <td class="px-6 py-4 space-x-2">
                             <?php if (!$tenant['archived_at']): ?>
+                                <?php $tenantOnly = is_tenant_only_user($tenant); ?>
                                 <a href="/tenants/<?= $tenant['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
                                 <?php if (can('tenants.archive')): ?>
-                                    <form method="POST" action="/tenants/<?= $tenant['id'] ?>/move-out" class="inline" data-confirm="<?= __('WARNING: This will archive this tenant and is not reversible. They will be removed from the property and their account disabled. Continue?') ?>">
+                                    <form method="POST" action="/tenants/<?= $tenant['id'] ?>/move-out" class="inline" data-confirm="<?= $tenantOnly ? __('WARNING: This will archive this tenant and is not reversible. They will be removed from the property and their account disabled. Continue?') : __('This will remove the tenant from the property. Their staff account will remain active. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-orange-600 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
+                                        <button type="submit" class="text-orange-600 hover:underline text-sm" data-tooltip="<?= $tenantOnly ? __('Archive this item') : __('Move this tenant out of the property') ?>"><?= $tenantOnly ? __('Archive') : __('Move Out') ?></button>
                                     </form>
                                 <?php endif; ?>
-                                <?php if (can('tenants.delete')): ?>
+                                <?php if (can('tenants.delete') && $tenantOnly): ?>
                                     <form method="POST" action="/tenants/<?= $tenant['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this tenant and all associated data. This action cannot be undone. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                         <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>

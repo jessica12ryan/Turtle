@@ -8,9 +8,10 @@
             <a href="/tenants/<?= $tenant['id'] ?>/edit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
         <?php endif; ?>
         <?php if (can('tenants.edit')): ?>
-            <form method="POST" action="/tenants/<?= $tenant['id'] ?>/move-out" class="inline" data-confirm="<?= __('Archive this tenant? They will be removed from the property and their account disabled.') ?>">
+            <?php $tenantOnly = is_tenant_only_user($tenant); ?>
+            <form method="POST" action="/tenants/<?= $tenant['id'] ?>/move-out" class="inline" data-confirm="<?= $tenantOnly ? __('Archive this tenant? They will be removed from the property and their account disabled.') : __('This will remove the tenant from the property. Their staff account will remain active. Continue?') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                <button type="submit" class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
+                <button type="submit" class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 text-sm" data-tooltip="<?= $tenantOnly ? __('Archive this item') : __('Move this tenant out of the property') ?>"><?= $tenantOnly ? __('Archive') : __('Move Out') ?></button>
             </form>
         <?php endif; ?>
     </div>

@@ -55,12 +55,20 @@ class TenantController
     private function archiveSecondaryTenants(int $propertyId, int $mainTenantId, string $batch): void
     {
         $secondaries = Database::fetchAll(
-            "SELECT pt.id, pt.tenant_id FROM property_tenant pt
+            "SELECT pt.id, pt.tenant_id, u.role, u.secondary_roles
+             FROM property_tenant pt
+             JOIN users u ON u.id = pt.tenant_id
              WHERE pt.property_id = ? AND pt.tenant_id != ? AND pt.moved_out_at IS NULL",
             [$propertyId, $mainTenantId]
         );
         foreach ($secondaries as $s) {
-            Database::execute("UPDATE users SET archived_at = NOW() WHERE id = ?", [$s['tenant_id']]);
+            $keepAccountActive = !is_tenant_only_user([
+                'role' => (string)($s['role'] ?? 'tenant'),
+                'secondary_roles' => $s['secondary_roles'] ?? '',
+            ]);
+            if (!$keepAccountActive) {
+                Database::execute("UPDATE users SET archived_at = NOW() WHERE id = ?", [$s['tenant_id']]);
+            }
             Database::execute(
                 "UPDATE property_tenant SET moved_out_at = NOW(), archived_batch = ?, updated_at = NOW() WHERE tenant_id = ? AND moved_out_at IS NULL",
                 [$batch, $s['tenant_id']]
@@ -671,26 +679,37 @@ class TenantController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        Access::require(Access::tenant($id));
+        $target = Database::fetch("SELECT id, role, secondary_roles FROM users WHERE id = ? AND role = 'tenant'", [$id]);
+        if (!$target) {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            return;
+        }
+        Access::require(Access::tenant($id, Auth::instance()->user()));
 
         $pt = Database::fetch(
             "SELECT * FROM property_tenant WHERE tenant_id = ? AND moved_out_at IS NULL",
             [$id]
         );
 
+        $keepAccountActive = !is_tenant_only_user($target);
+
         if ($pt) {
             // One batch id marks everything archived by this move-out.
             $batch = bin2hex(random_bytes(16));
 
-            // Archive the tenant
+            // Move the tenant out of the property. Tenant+staff accounts keep
+            // their user record active so staff roles remain usable.
             Database::execute(
                 "UPDATE property_tenant SET moved_out_at = NOW(), archived_batch = ?, updated_at = NOW() WHERE tenant_id = ? AND moved_out_at IS NULL",
                 [$batch, $id]
             );
-            Database::execute(
-                "UPDATE users SET archived_at = NOW() WHERE id = ?",
-                [$id]
-            );
+            if (!$keepAccountActive) {
+                Database::execute(
+                    "UPDATE users SET archived_at = NOW() WHERE id = ?",
+                    [$id]
+                );
+            }
             Database::execute(
                 "UPDATE leases SET archived_at = NOW(), archived_batch = ? WHERE tenant_id = ? AND archived_at IS NULL",
                 [$batch, $id]
@@ -706,8 +725,8 @@ class TenantController
             }
         }
 
-        log_activity('tenant.archived', "Tenant #{$id} archived");
-        flash('success', __('Tenant archived successfully.'));
+        log_activity($keepAccountActive ? 'tenant.moved_out' : 'tenant.archived', "Tenant #{$id} " . ($keepAccountActive ? 'moved out' : 'archived'));
+        flash('success', $keepAccountActive ? __('Tenant moved out successfully. Their staff account remains active.') : __('Tenant archived successfully.'));
         redirect('/tenants');
     }
 
@@ -725,7 +744,12 @@ class TenantController
                 require base_path('www/Views/errors/404.php');
                 return;
             }
-            Access::require(Access::tenant($id));
+            Access::require(Access::tenant($id, Auth::instance()->user()));
+
+            if (!is_tenant_only_user($target)) {
+                flash('error', __('This tenant has staff roles. Remove property manager or maintenance roles before permanently deleting the account.'));
+                redirect('/tenants');
+            }
 
             // Several tables reference users(id) without ON DELETE CASCADE
             // (activity_logs, documents, leases.uploaded_by, notifications,
