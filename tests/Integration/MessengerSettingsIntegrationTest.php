@@ -5,14 +5,6 @@ namespace Tests\Integration;
 use App\Controllers\SettingsController;
 use App\Core\Database;
 
-final class RedirectException extends \RuntimeException
-{
-    public function __construct(public readonly string $url)
-    {
-        parent::__construct('Redirected to ' . $url);
-    }
-}
-
 final class MessengerSettingsIntegrationTest extends IntegrationTestCase
 {
     private function makeController(): SettingsController
@@ -30,8 +22,12 @@ final class MessengerSettingsIntegrationTest extends IntegrationTestCase
     {
         try {
             $call();
-        } catch (RedirectException $e) {
-            return $e->url;
+        } catch (\RuntimeException $e) {
+            $prefix = 'redirect:';
+            if (str_starts_with($e->getMessage(), $prefix)) {
+                return substr($e->getMessage(), strlen($prefix));
+            }
+            throw $e;
         }
         self::fail('Expected redirect.');
     }
@@ -151,5 +147,5 @@ namespace App\Controllers;
 
 function redirect(string $url): never
 {
-    throw new \Tests\Integration\RedirectException($url);
+    throw new \RuntimeException('redirect:' . $url);
 }
