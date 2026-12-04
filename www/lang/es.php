@@ -1231,4 +1231,7 @@ return [
     'Return to your admin account' => 'Volver a su cuenta de administrador',
     'Viewing as' => 'Viendo como',
     'Unknown user' => 'Usuario desconocido',
+    'Word document' => 'Documento de Word',
+    'Loading document...' => 'Cargando documento...',
+    'Unable to display this document in the browser. You can download it instead.' => 'No se puede mostrar este documento en el navegador. Puede descargarlo en su lugar.',
 ];

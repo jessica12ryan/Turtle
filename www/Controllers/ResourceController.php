@@ -283,47 +283,44 @@ class ResourceController
         redirect('/resources');
     }
 
-    public function download(int $id): void
+    /** Shared authorization + path containment for all file-serving actions. */
+    private function resolveViewableFile(int $id): ?array
     {
         $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
         if (!$link) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
-            return;
+            return null;
         }
 
         $viewer = Auth::instance()->user();
-        if (($link['type'] ?? 'general') === 'staff' && !$viewer) {
+        if (($link['type'] ?? 'general') === 'staff' && (!$viewer || !is_staff_access_user($viewer))) {
             http_response_code(403);
             require base_path('www/Views/errors/403.php');
-            return;
-        }
-        if (($link['type'] ?? 'general') === 'staff' && !is_staff_access_user($viewer)) {
-            http_response_code(403);
-            require base_path('www/Views/errors/403.php');
-            return;
+            return null;
         }
 
-        $filePath = (string)($link['file_path'] ?? '');
-        if ($filePath === '') {
+        $realFull = resolve_secure_path(
+            (string)($link['file_path'] ?? ''),
+            base_path('storage/uploads/resources')
+        );
+        if ($realFull === null) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
-            return;
+            return null;
         }
 
-        $fullPath = base_path(ltrim($filePath, '/'));
-        $allowedBase = realpath(base_path('storage/uploads/resources'));
-        $realFull = realpath($fullPath);
-        if (
-            $allowedBase === false
-            || $realFull === false
-            || !is_file($realFull)
-            || !str_starts_with($realFull, rtrim($allowedBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
-        ) {
-            http_response_code(404);
-            require base_path('www/Views/errors/404.php');
+        return ['link' => $link, 'real' => $realFull];
+    }
+
+    public function download(int $id): void
+    {
+        $resolved = $this->resolveViewableFile($id);
+        if ($resolved === null) {
             return;
         }
+        $link = $resolved['link'];
+        $realFull = $resolved['real'];
 
         $name = sanitize_filename((string)($link['original_name'] ?? basename($realFull)));
         $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
@@ -338,50 +335,42 @@ class ResourceController
         exit;
     }
 
+    /** Raw bytes for the in-browser DOCX viewer (never navigated to directly). */
+    public function raw(int $id): void
+    {
+        $resolved = $this->resolveViewableFile($id);
+        if ($resolved === null) {
+            return;
+        }
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . (string)filesize($resolved['real']));
+        readfile($resolved['real']);
+        exit;
+    }
+
     public function view(int $id): void
     {
-        $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
-        if (!$link) {
-            http_response_code(404);
-            require base_path('www/Views/errors/404.php');
+        $resolved = $this->resolveViewableFile($id);
+        if ($resolved === null) {
             return;
         }
+        $link = $resolved['link'];
+        $realFull = $resolved['real'];
 
-        $viewer = Auth::instance()->user();
-        if (($link['type'] ?? 'general') === 'staff' && !$viewer) {
-            http_response_code(403);
-            require base_path('www/Views/errors/403.php');
-            return;
-        }
-        if (($link['type'] ?? 'general') === 'staff' && !is_staff_access_user($viewer)) {
-            http_response_code(403);
-            require base_path('www/Views/errors/403.php');
-            return;
-        }
+        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
+        $extension = strtolower(pathinfo((string)($link['original_name'] ?? ''), PATHINFO_EXTENSION));
+        $isDocx = $extension === 'docx'
+            || $mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-        $filePath = (string)($link['file_path'] ?? '');
-        if ($filePath === '') {
-            http_response_code(404);
-            require base_path('www/Views/errors/404.php');
-            return;
-        }
-
-        $fullPath = base_path(ltrim($filePath, '/'));
-        $allowedBase = realpath(base_path('storage/uploads/resources'));
-        $realFull = realpath($fullPath);
-        if (
-            $allowedBase === false
-            || $realFull === false
-            || !is_file($realFull)
-            || !str_starts_with($realFull, rtrim($allowedBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
-        ) {
-            http_response_code(404);
-            require base_path('www/Views/errors/404.php');
+        if ($isDocx) {
+            $view = new View();
+            $view->layout('layouts/main', ['title' => (string)($link['title'] ?? 'Document')]);
+            $view->render('resources/view_docx', ['resource' => $link]);
             return;
         }
 
         $name = sanitize_filename((string)($link['original_name'] ?? basename($realFull)));
-        $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($realFull)));
         if ($mime === '' || str_contains($mime, "\r") || str_contains($mime, "\n")) {
             $mime = 'application/octet-stream';
         }

@@ -331,6 +331,7 @@ $router->get('/resources', 'ResourceController@index', ['auth', 'perm:resources.
 $router->get('/resources/create', 'ResourceController@create', ['auth', 'perm:resources.create']);
 $router->post('/resources', 'ResourceController@store', ['auth', 'perm:resources.create']);
 $router->get('/resources/{id}/download', 'ResourceController@download', ['auth', 'perm:resources.access']);
+$router->get('/resources/{id}/raw', 'ResourceController@raw', ['auth', 'perm:resources.access']);
 $router->get('/resources/{id}/view', 'ResourceController@view', ['auth', 'perm:resources.access']);
 $router->get('/resources/{id}/edit', 'ResourceController@edit', ['auth', 'perm:resources.edit']);
 $router->post('/resources/{id}/update', 'ResourceController@update', ['auth', 'perm:resources.edit']);

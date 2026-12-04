@@ -1138,4 +1138,7 @@
     'Return to your admin account' => 'Return to your admin account',
     'Viewing as' => 'Viewing as',
     'Unknown user' => 'Unknown user',
+    'Word document' => 'Word document',
+    'Loading document...' => 'Loading document...',
+    'Unable to display this document in the browser. You can download it instead.' => 'Unable to display this document in the browser. You can download it instead.',
 ];
