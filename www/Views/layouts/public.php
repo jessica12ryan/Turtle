@@ -30,6 +30,7 @@
     </script>
     <script defer src="/assets/vendor/alpine.min.js"></script>
     <script defer src="/assets/js/actions.js"></script>
+    <script defer src="/assets/js/auto-grow.js" nonce="<?= h(csp_nonce()) ?>"></script>
     <style nonce="<?= h(csp_nonce()) ?>">
         [x-cloak] { display: none !important; }
         .dark,

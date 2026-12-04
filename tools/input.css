@@ -1,3 +1,13 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Native progressive enhancement for auto-growing message composers.
+   The JS in auto-grow.js handles the same behaviour in all browsers. */
+textarea[data-autogrow] {
+    field-sizing: content;
+    max-height: 160px;
+    min-height: 2.5rem;
+    overflow-y: hidden;
+    resize: none;
+}
