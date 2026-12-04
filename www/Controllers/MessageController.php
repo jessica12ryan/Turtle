@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Access;
 use App\Core\Auth;
 use App\Core\Database;
+use App\Core\Mailer;
 
 class MessageController
 {
@@ -255,8 +256,9 @@ class MessageController
         $me = (int)Auth::instance()->id();
         $recipientId = (int)($_POST['recipient_id'] ?? 0);
         $body = trim((string)($_POST['body'] ?? ''));
+        $sender = Auth::instance()->user();
 
-        if ($body === '' || mb_strlen($body) > 2000) {
+        if ($body === '' || ($sender && \is_tenant_only_user($sender) && mb_strlen($body) > 2000)) {
             http_response_code(400);
             echo json_encode(['error' => 'Message cannot be empty or too long.']);
             return;
@@ -268,14 +270,13 @@ class MessageController
             return;
         }
 
-        $recipient = Database::fetch("SELECT id, name, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL", [$recipientId]);
+        $recipient = Database::fetch("SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL", [$recipientId]);
         if (!$recipient) {
             http_response_code(404);
             echo json_encode(['error' => 'User not found.']);
             return;
         }
 
-        $sender = Auth::instance()->user();
         $recipientUser = [
             'id' => (int)$recipient['id'],
             'role' => (string)($recipient['role'] ?? ''),
@@ -305,15 +306,27 @@ class MessageController
         $saved = Database::fetch("SELECT created_at FROM messages WHERE id = ?", [$id]);
 
         // Online recipients are notified by the messenger overlay (badge + sound).
-        // Only offline recipients get a persisted notification record.
+        // Only offline recipients get a persisted notification record/email.
         $recipientRole = highest_role($recipientUser) ?? (string)($recipient['role'] ?? '');
-        if (!$this->isOnline($recipientId) && shouldNotifyInApp('new_message', $recipientRole)) {
+        if (!$this->isOnline($recipientId)) {
             $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
-            Database::execute(
-                "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
-                [$recipientId, $sender['name'] . ': ' . $snippet]
-            );
-            log_activity('notifications.sent', "Message notification sent to user #{$recipientId}");
+            if (shouldNotifyInApp('new_message', $recipientRole)) {
+                Database::execute(
+                    "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
+                    [$recipientId, $sender['name'] . ': ' . $snippet]
+                );
+                log_activity('notifications.sent', "Message notification sent to user #{$recipientId}");
+            }
+            if (!empty($recipient['email']) && \shouldNotifyEmail('new_message', $recipientRole)) {
+                Mailer::sendTemplate(
+                    (string)$recipient['email'],
+                    'New Message from ' . $sender['name'],
+                    'Hello ' . h((string)($recipient['name'] ?? '')),
+                    h($sender['name']) . ' sent you a message.<br><br>' . nl2br(h($snippet)),
+                    \site_url() . '/home',
+                    'Open Turtle'
+                );
+            }
         }
 
         echo json_encode([
@@ -478,7 +491,7 @@ class MessageController
         }
 
         $body = trim((string)($_POST['body'] ?? ''));
-        if ($body === '' || mb_strlen($body) > 2000) {
+        if ($body === '') {
             http_response_code(400);
             echo json_encode(['error' => 'Message cannot be empty or too long.']);
             return;
@@ -503,11 +516,11 @@ class MessageController
         $this->markGroupRead($groupKey, $me, (int)$id);
 
         // Online recipients are notified by the messenger overlay (badge + sound).
-        // Only offline staff recipients get a persisted notification record.
+        // Only offline staff recipients get a persisted notification record/email.
         $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
         $groupName = $this->groupName($groupKey);
         $staffUsers = Database::fetchAll(
-            "SELECT id, role, secondary_roles FROM users WHERE archived_at IS NULL AND id != ?",
+            "SELECT id, name, email, role, secondary_roles FROM users WHERE archived_at IS NULL AND id != ?",
             [$me]
         );
         foreach ($staffUsers as $recipient) {
@@ -516,11 +529,23 @@ class MessageController
             }
             $recipientId = (int)$recipient['id'];
             $recipientRole = \highest_role($recipient) ?? (string)($recipient['role'] ?? '');
-            if (!$this->isOnline($recipientId) && \shouldNotifyInApp('new_message', $recipientRole)) {
-                Database::execute(
-                    "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
-                    [$recipientId, $actor['name'] . ' (' . $groupName . '): ' . $snippet]
-                );
+            if (!$this->isOnline($recipientId)) {
+                if (\shouldNotifyInApp('new_message', $recipientRole)) {
+                    Database::execute(
+                        "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
+                        [$recipientId, $actor['name'] . ' (' . $groupName . '): ' . $snippet]
+                    );
+                }
+                if (!empty($recipient['email']) && \shouldNotifyEmail('new_message', $recipientRole)) {
+                    Mailer::sendTemplate(
+                        (string)$recipient['email'],
+                        'New ' . $groupName . ' group message from ' . $actor['name'],
+                        'Hello ' . h((string)($recipient['name'] ?? '')),
+                        h($actor['name']) . ' posted a message in the ' . h($groupName) . ' group.<br><br>' . nl2br(h($snippet)),
+                        \site_url() . '/home',
+                        'Open Turtle'
+                    );
+                }
             }
         }
 

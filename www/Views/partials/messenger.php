@@ -402,7 +402,7 @@ function messenger(strings) {
                     }
                 });
             } catch (e) {
-                alert(this.strings.sendFailed);
+                alert(e && e.message && e.message !== 'failed' ? e.message : this.strings.sendFailed);
             }
         }
     };
