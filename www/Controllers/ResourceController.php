@@ -53,8 +53,16 @@ class ResourceController
     {
         try {
             $this->ensureTableExists();
-            $generalLinks = Database::fetchAll("SELECT r.*, u.name as created_by_name FROM resources r JOIN users u ON u.id = r.created_by WHERE r.type = 'general' ORDER BY r.title");
-            $staffLinks = Database::fetchAll("SELECT r.*, u.name as created_by_name FROM resources r JOIN users u ON u.id = r.created_by WHERE r.type = 'staff' ORDER BY r.title");
+            $generalLinks = Database::fetchAll(
+                "SELECT r.*, u.name as created_by_name, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
+                 FROM resources r JOIN users u ON u.id = r.created_by
+                 WHERE r.type = 'general' ORDER BY r.title"
+            );
+            $staffLinks = Database::fetchAll(
+                "SELECT r.*, u.name as created_by_name, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
+                 FROM resources r JOIN users u ON u.id = r.created_by
+                 WHERE r.type = 'staff' ORDER BY r.title"
+            );
         } catch (\Throwable $e) {
             \App\Core\Logger::error('ResourceController@index query failed: ' . $e->getMessage());
             $generalLinks = [];
@@ -141,10 +149,20 @@ class ResourceController
     public function edit(int $id): void
     {
         $this->ensureTableExists();
-        $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
+        $link = Database::fetch(
+            "SELECT r.*, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
+             FROM resources r LEFT JOIN users u ON u.id = r.created_by
+             WHERE r.id = ?",
+            [$id]
+        );
         if (!$link) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
+            return;
+        }
+        if (!can_modify_resource($link)) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
             return;
         }
 
@@ -160,10 +178,20 @@ class ResourceController
             redirectBack();
         }
         $this->ensureTableExists();
-        $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
+        $link = Database::fetch(
+            "SELECT r.*, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
+             FROM resources r LEFT JOIN users u ON u.id = r.created_by
+             WHERE r.id = ?",
+            [$id]
+        );
         if (!$link) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
+            return;
+        }
+        if (!can_modify_resource($link)) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
             return;
         }
 
@@ -217,10 +245,20 @@ class ResourceController
             redirectBack();
         }
         $this->ensureTableExists();
-        $link = Database::fetch("SELECT * FROM resources WHERE id = ?", [$id]);
+        $link = Database::fetch(
+            "SELECT r.*, u.role as created_by_role, u.secondary_roles as created_by_secondary_roles
+             FROM resources r LEFT JOIN users u ON u.id = r.created_by
+             WHERE r.id = ?",
+            [$id]
+        );
         if (!$link) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
+            return;
+        }
+        if (!can_modify_resource($link)) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
             return;
         }
 

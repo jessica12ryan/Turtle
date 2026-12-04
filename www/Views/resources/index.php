@@ -1,3 +1,4 @@
+<?php $user = \App\Core\Auth::instance()->user(); ?>
 <div class="flex justify-between items-center mb-6">
     <h1 class="text-2xl font-bold text-gray-800"><?= __('Resources') ?></h1>
     <?php if (can('resources.create')): ?>
@@ -22,7 +23,8 @@
                     <?php endif; ?>
                     <p class="text-xs text-gray-400 mt-2"><?= __('Added by') ?> <?= h($link['created_by_name']) ?></p>
                     <p class="text-xs text-gray-400"><?= __('Created') ?> <?= h(display_time($link['created_at'], 'M j, Y')) ?><?php if ($link['updated_at'] && $link['updated_at'] !== $link['created_at']): ?> &middot; <?= __('Last updated') ?> <?= h(display_time($link['updated_at'], 'M j, Y')) ?><?php endif; ?></p>
-                    <?php if (can('resources.edit') || can('resources.delete')): ?>
+                    <?php $canModifyResource = $user !== null && can_modify_resource($link, $user); ?>
+                    <?php if ((can('resources.edit') || can('resources.delete')) && $canModifyResource): ?>
                         <div class="mt-3 pt-3 border-t flex space-x-3">
                             <?php if (can('resources.edit')): ?>
                                 <a href="/resources/<?= $link['id'] ?>/edit" data-tooltip="<?= __('Edit this item') ?>" class="text-blue-600 hover:underline text-sm"><?= __('Edit') ?></a>
@@ -54,7 +56,8 @@
                     <?php endif; ?>
                     <p class="text-xs text-gray-400 mt-2"><?= __('Added by') ?> <?= h($link['created_by_name']) ?></p>
                     <p class="text-xs text-gray-400"><?= __('Created') ?> <?= h(display_time($link['created_at'], 'M j, Y')) ?><?php if ($link['updated_at'] && $link['updated_at'] !== $link['created_at']): ?> &middot; <?= __('Last updated') ?> <?= h(display_time($link['updated_at'], 'M j, Y')) ?><?php endif; ?></p>
-                    <?php if (can('resources.edit') || can('resources.delete')): ?>
+                    <?php $canModifyResource = $user !== null && can_modify_resource($link, $user); ?>
+                    <?php if ((can('resources.edit') || can('resources.delete')) && $canModifyResource): ?>
                         <div class="mt-3 pt-3 border-t flex space-x-3">
                             <?php if (can('resources.edit')): ?>
                                 <a href="/resources/<?= $link['id'] ?>/edit" data-tooltip="<?= __('Edit this item') ?>" class="text-blue-600 hover:underline text-sm"><?= __('Edit') ?></a>

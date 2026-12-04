@@ -1157,6 +1157,55 @@ function is_property_manager_user(array $user): bool
 }
 
 /**
+ * Whether an actor may edit/delete a resource. Admins may modify any resource.
+ * Other users may modify their own resources, or resources created by users
+ * whose highest effective role ranks below the actor's highest effective role.
+ * Resource rows may include created_by_role/created_by_secondary_roles to
+ * avoid an extra lookup.
+ */
+function can_modify_resource(array $resource, ?array $actor = null): bool
+{
+    $actor ??= \App\Core\Auth::instance()->user();
+    if ($actor === null) {
+        return false;
+    }
+    if (is_admin_user($actor)) {
+        return true;
+    }
+
+    $actorId = (int)($actor['id'] ?? 0);
+    $creatorId = (int)($resource['created_by'] ?? 0);
+    if ($actorId !== 0 && $creatorId !== 0 && $actorId === $creatorId) {
+        return true;
+    }
+
+    $creatorRole = $resource['created_by_role'] ?? null;
+    $creatorSecondary = $resource['created_by_secondary_roles'] ?? null;
+    if ($creatorRole === null && $creatorId > 0) {
+        $creator = \App\Core\Database::fetch(
+            "SELECT role, secondary_roles FROM users WHERE id = ?",
+            [$creatorId]
+        );
+        if ($creator !== null) {
+            $creatorRole = $creator['role'] ?? null;
+            $creatorSecondary = $creator['secondary_roles'] ?? null;
+        }
+    }
+
+    if ($creatorRole === null) {
+        return false;
+    }
+
+    $actorRank = role_rank(highest_role($actor) ?? '');
+    $creatorRank = role_rank(highest_role([
+        'role' => $creatorRole,
+        'secondary_roles' => $creatorSecondary,
+    ]) ?? '');
+
+    return $actorRank < $creatorRank;
+}
+
+/**
  * Staff-scoped property IDs, honouring primary and secondary roles.
  * A property is included when any effective staff role grants access:
  * admin (all), landlord/maintenance (company), property_manager (managed).
