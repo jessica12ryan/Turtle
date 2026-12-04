@@ -15,8 +15,76 @@
     <?php if (empty($staff)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No staff found.') ?></div>
     <?php else: ?>
-        <div class="overflow-x-auto w-full max-w-full">
-        <table class="w-full min-w-[720px]">
+        <div class="md:hidden divide-y divide-gray-200">
+            <?php foreach ($staff as $s): ?>
+                <?php $isTenantAccount = ($s['role'] ?? '') === 'tenant'; ?>
+                <div class="p-4 space-y-2 <?= $s['archived_at'] ? 'opacity-60' : '' ?>">
+                    <div class="min-w-0">
+                        <a href="<?= $isTenantAccount ? '/tenants/' . (int)$s['id'] : '/staff/' . (int)$s['id'] ?>" class="text-blue-600 hover:underline font-medium break-words"><?= h($s['name']) ?></a>
+                        <div class="mt-1 flex flex-wrap gap-1">
+                            <?php if ($isTenantAccount): ?>
+                                <span class="text-xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded"><?= __('Tenant account') ?></span>
+                            <?php endif; ?>
+                            <?php if ($s['archived_at']): ?>
+                                <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded"><?= __('Archived') ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-600 break-words"><span class="text-gray-500"><?= __('Email') ?>:</span> <?= h($s['email']) ?></div>
+                    <div class="text-sm text-gray-600">
+                        <span class="text-gray-500"><?= __('Role') ?>:</span>
+                        <span class="text-xs bg-gray-100 px-2 py-1 rounded ml-1"><?= ucwords(str_replace('_', ' ', $s['role'])) ?></span>
+                        <?php if (!empty($s['secondary_roles'])): ?>
+                            <?php foreach (explode(',', $s['secondary_roles']) as $sr): ?>
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded ml-1"><?= ucfirst(str_replace('_', ' ', $sr)) ?></span>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                    <div class="flex flex-wrap gap-3 pt-1">
+                        <?php $canManageRow = $isTenantAccount
+                            ? \App\Core\Access::tenant((int)$s['id'], $viewer)
+                            : \App\Core\Access::canManageUser($s, $viewer); ?>
+                        <?php if ($isTenantAccount): ?>
+                            <?php if ($canManageRow && can('tenants.edit')): ?>
+                                <a href="/tenants/<?= (int)$s['id'] ?>/edit" data-tooltip="<?= __('Edit this tenant') ?>" class="text-blue-600 hover:underline text-sm"><?= __('Edit') ?></a>
+                            <?php endif; ?>
+                        <?php elseif (!$s['archived_at']): ?>
+                            <?php if ($canManageRow && can('staff.edit')): ?>
+                                <a href="/staff/<?= $s['id'] ?>/edit" data-tooltip="<?= __('Edit this item') ?>" class="text-blue-600 hover:underline text-sm"><?= __('Edit') ?></a>
+                            <?php endif; ?>
+                            <?php if ($canManageRow && can('staff.archive')): ?>
+                                <form method="POST" action="/staff/<?= $s['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this staff member and is not reversible. They will no longer be able to log in. Continue?') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($canManageRow && can('staff.delete')): ?>
+                                <form method="POST" action="/staff/<?= $s['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this staff member. This action cannot be undone. Continue?') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                </form>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <?php if ($canManageRow && can('staff.restore')): ?>
+                                <form method="POST" action="/staff/<?= $s['id'] ?>/restore" class="inline">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-600 hover:underline text-sm"><?= __('Restore') ?></button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($canManageRow && can('staff.delete')): ?>
+                                <form method="POST" action="/staff/<?= $s['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this staff member. This action cannot be undone. Continue?') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                </form>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto">
+        <table class="w-full">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Name') ?></th>

@@ -1,6 +1,6 @@
-<div class="flex justify-between items-center mb-6">
+<div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
     <h1 class="text-2xl font-bold text-black dark:text-white"><?= __('Applications') ?></h1>
-    <div class="flex items-center space-x-3">
+    <div class="flex flex-wrap items-center gap-2">
         <?php if (can('applications.view')): ?>
             <?php
                 // Preserve other filter states when toggling one, consistent with show_archived
@@ -34,6 +34,56 @@
     <?php if (empty($applications)): ?>
         <div class="p-6 text-center text-gray-500 dark:text-gray-400"><?= __('No applications found.') ?></div>
     <?php else: ?>
+        <div class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
+            <?php foreach ($applications as $app): ?>
+                <?php $data = json_decode($app['data'], true); ?>
+                <?php $status = $app['status']; ?>
+                <div class="p-4 space-y-2 <?= $app['archived_at'] ? 'opacity-60' : '' ?>">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs text-gray-500 dark:text-gray-400">#<?= $app['id'] ?></div>
+                            <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium break-words">
+                                <?= h($data['primary_applicant']['first_name'] ?? '') ?> <?= h($data['primary_applicant']['last_name'] ?? '') ?>
+                            </a>
+                            <?php if ($app['archived_at']): ?>
+                                <span class="ml-1 text-xs bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-0.5 rounded"><?= __('Archived') ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <span class="shrink-0 px-2 py-1 text-xs rounded-full <?= $status === 'new' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' : ($status === 'in_progress' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' : ($status === 'accepted' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' : ($status === 'rejected' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'))) ?>">
+                            <?= h(ucfirst(str_replace('_', ' ', $status))) ?>
+                        </span>
+                    </div>
+                    <div class="text-sm text-gray-600 dark:text-gray-400 break-words"><span class="text-gray-500 dark:text-gray-400"><?= __('Property') ?>:</span> <?= h($app['property_name'] ?? '—') ?></div>
+                    <div class="text-sm text-gray-600 dark:text-gray-400"><span class="text-gray-500 dark:text-gray-400"><?= __('Submitted') ?>:</span> <?= h(display_time($app['created_at'], 'M j, Y')) ?></div>
+                    <div class="flex flex-wrap gap-3 pt-1">
+                        <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline text-sm" data-tooltip="<?= __('View this item') ?>"><?= __('View') ?></a>
+                        <?php if (!$app['archived_at']): ?>
+                            <?php if (can('applications.archive')): ?>
+                                <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" class="text-orange-600 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
+                                </form>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <?php if (can('applications.restore')): ?>
+                                <form method="POST" action="/applications/<?= $app['id'] ?>/restore" class="inline">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" class="text-green-600 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (can('applications.delete')): ?>
+                                <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                </form>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto">
         <table class="w-full">
             <thead class="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -94,5 +144,6 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     <?php endif; ?>
 </div>
