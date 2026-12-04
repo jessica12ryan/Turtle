@@ -25,7 +25,7 @@ $messengerStrings = [
      class="fixed inset-y-0 right-0 z-50 w-full sm:w-[26rem] bg-white shadow-2xl border-l border-gray-200 dark:bg-slate-900 dark:border-slate-700 flex flex-col"
      x-show="open"
     >
-    <div class="hidden sm:block absolute left-0 top-0 bottom-0 w-1 cursor-col-resize z-10 hover:bg-blue-500"
+    <div class="hidden sm:block absolute left-0 top-0 bottom-0 w-2 cursor-col-resize z-10 hover:bg-blue-500"
          @mousedown="startResize($event)" :title="strings.resize"></div>
     <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-slate-700">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-white" x-text="strings.messages"></h2>
@@ -147,12 +147,18 @@ function messenger(strings) {
         lastActivity: Date.now(),
         lastHeartbeat: 0,
         panelWidth: (() => {
-            const saved = parseInt(localStorage.getItem('turtle.panelWidth') || localStorage.getItem('turtle.messengerWidth'), 10);
+            const saved = parseInt(localStorage.getItem('turtle.messengerWidth')
+                || localStorage.getItem('turtle.panelWidth')
+                || localStorage.getItem('turtle.messengerWidthLegacy'), 10);
             if (isNaN(saved) || saved === 384) return 416;
             return saved;
         })(),
         applyPanelWidth() {
-            this.$el.style.width = window.innerWidth < 640 ? '' : this.panelWidth + 'px';
+            // $el is the resize handle when called from startResize(), so target
+            // the panel explicitly instead of relying on Alpine's current node.
+            const panel = document.getElementById('messenger-panel');
+            if (!panel) return;
+            panel.style.width = window.innerWidth < 640 ? '' : this.panelWidth + 'px';
         },
         hasAvatar(user) { return !!(user && user.avatar_url); },
         avatarSrc(user) { return this.assetUrl((user && user.avatar_url) || '/assets/logo-icon.svg'); },
@@ -192,7 +198,7 @@ function messenger(strings) {
             const onUp = () => {
                 document.removeEventListener('mousemove', onMove);
                 document.removeEventListener('mouseup', onUp);
-                localStorage.setItem('turtle.panelWidth', String(this.panelWidth));
+                localStorage.setItem('turtle.messengerWidth', String(this.panelWidth));
             };
             document.addEventListener('mousemove', onMove);
             document.addEventListener('mouseup', onUp);
