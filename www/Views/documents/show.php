@@ -33,7 +33,7 @@
     </div>
 </div>
 
-<div class="bg-white rounded-lg shadow p-6 max-w-3xl">
+<div class="bg-white rounded-lg shadow p-6 max-w-3xl overflow-hidden">
     <dl class="space-y-3">
         <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
             <dt class="text-sm text-gray-500"><?= __('File Name') ?></dt>

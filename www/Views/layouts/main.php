@@ -193,7 +193,7 @@ $themePref = $themeUser['theme'] ?? 'system';
     <?php require base_path('www/Views/partials/sidebar.php'); ?>
     <div id="page-content" class="min-h-screen transition-all duration-200">
     <?php require base_path('www/Views/partials/nav.php'); ?>
-    <main class="max-w-7xl mx-auto px-4 py-8">
+    <main class="max-w-7xl mx-auto px-4 py-8 overflow-x-hidden">
         <?php
         $impersonationAuth = \App\Core\Auth::instance();
         if ($impersonationAuth->isImpersonating()):

@@ -15,7 +15,7 @@
     <?php if (empty($tickets)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No tickets found.') ?></div>
     <?php else: ?>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto w-full max-w-full">
         <table class="w-full min-w-[900px]">
             <thead class="bg-gray-50">
                 <tr>

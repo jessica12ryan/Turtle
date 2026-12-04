@@ -26,7 +26,7 @@
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto w-full max-w-full">
         <table class="w-full min-w-[900px]">
             <thead class="bg-gray-50 dark:bg-gray-700">
                 <tr>
