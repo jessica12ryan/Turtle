@@ -1,15 +1,20 @@
 <h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Add Resource') ?></h1>
 <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
-    <form method="POST" action="/resources">
+    <form method="POST" action="/resources" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Title') ?> <span class="text-red-500">*</span></label>
             <input type="text" name="title" value="<?= old('title') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required placeholder="<?= __('e.g. Tenant Portal Guide') ?>">
         </div>
         <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('URL') ?> <span class="text-red-500">*</span></label>
-            <input type="url" name="url" value="<?= old('url') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required placeholder="https://example.com">
-            <p class="text-xs text-gray-400 mt-1"><?= __('If no scheme is provided, https:// will be added automatically.') ?></p>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('URL') ?></label>
+            <input type="url" name="url" value="<?= old('url') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="https://example.com">
+            <p class="text-xs text-gray-400 mt-1"><?= __('Provide a URL or upload a file below. If no scheme is provided, https:// will be added automatically.') ?></p>
+        </div>
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Upload File') ?></label>
+            <input type="file" name="resource_file" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+            <p class="text-xs text-gray-400 mt-1"><?= __('Optional if a URL is provided. Uploading a file will replace the URL. Max 10 MB.') ?></p>
         </div>
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Type') ?> <span class="text-red-500">*</span></label>

@@ -1,14 +1,26 @@
 <h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Edit Resource') ?></h1>
 <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
-    <form method="POST" action="/resources/<?= $link['id'] ?>/update">
+    <form method="POST" action="/resources/<?= $link['id'] ?>/update" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Title') ?> <span class="text-red-500">*</span></label>
             <input type="text" name="title" value="<?= h($link['title']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
         </div>
         <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('URL') ?> <span class="text-red-500">*</span></label>
-            <input type="url" name="url" value="<?= h($link['url']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('URL') ?></label>
+            <input type="url" name="url" value="<?= h($link['url'] ?? '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="https://example.com">
+            <p class="text-xs text-gray-400 mt-1"><?= __('Provide a URL or upload a file below. If no scheme is provided, https:// will be added automatically.') ?></p>
+        </div>
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Upload File') ?></label>
+            <?php if (!empty($link['file_path'])): ?>
+                <p class="text-xs text-gray-600 mb-2">
+                    <?= __('Current file:') ?>
+                    <a href="/resources/<?= (int)$link['id'] ?>/download" class="text-blue-600 hover:underline"><?= h($link['original_name'] ?? basename((string)$link['file_path'])) ?></a>
+                </p>
+            <?php endif; ?>
+            <input type="file" name="resource_file" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+            <p class="text-xs text-gray-400 mt-1"><?= __('Upload a new file to replace the current URL or file. Leave blank to keep the current resource. Max 10 MB.') ?></p>
         </div>
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Type') ?> <span class="text-red-500">*</span></label>

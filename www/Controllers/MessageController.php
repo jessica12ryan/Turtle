@@ -58,17 +58,48 @@ class MessageController
                 'role' => (string)($row['role'] ?? ''),
                 'secondary_roles' => $row['secondary_roles'] ?? '',
             ]) ?? (string)($row['role'] ?? '');
+            $seenAt = db_timestamp_epoch($row['last_seen'] ?? null);
+            $isOnline = $seenAt !== null && $seenAt >= $cutoff;
             $users[] = [
                 'id' => (int)$row['id'],
                 'name' => $row['name'],
+                'role_key' => $displayRole,
                 'role' => __(ucwords(str_replace('_', ' ', $displayRole))),
                 'avatar_url' => ($avatar = avatar_url(['id' => $row['id'], 'avatar_path' => $row['avatar_path'] ?? null])) ? ltrim($avatar, '/') : '',
                 'initials' => initials_for($row['name']),
-                'online' => ($seenAt = db_timestamp_epoch($row['last_seen'] ?? null)) !== null && $seenAt >= $cutoff,
+                'online' => $isOnline,
+                'last_seen_ts' => $seenAt,
                 'last_seen' => !empty($row['last_seen']) ? display_time($row['last_seen']) : null,
                 'unread' => (int)$row['unread'],
             ];
         }
+
+        usort($users, static function (array $a, array $b): int {
+            $rankA = role_rank((string)$a['role_key']);
+            $rankB = role_rank((string)$b['role_key']);
+            if ($rankA !== $rankB) {
+                return $rankA <=> $rankB;
+            }
+
+            $onlineA = !empty($a['online']) ? 1 : 0;
+            $onlineB = !empty($b['online']) ? 1 : 0;
+            if ($onlineA !== $onlineB) {
+                return $onlineB <=> $onlineA;
+            }
+
+            $seenA = $a['last_seen_ts'] ?? null;
+            $seenB = $b['last_seen_ts'] ?? null;
+            $hasSeenA = $seenA !== null ? 1 : 0;
+            $hasSeenB = $seenB !== null ? 1 : 0;
+            if ($hasSeenA !== $hasSeenB) {
+                return $hasSeenB <=> $hasSeenA;
+            }
+            if ($hasSeenA === 1 && $seenA !== $seenB) {
+                return $seenB <=> $seenA;
+            }
+
+            return strcasecmp((string)($a['name'] ?? ''), (string)($b['name'] ?? ''));
+        });
 
         echo json_encode($users);
     }

@@ -39,26 +39,32 @@ $messengerStrings = [
             <template x-if="users.length === 0">
                 <p class="p-4 text-sm text-gray-500" x-text="strings.noUsers"></p>
             </template>
-            <template x-for="user in users" :key="user.id">
-                <button type="button" @click="selectUser(user)" data-testid="messenger-user"
-                        class="w-full text-left px-3 py-3 border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800"
-                        :class="userClass(user)">
-                    <div class="flex items-center space-x-2">
-                        <img x-show="user.avatar_url" :src="user.avatar_url" :alt="user.name" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-gray-200">
-                        <div x-show="!user.avatar_url" class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-medium flex-shrink-0" x-text="user.initials"></div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between">
-                                <span class="text-sm font-medium text-gray-800 dark:text-white break-words leading-tight min-w-0" x-text="user.name" :title="user.name"></span>
-                                <span x-show="user.unread > 0" class="ml-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5" x-text="user.unread"></span>
+            <template x-for="group in groupedUsers()" :key="group.key">
+                <div>
+                    <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 dark:text-gray-400 dark:bg-slate-800/80 border-b border-gray-100 dark:border-slate-800 sticky top-0 z-[1]"
+                         x-text="group.label"></div>
+                    <template x-for="user in group.users" :key="user.id">
+                        <button type="button" @click="selectUser(user)" data-testid="messenger-user"
+                                class="w-full text-left px-3 py-3 border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800"
+                                :class="userClass(user)">
+                            <div class="flex items-center space-x-2">
+                                <img x-show="user.avatar_url" :src="user.avatar_url" :alt="user.name" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-gray-200">
+                                <div x-show="!user.avatar_url" class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-medium flex-shrink-0" x-text="user.initials"></div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm font-medium text-gray-800 dark:text-white break-words leading-tight min-w-0" x-text="user.name" :title="user.name"></span>
+                                        <span x-show="user.unread > 0" class="ml-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5" x-text="user.unread"></span>
+                                    </div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight" x-text="user.role" data-testid="messenger-user-role"></div>
+                                    <div class="flex items-center mt-1">
+                                        <span class="w-2 h-2 rounded-full mr-1" :class="user.online ? 'bg-green-500' : 'bg-gray-400'"></span>
+                                        <span class="text-xs text-gray-500" x-text="lastSeenLabel(user)"></span>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight" x-text="user.role" data-testid="messenger-user-role"></div>
-                            <div class="flex items-center mt-1">
-                                <span class="w-2 h-2 rounded-full mr-1" :class="user.online ? 'bg-green-500' : 'bg-gray-400'"></span>
-                                <span class="text-xs text-gray-500" x-text="lastSeenLabel(user)"></span>
-                            </div>
-                        </div>
-                    </div>
-                </button>
+                        </button>
+                    </template>
+                </div>
             </template>
         </div>
 
@@ -159,6 +165,19 @@ function messenger(strings) {
         },
         lastSeenLabel(user) {
             return user.online ? this.strings.online : this.strings.lastSeen + ' ' + (user.last_seen || this.strings.never);
+        },
+        groupedUsers() {
+            const groups = [];
+            let current = null;
+            for (const user of this.users) {
+                const key = user.role_key || user.role || '';
+                if (!current || current.key !== key) {
+                    current = { key: key, label: user.role || key, users: [] };
+                    groups.push(current);
+                }
+                current.users.push(user);
+            }
+            return groups;
         },
         startResize(event) {
             event.preventDefault();
