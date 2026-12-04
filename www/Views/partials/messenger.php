@@ -96,9 +96,11 @@ $messengerStrings = [
                         </template>
                     </div>
 
-                    <form class="p-3 border-t border-gray-200 dark:border-slate-700 flex items-center space-x-2 shrink-0" @submit.prevent="send()">
-                        <input type="text" x-model="text" :placeholder="strings.typeMessage"
-                               class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 dark:border-slate-600 dark:text-white">
+                    <form class="p-3 border-t border-gray-200 dark:border-slate-700 flex items-end space-x-2 shrink-0" @submit.prevent="send()">
+                        <textarea x-ref="composer" x-model="text" rows="1" :placeholder="strings.typeMessage"
+                                  @input="autogrow($event.target)"
+                                  @keydown.enter.exact.prevent="send()"
+                                  class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 dark:border-slate-600 dark:text-white resize-none overflow-hidden max-h-40"></textarea>
                         <button type="submit" class="shrink-0 whitespace-nowrap bg-blue-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700" x-text="strings.send"></button>
                     </form>
                 </div>
@@ -303,9 +305,20 @@ function messenger(strings) {
                 alert(this.strings.loadFailed);
             }
         },
+        autogrow(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+            el.style.overflowY = el.scrollHeight > 160 ? 'auto' : 'hidden';
+        },
         async selectUser(user) {
             this.selected = user;
             this.messages = [];
+            this.$nextTick(() => {
+                if (this.$refs.composer) {
+                    this.$refs.composer.style.height = 'auto';
+                    this.$refs.composer.style.overflowY = 'hidden';
+                }
+            });
             await this.refreshThread();
             await this.poll();
         },
@@ -327,7 +340,13 @@ function messenger(strings) {
                 if (!res.ok || !result.success) throw new Error(result.error || 'failed');
                 this.messages.push(result.message);
                 this.text = '';
-                this.$nextTick(() => { if (this.$refs.thread) this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight; });
+                this.$nextTick(() => {
+                    if (this.$refs.thread) this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight;
+                    if (this.$refs.composer) {
+                        this.$refs.composer.style.height = 'auto';
+                        this.$refs.composer.style.overflowY = 'hidden';
+                    }
+                });
             } catch (e) {
                 alert(this.strings.sendFailed);
             }

@@ -36,9 +36,9 @@
                 </div>
             <?php endforeach; ?>
         </div>
-        <form id="guest-chat-form" method="POST" action="/listings/chat/<?= h($chatToken) ?>/send" class="border-t border-gray-200 p-4 flex gap-2 dark:border-slate-700">
+        <form id="guest-chat-form" method="POST" action="/listings/chat/<?= h($chatToken) ?>/send" class="border-t border-gray-200 p-4 flex items-end gap-2 dark:border-slate-700">
             <input type="hidden" id="guest-chat-csrf" name="_csrf" value="<?= csrf_token() ?>">
-            <textarea id="guest-chat-body" name="body" rows="1" required maxlength="2000" placeholder="<?= __('Type a message...') ?>" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"></textarea>
+            <textarea id="guest-chat-body" name="body" rows="1" required maxlength="2000" placeholder="<?= __('Type a message...') ?>" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none overflow-hidden max-h-40"></textarea>
             <button type="submit" data-testid="chat-send" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700"><?= __('Send') ?></button>
         </form>
         <p id="guest-chat-error" class="hidden px-4 pb-4 text-sm text-red-600"></p>
@@ -55,6 +55,14 @@
     const csrf = document.getElementById('guest-chat-csrf').value;
     const sendError = <?= json_encode(__('Unable to send message.'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
     let lastId = 0;
+
+    function autogrow(el) {
+        el.style.height = 'auto';
+        const max = 160;
+        el.style.height = Math.min(el.scrollHeight, max) + 'px';
+        el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
+    }
+    body.addEventListener('input', function () { autogrow(body); });
 
     function scrollToBottom() {
         list.scrollTop = list.scrollHeight;
@@ -117,6 +125,7 @@
                 return;
             }
             body.value = '';
+            autogrow(body);
             await poll();
         } catch (e) {
             errorEl.textContent = sendError;

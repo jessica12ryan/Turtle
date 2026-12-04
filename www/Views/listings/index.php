@@ -172,7 +172,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_body_<?= $pid ?>"><?= __('Message') ?></label>
-                                    <textarea id="guest_body_<?= $pid ?>" name="body" rows="3" required maxlength="2000" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" placeholder="<?= __('Type a message...') ?>"><?= old('body') ?></textarea>
+                                    <textarea id="guest_body_<?= $pid ?>" name="body" rows="3" required maxlength="2000" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none overflow-hidden" style="max-height:12rem" oninput="this.style.height='auto';var h=Math.min(this.scrollHeight,192);this.style.height=h+'px';this.style.overflowY=this.scrollHeight>192?'auto':'hidden';" placeholder="<?= __('Type a message...') ?>"><?= old('body') ?></textarea>
                                 </div>
                                 <button type="submit" data-testid="send-message" class="w-full bg-green-600 text-white py-2 rounded-lg font-medium hover:bg-green-700"><?= __('Send Message') ?></button>
                             </form>
