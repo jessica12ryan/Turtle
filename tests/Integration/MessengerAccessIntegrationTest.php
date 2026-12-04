@@ -18,17 +18,21 @@ final class MessengerAccessIntegrationTest extends IntegrationTestCase
         $tenant = $this->insertUser('mtenant@msg.test', 'tenant');
         $otherTenant = $this->insertUser('otenant@msg.test', 'tenant');
         $admin = $this->insertUser('madmin@msg.test', 'admin');
+        $maintenance = $this->insertUser('mmaint@msg.test', 'maintenance');
+        $otherMaintenance = $this->insertUser('omaint@msg.test', 'maintenance');
 
-        foreach ([$landlord, $manager] as $userId) {
+        foreach ([$landlord, $manager, $maintenance] as $userId) {
             Database::execute(
                 'INSERT INTO company_user (company_id, user_id) VALUES (?, ?)',
                 [$company, $userId]
             );
         }
-        Database::execute(
-            'INSERT INTO company_user (company_id, user_id) VALUES (?, ?)',
-            [$otherCompany, $otherManager]
-        );
+        foreach ([$otherManager, $otherMaintenance] as $userId) {
+            Database::execute(
+                'INSERT INTO company_user (company_id, user_id) VALUES (?, ?)',
+                [$otherCompany, $userId]
+            );
+        }
 
         $property = Database::insert(
             "INSERT INTO properties (landlord_id, company_id, property_manager_id, name, created_at, updated_at)
@@ -59,6 +63,8 @@ final class MessengerAccessIntegrationTest extends IntegrationTestCase
             'tenant',
             'otherTenant',
             'admin',
+            'maintenance',
+            'otherMaintenance',
             'property',
             'otherProperty'
         );
@@ -87,15 +93,23 @@ final class MessengerAccessIntegrationTest extends IntegrationTestCase
         self::assertTrue(Access::canMessage($this->userRow($f['otherManager']), $pm));
     }
 
-    public function testTenantOnlyMessagesManagerOfTheirProperty(): void
+    public function testTenantOnlyMessagesRelevantPropertyStaffAndAdmins(): void
     {
         $f = $this->fixture();
         $tenant = $this->userRow($f['tenant']);
 
         self::assertSame([$f['manager']], Access::propertyManagersForTenant($f['tenant']));
+        self::assertSame([$f['landlord']], Access::landlordsForTenant($f['tenant']));
+        self::assertContains($f['maintenance'], Access::maintenanceIdsForTenant($f['tenant']));
+        self::assertNotContains($f['otherMaintenance'], Access::maintenanceIdsForTenant($f['tenant']));
+
         self::assertTrue(Access::canMessage($this->userRow($f['manager']), $tenant));
+        self::assertTrue(Access::canMessage($this->userRow($f['landlord']), $tenant));
+        self::assertTrue(Access::canMessage($this->userRow($f['maintenance']), $tenant));
+        self::assertTrue(Access::canMessage($this->userRow($f['admin']), $tenant));
+
         self::assertFalse(Access::canMessage($this->userRow($f['otherManager']), $tenant));
-        self::assertFalse(Access::canMessage($this->userRow($f['landlord']), $tenant));
+        self::assertFalse(Access::canMessage($this->userRow($f['otherMaintenance']), $tenant));
         self::assertFalse(Access::canMessage($this->userRow($f['otherTenant']), $tenant));
     }
 
@@ -108,7 +122,7 @@ final class MessengerAccessIntegrationTest extends IntegrationTestCase
         self::assertTrue(Access::canMessage($this->userRow($f['otherTenant']), $admin));
     }
 
-    public function testMovedOutTenantLosesMessagingAccess(): void
+    public function testMovedOutTenantLosesPropertyScopedMessagingAccess(): void
     {
         $f = $this->fixture();
         Database::execute(
@@ -117,7 +131,12 @@ final class MessengerAccessIntegrationTest extends IntegrationTestCase
         );
 
         self::assertSame([], Access::propertyManagersForTenant($f['tenant']));
+        self::assertSame([], Access::landlordsForTenant($f['tenant']));
+        self::assertSame([], Access::maintenanceIdsForTenant($f['tenant']));
         self::assertSame([], Access::managedTenantIds($f['manager']));
         self::assertFalse(Access::canMessage($this->userRow($f['manager']), $this->userRow($f['tenant'])));
+        self::assertFalse(Access::canMessage($this->userRow($f['landlord']), $this->userRow($f['tenant'])));
+        self::assertFalse(Access::canMessage($this->userRow($f['maintenance']), $this->userRow($f['tenant'])));
+        self::assertTrue(Access::canMessage($this->userRow($f['admin']), $this->userRow($f['tenant'])));
     }
 }

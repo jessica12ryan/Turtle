@@ -80,10 +80,76 @@ class Access
         return array_map('intval', array_column($rows, 'id'));
     }
 
+    /** Landlord ids for the properties a tenant currently rents. */
+    public static function landlordsForTenant(int $tenantId): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT DISTINCT p.landlord_id AS id
+             FROM property_tenant pt
+             JOIN properties p ON p.id = pt.property_id
+             WHERE pt.tenant_id = ?
+               AND pt.moved_out_at IS NULL
+               AND p.archived_at IS NULL
+               AND p.landlord_id IS NOT NULL
+               AND p.landlord_id != ?",
+            [$tenantId, $tenantId]
+        );
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /** Company ids for properties a tenant currently rents. */
+    private static function tenantPropertyCompanyIds(int $tenantId): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT DISTINCT p.company_id AS id
+             FROM property_tenant pt
+             JOIN properties p ON p.id = pt.property_id
+             WHERE pt.tenant_id = ?
+               AND pt.moved_out_at IS NULL
+               AND p.archived_at IS NULL
+               AND p.company_id IS NOT NULL",
+            [$tenantId]
+        );
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /** Maintenance user ids in companies of properties a tenant currently rents. */
+    public static function maintenanceIdsForTenant(int $tenantId): array
+    {
+        $companyIds = self::tenantPropertyCompanyIds($tenantId);
+        if ($companyIds === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
+        $rows = Database::fetchAll(
+            "SELECT DISTINCT u.id
+             FROM company_user cu
+             JOIN users u ON u.id = cu.user_id
+             WHERE cu.company_id IN ({$placeholders})
+               AND u.archived_at IS NULL
+               AND u.id != ?
+               AND (
+                   u.role = 'maintenance'
+                   OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0
+               )",
+            array_merge($companyIds, [$tenantId])
+        );
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /** Active admin user ids. */
+    public static function adminIds(): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT id FROM users WHERE role = 'admin' AND archived_at IS NULL"
+        );
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
     /**
-     * Whether one user may message another. Tenant-only users may only reach
-     * the managers of their own properties; property managers may only reach
-     * tenants they manage, but can still message other staff.
+     * Whether one user may message another. Tenant-only users may reach
+     * property managers, landlords, company maintenance, and admins; property
+     * managers may only reach tenants they manage, but can still message other staff.
      */
     public static function canMessage(array $recipient, ?array $actor = null): bool
     {
@@ -103,7 +169,15 @@ class Access
             return false;
         }
         if ($tenantOnlyActor) {
-            return in_array($recipientId, self::propertyManagersForTenant($actorId), true);
+            if (\is_admin_user($recipient)) {
+                return true;
+            }
+            $allowed = array_merge(
+                self::propertyManagersForTenant($actorId),
+                self::landlordsForTenant($actorId),
+                self::maintenanceIdsForTenant($actorId)
+            );
+            return in_array($recipientId, $allowed, true);
         }
         if (\is_admin_user($actor)) {
             return true;

@@ -25,12 +25,22 @@ class MessageController
 
         if ($sender && is_tenant_only_user($sender)) {
             $managerIds = Access::propertyManagersForTenant((int)$me);
-            if ($managerIds === []) {
+            $landlordIds = Access::landlordsForTenant((int)$me);
+            $maintenanceIds = Access::maintenanceIdsForTenant((int)$me);
+            $adminIds = Access::adminIds();
+            $allowedIds = array_values(array_unique(array_merge(
+                $managerIds,
+                $landlordIds,
+                $maintenanceIds,
+                $adminIds
+            )));
+            $allowedIds = array_values(array_filter($allowedIds, fn ($id) => (int)$id !== (int)$me));
+            if ($allowedIds === []) {
                 echo json_encode([]);
                 return;
             }
-            $tenantFilter = ' AND u.id IN (' . implode(',', array_fill(0, count($managerIds), '?')) . ')';
-            $filterParams = $managerIds;
+            $tenantFilter = ' AND u.id IN (' . implode(',', array_fill(0, count($allowedIds), '?')) . ')';
+            $filterParams = $allowedIds;
         } elseif (
             $sender
             && !\is_admin_user($sender)
