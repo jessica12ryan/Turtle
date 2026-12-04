@@ -61,7 +61,7 @@ class StaffController
             $isTenantPrimary = ($candidate['role'] ?? '') === 'tenant';
             $visible = $isTenantPrimary
                 ? Access::tenant((int)$candidate['id'], $viewer)
-                : Access::canManageUser($candidate, $viewer);
+                : is_staff_access_user($viewer);
             if ($visible) {
                 $visibleIds[] = (int)$candidate['id'];
             }
@@ -80,7 +80,7 @@ class StaffController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Staff']);
-        $view->render('staff/index', compact('staff', 'showArchived'));
+        $view->render('staff/index', compact('staff', 'showArchived', 'viewer'));
     }
 
     public function create(): void

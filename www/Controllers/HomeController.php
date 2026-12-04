@@ -257,13 +257,14 @@ class HomeController
             $staffScopeParams = [];
             if (!$isAdmin) {
                 $companyIds = user_company_ids((int)$user['id']);
-                if ($companyIds === []) {
-                    $staffScopeSql = ' AND 1=0';
-                } else {
+                $scopeClauses = [];
+                if ($companyIds !== []) {
                     $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
-                    $staffScopeSql = " AND EXISTS (SELECT 1 FROM company_user cu WHERE cu.user_id = users.id AND cu.company_id IN ({$placeholders}))";
-                    $staffScopeParams = $companyIds;
+                    $scopeClauses[] = "EXISTS (SELECT 1 FROM company_user cu WHERE cu.user_id = users.id AND cu.company_id IN ({$placeholders}))";
+                    $staffScopeParams = array_merge($staffScopeParams, $companyIds);
                 }
+                $scopeClauses[] = "EXISTS (SELECT 1 FROM properties p WHERE p.property_manager_id = users.id AND p.id IN ({$propertyIdList}) AND p.archived_at IS NULL)";
+                $staffScopeSql = ' AND (' . implode(' OR ', $scopeClauses) . ')';
             }
             $staffCount = Database::fetch(
                 "SELECT COUNT(*) as cnt FROM users
