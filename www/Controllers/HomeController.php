@@ -174,49 +174,101 @@ class HomeController
             }
         }
 
-        $propCount = Database::fetch("SELECT COUNT(*) as cnt FROM properties WHERE archived_at IS NULL");
-        if (!$propCount || $propCount['cnt'] === 0) {
-            $alerts[$isAdmin ? 'warning' : 'critical'][] = ['msg' => 'No properties exist. Create one to get started.', 'link' => '/properties/create'];
+        $accessiblePropertyIds = accessible_property_ids($user);
+        $propertyIdList = implode(',', $accessiblePropertyIds) ?: '0';
+        $accessiblePropertyCount = count($accessiblePropertyIds);
+
+        if ($accessiblePropertyCount === 0) {
+            $noPropertiesAlert = ['msg' => 'No properties exist. Create one to get started.'];
+            if (can('properties.create')) {
+                $noPropertiesAlert['link'] = '/properties/create';
+            }
+            $alerts[$isAdmin ? 'warning' : 'critical'][] = $noPropertiesAlert;
         } else {
-            $noTenantProps = Database::fetch("SELECT COUNT(*) as cnt FROM properties p WHERE p.archived_at IS NULL AND NOT " . Tenancy::hasTenantSql('p'));
+            $noTenantProps = Database::fetch(
+                "SELECT COUNT(*) as cnt FROM properties p WHERE p.id IN ({$propertyIdList}) AND p.archived_at IS NULL AND NOT " . Tenancy::hasTenantSql('p')
+            );
             if ($noTenantProps && $noTenantProps['cnt'] > 0) {
                 $count = (int)$noTenantProps['cnt'];
                 $key = $count > 1 ? '%d properties have no tenants.' : '%d property has no tenants.';
-                $links = [
-                    ['label' => __('Add Tenant'), 'href' => '/tenants/create'],
-                    ['label' => __('View Applications'), 'href' => '/applications'],
-                ];
+                $links = [];
+                if (can('tenants.create')) {
+                    $links[] = ['label' => __('Add Tenant'), 'href' => '/tenants/create'];
+                }
+                if (can('applications.view')) {
+                    $links[] = ['label' => __('View Applications'), 'href' => '/applications'];
+                }
                 if (can('guest_chats.access')) {
                     $links[] = ['label' => __('View Guest Chats'), 'href' => '/guest-chats'];
                 }
-                $alerts['warning'][] = [
-                    'msg' => sprintf(__($key), $count),
-                    'links' => $links,
-                ];
+                $noTenantAlert = ['msg' => sprintf(__($key), $count)];
+                if ($links !== []) {
+                    $noTenantAlert['links'] = $links;
+                }
+                $alerts['warning'][] = $noTenantAlert;
             }
         }
 
-        $tenantCount = Database::fetch("SELECT COUNT(*) as cnt FROM users u JOIN property_tenant pt ON pt.tenant_id = u.id WHERE pt.moved_out_at IS NULL AND u.archived_at IS NULL");
+        $tenantCount = Database::fetch(
+            "SELECT COUNT(*) as cnt FROM users u
+             JOIN property_tenant pt ON pt.tenant_id = u.id
+             WHERE pt.property_id IN ({$propertyIdList})
+               AND pt.moved_out_at IS NULL AND u.archived_at IS NULL"
+        );
         if (!$tenantCount || $tenantCount['cnt'] === 0) {
-            $alerts[$isAdmin ? 'warning' : 'critical'][] = ['msg' => 'No tenants exist. Add tenants to your properties.', 'link' => '/tenants/create'];
+            $noTenantsAlert = ['msg' => 'No tenants exist. Add tenants to your properties.'];
+            if (can('tenants.create')) {
+                $noTenantsAlert['link'] = '/tenants/create';
+            }
+            $alerts[$isAdmin ? 'warning' : 'critical'][] = $noTenantsAlert;
         }
 
-        $openTicketCount = Database::fetch("SELECT COUNT(*) as cnt FROM tickets WHERE status IN ('open','in_progress','awaiting_parts','awaiting_contractor') AND archived_at IS NULL");
+        $openTicketCount = Database::fetch(
+            "SELECT COUNT(*) as cnt FROM tickets
+             WHERE property_id IN ({$propertyIdList})
+               AND status IN ('open','in_progress','awaiting_parts','awaiting_contractor')
+               AND archived_at IS NULL"
+        );
         if ($openTicketCount && $openTicketCount['cnt'] > 5) {
-            $alerts['warning'][] = ['msg' => $openTicketCount['cnt'] . ' open tickets need attention.', 'link' => '/tickets'];
+            $openTicketsAlert = ['msg' => $openTicketCount['cnt'] . ' open tickets need attention.'];
+            if (can('tickets.access')) {
+                $openTicketsAlert['link'] = '/tickets';
+            }
+            $alerts['warning'][] = $openTicketsAlert;
         }
 
         if ($isAdmin || has_role($user, 'landlord')) {
-            $staffCount = Database::fetch("SELECT COUNT(*) as cnt FROM users WHERE archived_at IS NULL AND (role IN ('property_manager','maintenance') OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles,''), ' ', '')) OR FIND_IN_SET('maintenance', REPLACE(COALESCE(secondary_roles,''), ' ', '')))");
+            $staffScopeSql = '';
+            $staffScopeParams = [];
+            if (!$isAdmin) {
+                $companyIds = user_company_ids((int)$user['id']);
+                if ($companyIds === []) {
+                    $staffScopeSql = ' AND 1=0';
+                } else {
+                    $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
+                    $staffScopeSql = " AND EXISTS (SELECT 1 FROM company_user cu WHERE cu.user_id = users.id AND cu.company_id IN ({$placeholders}))";
+                    $staffScopeParams = $companyIds;
+                }
+            }
+            $staffCount = Database::fetch(
+                "SELECT COUNT(*) as cnt FROM users
+                 WHERE archived_at IS NULL
+                   AND (role IN ('property_manager','maintenance')
+                        OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles,''), ' ', ''))
+                        OR FIND_IN_SET('maintenance', REPLACE(COALESCE(secondary_roles,''), ' ', ''))){$staffScopeSql}",
+                $staffScopeParams
+            );
             if (!$staffCount || $staffCount['cnt'] === 0) {
-                $alerts['warning'][] = ['msg' => 'No staff members exist. Invite property managers or maintenance staff.', 'link' => '/staff/create'];
+                $noStaffAlert = ['msg' => 'No staff members exist. Invite property managers or maintenance staff.'];
+                if (can('staff.create')) {
+                    $noStaffAlert['link'] = '/staff/create';
+                }
+                $alerts['warning'][] = $noStaffAlert;
             }
         }
 
         $recentTickets = [];
         $stats = [];
-        $accessiblePropertyIds = accessible_property_ids($user);
-        $propertyIdList = implode(',', $accessiblePropertyIds) ?: '0';
 
         $stats['properties'] = count($accessiblePropertyIds);
         $stats['tenants'] = Database::fetch(
