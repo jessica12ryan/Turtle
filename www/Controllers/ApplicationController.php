@@ -193,6 +193,30 @@ class ApplicationController
             $applications = [];
         }
 
+        $dnrMatchesByAppId = [];
+        $dnrMatchMode = application_dnr_match_mode();
+        if ($dnrMatchMode !== 'off' && $applications !== []) {
+            try {
+                $dnrEntries = Database::fetchAll("SELECT id, name FROM do_not_rent_entries WHERE name <> '' ORDER BY name ASC");
+            } catch (\Throwable $e) {
+                \App\Core\Logger::error('ApplicationController@index DNR lookup: ' . $e->getMessage());
+                $dnrEntries = [];
+            }
+
+            if ($dnrEntries !== []) {
+                foreach ($applications as $app) {
+                    $data = json_decode((string)($app['data'] ?? ''), true);
+                    if (!is_array($data)) {
+                        continue;
+                    }
+                    $matches = application_dnr_matches($data, $dnrEntries, $dnrMatchMode);
+                    if ($matches !== []) {
+                        $dnrMatchesByAppId[(int)$app['id']] = $matches;
+                    }
+                }
+            }
+        }
+
         $view = new View();
         $view->layout('layouts/main', ['title' => __('Applications')]);
         $view->render('applications/index', [
@@ -200,6 +224,7 @@ class ApplicationController
             'showArchived' => $showArchived,
             'showApproved' => $showApproved,
             'showRejected' => $showRejected,
+            'dnrMatchesByAppId' => $dnrMatchesByAppId,
         ]);
     }
 
@@ -251,11 +276,26 @@ class ApplicationController
 
         $data = json_decode($application['data'], true);
 
+        $dnrMatches = [];
+        $dnrMatchMode = application_dnr_match_mode();
+        if ($dnrMatchMode !== 'off' && is_array($data)) {
+            try {
+                $dnrEntries = Database::fetchAll("SELECT id, name FROM do_not_rent_entries WHERE name <> '' ORDER BY name ASC");
+            } catch (\Throwable $e) {
+                \App\Core\Logger::error('ApplicationController@show DNR lookup: ' . $e->getMessage());
+                $dnrEntries = [];
+            }
+            if ($dnrEntries !== []) {
+                $dnrMatches = application_dnr_matches($data, $dnrEntries, $dnrMatchMode);
+            }
+        }
+
         $view = new View();
         $view->layout('layouts/main', ['title' => __('Application') . ' #' . $id]);
         $view->render('applications/show', [
             'application' => $application,
             'data' => $data,
+            'dnrMatches' => $dnrMatches,
         ]);
     }
 
@@ -966,6 +1006,10 @@ class ApplicationController
         }
         $enabled = !empty($_POST['applications_enabled']) ? '1' : '0';
         $notes = $_POST['applications_notes'] ?? '';
+        $dnrMatchMode = (string)($_POST['applications_dnr_match_mode'] ?? 'exact_partial');
+        if (!in_array($dnrMatchMode, ['off', 'exact', 'exact_partial'], true)) {
+            $dnrMatchMode = 'exact_partial';
+        }
 
         Database::execute(
             "INSERT INTO settings (`key`, `value`) VALUES ('applications_enabled', ?) ON DUPLICATE KEY UPDATE `value` = ?",
@@ -974,6 +1018,10 @@ class ApplicationController
         Database::execute(
             "INSERT INTO settings (`key`, `value`) VALUES ('applications_notes', ?) ON DUPLICATE KEY UPDATE `value` = ?",
             [$notes, $notes]
+        );
+        Database::execute(
+            "INSERT INTO settings (`key`, `value`) VALUES ('applications_dnr_match_mode', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+            [$dnrMatchMode, $dnrMatchMode]
         );
 
         log_activity('settings.applications_updated', __('Application settings updated'));

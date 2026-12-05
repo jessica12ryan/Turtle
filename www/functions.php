@@ -1703,6 +1703,220 @@ function applications_enabled(): bool
     }
 }
 
+function application_dnr_match_mode(): string
+{
+    try {
+        $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'applications_dnr_match_mode'");
+        $mode = is_array($row) ? (string)($row['value'] ?? 'exact_partial') : 'exact_partial';
+    } catch (\Throwable $e) {
+        $mode = 'exact_partial';
+    }
+
+    return in_array($mode, ['off', 'exact', 'exact_partial'], true) ? $mode : 'exact_partial';
+}
+
+/**
+ * @return array{norm:string,tokens:list<string>}
+ */
+function dnr_normalize_person_name(string $name): array
+{
+    $name = mb_strtolower(trim($name));
+    $name = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $name) ?? $name;
+    $name = preg_replace('/\s+/u', ' ', trim($name)) ?? trim($name);
+    $tokens = $name === '' ? [] : preg_split('/\s+/u', $name);
+    if (!is_array($tokens)) {
+        $tokens = [];
+    }
+    $tokens = array_values(array_filter($tokens, static fn($t) => $t !== ''));
+
+    return ['norm' => $name, 'tokens' => $tokens];
+}
+
+/**
+ * @return 'exact'|'partial'|null
+ */
+function dnr_name_match_severity(string $candidateName, string $dnrName): ?string
+{
+    $candidate = dnr_normalize_person_name($candidateName);
+    $dnr = dnr_normalize_person_name($dnrName);
+
+    if ($candidate['norm'] === '' || $dnr['norm'] === '' || count($candidate['tokens']) < 2 || count($dnr['tokens']) < 2) {
+        // Only allow exact full-string equality for unusual single-token names.
+        if ($candidate['norm'] !== '' && $dnr['norm'] !== '' && $candidate['norm'] === $dnr['norm']) {
+            return 'exact';
+        }
+        return null;
+    }
+
+    $candidateSorted = $candidate['tokens'];
+    $dnrSorted = $dnr['tokens'];
+    sort($candidateSorted);
+    sort($dnrSorted);
+
+    if ($candidateSorted === $dnrSorted) {
+        return 'exact';
+    }
+
+    $smaller = count($candidateSorted) <= count($dnrSorted) ? $candidateSorted : $dnrSorted;
+    $larger = count($candidateSorted) <= count($dnrSorted) ? $dnrSorted : $candidateSorted;
+
+    $largerCounts = [];
+    foreach ($larger as $token) {
+        $largerCounts[$token] = ($largerCounts[$token] ?? 0) + 1;
+    }
+    foreach ($smaller as $token) {
+        if (($largerCounts[$token] ?? 0) < 1) {
+            return null;
+        }
+        $largerCounts[$token]--;
+    }
+
+    return 'partial';
+}
+
+/**
+ * @param array<string,mixed> $appData
+ * @param array<int,array<string,mixed>> $dnrEntries
+ * @return list<array{severity:'exact'|'partial',role:'primary'|'other_tenant',person_name:string,dnr_name:string,dnr_id:int}>
+ */
+function application_dnr_matches(array $appData, array $dnrEntries, ?string $mode = null): array
+{
+    $mode = $mode ?? application_dnr_match_mode();
+    if ($mode === 'off' || $dnrEntries === []) {
+        return [];
+    }
+
+    $people = [];
+    $primary = is_array($appData['primary_applicant'] ?? null) ? $appData['primary_applicant'] : [];
+    $primaryFirst = trim((string)($primary['first_name'] ?? ''));
+    $primaryMiddle = trim((string)($primary['middle_names'] ?? ''));
+    $primaryLast = trim((string)($primary['last_name'] ?? ''));
+    $primaryFirstLast = trim($primaryFirst . ' ' . $primaryLast);
+    $primaryFull = trim(implode(' ', array_values(array_filter([$primaryFirst, $primaryMiddle, $primaryLast], static fn($v) => $v !== ''))));
+    if ($primaryFirst !== '' && $primaryLast !== '') {
+        $candidates = [$primaryFull !== '' ? $primaryFull : $primaryFirstLast];
+        $people[] = ['role' => 'primary', 'name' => $primaryFull !== '' ? $primaryFull : $primaryFirstLast, 'candidates' => array_values(array_unique(array_filter($candidates)))];
+    }
+
+    foreach (($appData['other_tenants'] ?? []) as $tenant) {
+        if (!is_array($tenant)) {
+            continue;
+        }
+        $first = trim((string)($tenant['first_name'] ?? ''));
+        $middle = trim((string)($tenant['middle_names'] ?? ''));
+        $last = trim((string)($tenant['last_name'] ?? ''));
+        $firstLast = trim($first . ' ' . $last);
+        $full = trim(implode(' ', array_values(array_filter([$first, $middle, $last], static fn($v) => $v !== ''))));
+        if ($first === '' || $last === '') {
+            continue;
+        }
+        $people[] = ['role' => 'other_tenant', 'name' => $full !== '' ? $full : $firstLast, 'candidates' => array_values(array_unique(array_filter([$full !== '' ? $full : $firstLast])))];
+    }
+
+    $matches = [];
+    $seen = [];
+    foreach ($people as $person) {
+        foreach ($dnrEntries as $entry) {
+            $dnrName = trim((string)($entry['name'] ?? ''));
+            $dnrId = (int)($entry['id'] ?? 0);
+            if ($dnrName === '') {
+                continue;
+            }
+            $severity = null;
+            foreach ($person['candidates'] as $candidate) {
+                $candidateSeverity = dnr_name_match_severity((string)$candidate, $dnrName);
+                if ($candidateSeverity === 'exact') {
+                    $severity = 'exact';
+                    break;
+                }
+                if ($candidateSeverity === 'partial' && $severity === null) {
+                    $severity = 'partial';
+                }
+            }
+            if ($severity === null) {
+                continue;
+            }
+            if ($mode === 'exact' && $severity !== 'exact') {
+                continue;
+            }
+            $key = $person['role'] . '|' . mb_strtolower(trim($person['name'])) . '|' . $dnrId . '|' . $severity;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $matches[] = [
+                'severity' => $severity,
+                'role' => $person['role'],
+                'person_name' => $person['name'],
+                'dnr_name' => $dnrName,
+                'dnr_id' => $dnrId,
+            ];
+        }
+    }
+
+    usort($matches, static function (array $a, array $b): int {
+        $rank = ['exact' => 0, 'partial' => 1];
+        return ($rank[$a['severity']] ?? 9) <=> ($rank[$b['severity']] ?? 9);
+    });
+
+    return $matches;
+}
+
+function application_dnr_match_summary(array $matches): ?string
+{
+    if ($matches === []) {
+        return null;
+    }
+
+    $parts = [];
+    $seen = [];
+    foreach ($matches as $match) {
+        $person = (string)($match['person_name'] ?? '');
+        $dnrName = (string)($match['dnr_name'] ?? '');
+        $role = (string)($match['role'] ?? '');
+        $severity = (string)($match['severity'] ?? 'partial');
+        $label = $person;
+        if ($role === 'other_tenant' && $person !== '') {
+            $label = __(':name (other tenant)', [':name' => $person]);
+        }
+
+        $key = $severity . '|' . mb_strtolower($label) . '|' . mb_strtolower($dnrName);
+        if (isset($seen[$key])) {
+            continue;
+        }
+        $seen[$key] = true;
+
+        if ($severity === 'exact') {
+            $parts[] = __('Possible exact match on Do Not Rent list: :person matches ":dnr".', [
+                ':person' => $label,
+                ':dnr' => $dnrName,
+            ]);
+        } else {
+            $parts[] = __('Possible partial match on Do Not Rent list: :person matches ":dnr".', [
+                ':person' => $label,
+                ':dnr' => $dnrName,
+            ]);
+        }
+    }
+
+    return $parts === [] ? null : implode(' ', $parts);
+}
+
+function application_dnr_highest_severity(array $matches): ?string
+{
+    foreach ($matches as $match) {
+        if (($match['severity'] ?? null) === 'exact') {
+            return 'exact';
+        }
+    }
+    foreach ($matches as $match) {
+        if (($match['severity'] ?? null) === 'partial') {
+            return 'partial';
+        }
+    }
+    return null;
+}
+
 /** Property-scoped events whose recipients are the manager (or landlord fallback). */
 function propertyNotificationEvents(): array
 {

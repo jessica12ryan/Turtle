@@ -1,3 +1,19 @@
+<?php
+$dnrMatches = is_array($dnrMatches ?? null) ? $dnrMatches : [];
+$dnrPrimaryMatches = array_values(array_filter($dnrMatches, static fn($m) => is_array($m) && ($m['role'] ?? '') === 'primary'));
+$dnrOtherTenantMatches = [];
+foreach ($dnrMatches as $m) {
+    if (!is_array($m) || ($m['role'] ?? '') !== 'other_tenant') {
+        continue;
+    }
+    $name = mb_strtolower(trim((string)($m['person_name'] ?? '')));
+    if ($name !== '') {
+        $dnrOtherTenantMatches[$name][] = $m;
+    }
+}
+$dnrSummary = application_dnr_match_summary($dnrMatches);
+$dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
+?>
 <div class="flex justify-between items-center mb-6">
     <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><?= __('Application') ?> #<?= $application['id'] ?></h1>
     <div class="flex items-center space-x-3">
@@ -57,6 +73,22 @@
     </div>
 <?php endif; ?>
 
+<?php if ($dnrSummary !== null && $dnrOverallSeverity !== null): ?>
+    <div class="mb-6 rounded-lg border p-4 <?= $dnrOverallSeverity === 'exact' ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200' : 'bg-yellow-50 border-yellow-200 text-yellow-800 dark:bg-yellow-900/20 dark:border-yellow-800 dark:text-yellow-200' ?>">
+        <div class="flex items-start gap-3">
+            <span class="inline-flex shrink-0 mt-0.5 <?= $dnrOverallSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                </svg>
+            </span>
+            <div>
+                <p class="font-medium"><?= $dnrOverallSeverity === 'exact' ? __('Possible exact Do Not Rent match') : __('Possible partial Do Not Rent match') ?></p>
+                <p class="text-sm mt-1"><?= h($dnrSummary) ?></p>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 <!-- Primary Applicant -->
 <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Applicant Information') ?></h2>
@@ -64,7 +96,20 @@
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400"><?= __('Name') ?></dt>
-            <dd class="text-sm text-gray-900 dark:text-gray-100"><?= h($p['first_name']) ?> <?= h($p['middle_names'] ? $p['middle_names'] . ' ' : '') ?><?= h($p['last_name']) ?></dd>
+            <dd class="text-sm text-gray-900 dark:text-gray-100">
+                <span class="inline-flex items-center gap-1.5">
+                    <span><?= h($p['first_name']) ?> <?= h($p['middle_names'] ? $p['middle_names'] . ' ' : '') ?><?= h($p['last_name']) ?></span>
+                    <?php $primaryDnrSeverity = application_dnr_highest_severity($dnrPrimaryMatches); ?>
+                    <?php $primaryDnrTooltip = application_dnr_match_summary($dnrPrimaryMatches); ?>
+                    <?php if ($primaryDnrSeverity !== null && $primaryDnrTooltip !== null): ?>
+                        <span class="inline-flex shrink-0 <?= $primaryDnrSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($primaryDnrTooltip) ?>" title="<?= h($primaryDnrTooltip) ?>" aria-label="<?= h($primaryDnrTooltip) ?>">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                            </svg>
+                        </span>
+                    <?php endif; ?>
+                </span>
+            </dd>
         </div>
         <div>
             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400"><?= __('Birth Date') ?></dt>
@@ -210,8 +255,28 @@
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Other Tenants (18 and older)') ?></h2>
         <?php foreach ($data['other_tenants'] as $i => $t): ?>
+            <?php
+                $otherName = trim((string)($t['first_name'] ?? '') . ' ' . trim((string)($t['middle_names'] ?? '')) . ' ' . (string)($t['last_name'] ?? ''));
+                $otherFirstLast = trim((string)($t['first_name'] ?? '') . ' ' . (string)($t['last_name'] ?? ''));
+                $otherKey = mb_strtolower(trim($otherName !== '' ? $otherName : $otherFirstLast));
+                $otherKeyAlt = mb_strtolower(trim($otherFirstLast));
+                $otherMatches = $dnrOtherTenantMatches[$otherKey] ?? ($dnrOtherTenantMatches[$otherKeyAlt] ?? []);
+                $otherSeverity = application_dnr_highest_severity($otherMatches);
+                $otherTooltip = application_dnr_match_summary($otherMatches);
+            ?>
             <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg mb-4">
-                <h3 class="font-medium text-gray-800 dark:text-gray-200 mb-3"><?= __('Tenant') ?> #<?= $i + 2 ?>: <?= h($t['first_name']) ?> <?= h($t['last_name']) ?></h3>
+                <h3 class="font-medium text-gray-800 dark:text-gray-200 mb-3">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span><?= __('Tenant') ?> #<?= $i + 2 ?>: <?= h($t['first_name']) ?> <?= h($t['last_name']) ?></span>
+                        <?php if ($otherSeverity !== null && $otherTooltip !== null): ?>
+                            <span class="inline-flex shrink-0 <?= $otherSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($otherTooltip) ?>" title="<?= h($otherTooltip) ?>" aria-label="<?= h($otherTooltip) ?>">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                                </svg>
+                            </span>
+                        <?php endif; ?>
+                    </span>
+                </h3>
                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div><dt class="text-gray-500 dark:text-gray-400"><?= __('Relationship') ?></dt><dd class="text-gray-900 dark:text-gray-100"><?= h($t['relationship']) ?></dd></div>
                     <div><dt class="text-gray-500 dark:text-gray-400"><?= __('Birth Date') ?></dt><dd class="text-gray-900 dark:text-gray-100"><?= h($t['birth_date']) ?></dd></div>

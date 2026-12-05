@@ -38,13 +38,25 @@
             <?php foreach ($applications as $app): ?>
                 <?php $data = json_decode($app['data'], true); ?>
                 <?php $status = $app['status']; ?>
+                <?php $dnrMatches = $dnrMatchesByAppId[(int)$app['id']] ?? []; ?>
+                <?php $dnrSeverity = application_dnr_highest_severity($dnrMatches); ?>
+                <?php $dnrTooltip = application_dnr_match_summary($dnrMatches); ?>
                 <div class="p-4 space-y-2 <?= $app['archived_at'] ? 'opacity-60' : '' ?>">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="text-xs text-gray-500 dark:text-gray-400">#<?= $app['id'] ?></div>
-                            <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium break-words">
-                                <?= h($data['primary_applicant']['first_name'] ?? '') ?> <?= h($data['primary_applicant']['last_name'] ?? '') ?>
-                            </a>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium break-words">
+                                    <?= h($data['primary_applicant']['first_name'] ?? '') ?> <?= h($data['primary_applicant']['last_name'] ?? '') ?>
+                                </a>
+                                <?php if ($dnrSeverity !== null && $dnrTooltip !== null): ?>
+                                    <span class="inline-flex shrink-0 <?= $dnrSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($dnrTooltip) ?>" title="<?= h($dnrTooltip) ?>" aria-label="<?= h($dnrTooltip) ?>">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </span>
+                                <?php endif; ?>
+                            </div>
                             <?php if ($app['archived_at']): ?>
                                 <span class="ml-1 text-xs bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-0.5 rounded"><?= __('Archived') ?></span>
                             <?php endif; ?>
@@ -98,12 +110,24 @@
             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 <?php foreach ($applications as $app): ?>
                     <?php $data = json_decode($app['data'], true); ?>
+                    <?php $dnrMatches = $dnrMatchesByAppId[(int)$app['id']] ?? []; ?>
+                    <?php $dnrSeverity = application_dnr_highest_severity($dnrMatches); ?>
+                    <?php $dnrTooltip = application_dnr_match_summary($dnrMatches); ?>
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 <?= $app['archived_at'] ? 'opacity-60' : '' ?>">
                         <td class="px-6 py-4 text-sm font-medium text-gray-900 dark:text-gray-200">#<?= $app['id'] ?></td>
                         <td class="px-6 py-4">
-                            <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">
-                                <?= h($data['primary_applicant']['first_name'] ?? '') ?> <?= h($data['primary_applicant']['last_name'] ?? '') ?>
-                            </a>
+                            <div class="flex items-center gap-1.5">
+                                <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">
+                                    <?= h($data['primary_applicant']['first_name'] ?? '') ?> <?= h($data['primary_applicant']['last_name'] ?? '') ?>
+                                </a>
+                                <?php if ($dnrSeverity !== null && $dnrTooltip !== null): ?>
+                                    <span class="inline-flex shrink-0 <?= $dnrSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($dnrTooltip) ?>" title="<?= h($dnrTooltip) ?>" aria-label="<?= h($dnrTooltip) ?>">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </span>
+                                <?php endif; ?>
+                            </div>
                             <?php if ($app['archived_at']): ?>
                                 <span class="text-xs bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-0.5 rounded ml-1"><?= __('Archived') ?></span>
                             <?php endif; ?>
