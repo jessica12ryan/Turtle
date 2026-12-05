@@ -1165,6 +1165,7 @@ function defaultPermissions(): array
             'staff.access', 'staff.create', 'staff.edit', 'staff.archive', 'staff.restore',
             'resources.access', 'resources.create', 'resources.edit', 'resources.delete',
             'calendar.access',
+            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit', 'preventive_maintenance.archive', 'preventive_maintenance.restore',
             'documents.download',
             'ai_assistant.access',
             'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
@@ -1181,6 +1182,7 @@ function defaultPermissions(): array
             'staff.access',
             'resources.access', 'resources.create', 'resources.edit', 'resources.delete',
             'calendar.access',
+            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit',
             'documents.download',
             'ai_assistant.access',
             'rents.access', 'rents.payments.create',
@@ -1193,6 +1195,7 @@ function defaultPermissions(): array
             'tenants.access',
             'staff.access',
             'tickets.access', 'tickets.create', 'tickets.assign', 'tickets.update_status', 'tickets.comment', 'tickets.internal_comment', 'tickets.upload_photos', 'tickets.download_photos',
+            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit',
         ],
         'tenant' => [
             'home.access',
@@ -1640,6 +1643,7 @@ function defaultNotifications(): array
         'new_application' => ['property_manager'],
         'new_guest_chat' => ['property_manager'],
         'guest_chat_reply' => ['property_manager'],
+        'preventive_maintenance_scheduled' => ['property_manager', 'maintenance'],
     ];
 
     // Admin defaults mirror the Landlord defaults for every event.
@@ -1722,6 +1726,7 @@ function notificationEventLabels(): array
         'new_guest_chat' => __('New Guest Chat'),
         'guest_chat_reply' => __('Guest Chat Reply'),
         'guest_chat' => __('Guest Chat'),
+        'preventive_maintenance_scheduled' => __('Preventive Maintenance Scheduled'),
     ];
 }
 
@@ -1853,6 +1858,128 @@ function propertyNotificationRecipients(int $propertyId, string $event, string $
         \App\Core\Logger::error('Property notification recipient lookup failed: ' . $e->getMessage());
         return [];
     }
+}
+
+/** Allowed preventive-maintenance interval keys and their labels. */
+function preventiveMaintenanceIntervalOptions(): array
+{
+    return [
+        'biweekly' => __('Every 2 weeks'),
+        'monthly' => __('Monthly'),
+        '3_months' => __('Every 3 months'),
+        '6_months' => __('Every 6 months'),
+        'annually' => __('Annually'),
+        'biannually' => __('Every 2 years'),
+    ];
+}
+
+/** Compute a next service date (Y-m-d) from a base date and interval key. */
+function preventiveMaintenanceNextDate(string $baseDate, string $interval): ?string
+{
+    $baseDate = trim($baseDate);
+    $interval = trim($interval);
+    if ($baseDate === '' || $interval === '') {
+        return null;
+    }
+    try {
+        $dt = new \DateTime($baseDate);
+    } catch (\Throwable $e) {
+        return null;
+    }
+    switch ($interval) {
+        case 'biweekly':
+            $dt->modify('+2 weeks');
+            break;
+        case 'monthly':
+            $dt->modify('+1 month');
+            break;
+        case '3_months':
+            $dt->modify('+3 months');
+            break;
+        case '6_months':
+            $dt->modify('+6 months');
+            break;
+        case 'annually':
+            $dt->modify('+1 year');
+            break;
+        case 'biannually':
+            $dt->modify('+2 years');
+            break;
+        default:
+            return null;
+    }
+    return $dt->format('Y-m-d');
+}
+
+/**
+ * Recipients for preventive-maintenance scheduled reminders.
+ * Includes property managers and maintenance staff who can access the property.
+ * Tenant-only accounts are excluded. Respects per-channel notification settings.
+ *
+ * @return array<int, array{id:int,role:string,qualifying_role:string,email:string,name:string}>
+ */
+function preventiveMaintenanceRecipients(int $propertyId, string $event, string $channel): array
+{
+    $property = \App\Core\Database::fetch(
+        "SELECT id, company_id, property_manager_id, landlord_id FROM properties WHERE id = ? AND archived_at IS NULL",
+        [$propertyId]
+    );
+    if ($property === null) {
+        return [];
+    }
+    $companyId = (int)($property['company_id'] ?? 0);
+    $users = \App\Core\Database::fetchAll(
+        "SELECT id, name, email, role, secondary_roles FROM users WHERE archived_at IS NULL"
+    );
+
+    $recipients = [];
+    foreach ($users as $user) {
+        $uid = (int)($user['id'] ?? 0);
+        if ($uid <= 0 || is_tenant_only_user($user)) {
+            continue;
+        }
+
+        $qualifyingRoles = [];
+        if (has_role($user, 'property_manager') && user_can_access_property($user, $property)) {
+            $qualifyingRoles[] = 'property_manager';
+        }
+        if (has_role($user, 'maintenance') && user_can_access_property($user, $property)) {
+            $qualifyingRoles[] = 'maintenance';
+        }
+        // Admins with explicit landlord/admin role do not get this by default unless configured,
+        // but if they also have PM/maintenance secondary role they qualify via those roles.
+        // A direct admin/landlord default is not part of this event's defaults.
+
+        if ($qualifyingRoles === []) {
+            continue;
+        }
+
+        $allowed = false;
+        $qualifyingRole = $qualifyingRoles[0];
+        foreach ($qualifyingRoles as $role) {
+            $roleAllowed = $channel === 'email'
+                ? shouldNotifyEmail($event, $role)
+                : shouldNotifyInApp($event, $role);
+            if ($roleAllowed) {
+                $allowed = true;
+                $qualifyingRole = $role;
+                break;
+            }
+        }
+        if (!$allowed) {
+            continue;
+        }
+
+        $recipients[$uid] = [
+            'id' => $uid,
+            'name' => (string)($user['name'] ?? ''),
+            'email' => (string)($user['email'] ?? ''),
+            'role' => (string)($user['role'] ?? ''),
+            'qualifying_role' => $qualifyingRole,
+        ];
+    }
+
+    return array_values($recipients);
 }
 
 function site_url(): string

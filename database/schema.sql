@@ -461,3 +461,54 @@ CREATE TABLE IF NOT EXISTS ai_conversations (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_ai_conversations_user (user_id, updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- preventive maintenance
+CREATE TABLE IF NOT EXISTS preventive_maintenance_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    property_id INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT NULL,
+    initial_service_date DATE NOT NULL,
+    next_service_date DATE NOT NULL,
+    service_interval VARCHAR(50) NULL,
+    archived_at TIMESTAMP NULL DEFAULT NULL,
+    created_by INT NOT NULL,
+    updated_by INT NULL DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users(id),
+    FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_pm_property (property_id),
+    INDEX idx_pm_next (next_service_date),
+    INDEX idx_pm_archived (archived_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS preventive_maintenance_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pm_item_id INT NOT NULL,
+    service_date DATE NOT NULL,
+    notes TEXT NULL,
+    previous_next_service_date DATE NULL,
+    next_service_date DATE NOT NULL,
+    service_interval VARCHAR(50) NULL,
+    created_by INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pm_item_id) REFERENCES preventive_maintenance_items(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users(id),
+    INDEX idx_pm_log_item (pm_item_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS preventive_maintenance_notification_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pm_item_id INT NOT NULL,
+    user_id INT NOT NULL,
+    channel VARCHAR(10) NOT NULL,
+    reminder_offset_days TINYINT NOT NULL,
+    due_date DATE NOT NULL,
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_pm_notify (pm_item_id, user_id, channel, reminder_offset_days, due_date),
+    FOREIGN KEY (pm_item_id) REFERENCES preventive_maintenance_items(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_pm_notify_due (due_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -64,6 +64,12 @@
             'resources.edit' => 'Edit Resources',
             'resources.delete' => 'Delete Resources',
             'calendar.access' => 'View Calendar',
+            'preventive_maintenance.access' => 'View Preventive Maintenance',
+            'preventive_maintenance.create' => 'Create Preventive Maintenance',
+            'preventive_maintenance.edit' => 'Edit Preventive Maintenance',
+            'preventive_maintenance.archive' => 'Archive Preventive Maintenance',
+            'preventive_maintenance.restore' => 'Restore Preventive Maintenance',
+            'preventive_maintenance.delete' => 'Delete Preventive Maintenance',
             'ai_assistant.access' => 'Use AI Assistant',
             'rents.access' => 'View Rents',
             'rents.payments.create' => 'Add Payments',
@@ -88,6 +94,7 @@
         $groupLabels = [
             'ai_assistant' => 'AI Assistant',
             'guest_chats' => 'Guest Chats',
+            'preventive_maintenance' => 'Preventive Maintenance',
         ];
 
         $hiddenTenantPerms = [
@@ -99,6 +106,7 @@
             'staff.access', 'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
             'resources.create', 'resources.edit', 'resources.delete',
             'calendar.access',
+            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit', 'preventive_maintenance.archive', 'preventive_maintenance.restore', 'preventive_maintenance.delete',
             'ai_assistant.access',
             'applications.view',
             'applications.edit',

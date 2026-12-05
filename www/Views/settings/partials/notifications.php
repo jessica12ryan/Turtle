@@ -2,7 +2,8 @@
 $hideNotifCell = function (string $event, string $role): bool {
     return ($event === 'staff_welcome' && $role === 'tenant')
         || ($event === 'tenant_welcome' && in_array($role, ['admin', 'landlord', 'property_manager', 'maintenance'], true))
-        || ($role === 'tenant' && in_array($event, propertyNotificationEvents(), true));
+        || ($role === 'tenant' && in_array($event, propertyNotificationEvents(), true))
+        || ($role === 'tenant' && $event === 'preventive_maintenance_scheduled');
 };
 ?>
 <div class="bg-white rounded-lg shadow p-6">
@@ -41,6 +42,7 @@ $hideNotifCell = function (string $event, string $role): bool {
             'new_application' => __('New Application'),
             'new_guest_chat' => __('New Guest Chat'),
             'guest_chat_reply' => __('Guest Chat Reply'),
+            'preventive_maintenance_scheduled' => __('Preventive Maintenance Scheduled'),
         ];
 
         $isDefault = ($notificationMode ?? 'default') === 'default';

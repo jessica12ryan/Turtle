@@ -124,6 +124,44 @@ class CalendarController
             ];
         }
 
+        // Preventive maintenance (filtered by property access + permission)
+        if (function_exists('can') && can('preventive_maintenance.access')) {
+            try {
+                $pmItems = Database::fetchAll(
+                    "SELECT pm.id, pm.title, pm.initial_service_date, pm.next_service_date, p.name AS property_name
+                     FROM preventive_maintenance_items pm
+                     JOIN properties p ON p.id = pm.property_id
+                     WHERE pm.archived_at IS NULL AND p.archived_at IS NULL AND p.id IN ({$accessibleIdList})"
+                );
+                foreach ($pmItems as $pm) {
+                    $pmTitle = (string)($pm['title'] ?? '');
+                    $propertyName = (string)($pm['property_name'] ?? '');
+                    if (!empty($pm['initial_service_date'])) {
+                        $events[] = [
+                            'id' => 'pm-initial-' . $pm['id'],
+                            'title' => __('PM Initial Service') . ': ' . $pmTitle . ' (' . $propertyName . ')',
+                            'start' => $pm['initial_service_date'],
+                            'allDay' => true,
+                            'className' => 'bg-teal-100 text-teal-800 border-teal-300',
+                            'type' => 'pm_initial',
+                        ];
+                    }
+                    if (!empty($pm['next_service_date'])) {
+                        $events[] = [
+                            'id' => 'pm-due-' . $pm['id'],
+                            'title' => __('PM Due') . ': ' . $pmTitle . ' (' . $propertyName . ')',
+                            'start' => $pm['next_service_date'],
+                            'allDay' => true,
+                            'className' => 'bg-rose-100 text-rose-800 border-rose-300',
+                            'type' => 'pm_due',
+                        ];
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Table may not exist yet during migration rollout.
+            }
+        }
+
         echo json_encode($events);
     }
 }

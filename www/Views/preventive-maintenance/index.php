@@ -1,0 +1,109 @@
+<?php
+$canCreate = can('preventive_maintenance.create');
+$canEdit = can('preventive_maintenance.edit');
+$canArchive = can('preventive_maintenance.archive');
+$canRestore = can('preventive_maintenance.restore');
+$canDelete = can('preventive_maintenance.delete');
+?>
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Preventive Maintenance') ?></h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><?= __('Track maintenance items and upcoming service dates for your properties.') ?></p>
+    </div>
+    <div class="flex items-center gap-3">
+        <?php if ($showArchived): ?>
+            <a href="/preventive-maintenance" class="text-sm text-blue-600 hover:underline"><?= __('Hide archived') ?></a>
+        <?php else: ?>
+            <a href="/preventive-maintenance?show_archived=1" class="text-sm text-gray-500 hover:underline"><?= __('Show archived') ?></a>
+        <?php endif; ?>
+        <?php if ($canCreate): ?>
+            <a href="/preventive-maintenance/create" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium"><?= __('Add Item') ?></a>
+        <?php endif; ?>
+    </div>
+</div>
+
+<div class="bg-white dark:bg-slate-900 rounded-lg shadow overflow-hidden">
+    <?php if (empty($items)): ?>
+        <div class="p-8 text-center text-gray-500 dark:text-gray-400"><?= __('No preventive maintenance items found.') ?></div>
+    <?php else: ?>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 dark:divide-slate-700">
+                <thead class="bg-gray-50 dark:bg-slate-800">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Item') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Property') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Next Service') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Initial Service') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Status') ?></th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Actions') ?></th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white dark:bg-slate-900 divide-y divide-gray-200 dark:divide-slate-700">
+                    <?php foreach ($items as $item): ?>
+                        <?php
+                            $isArchived = !empty($item['archived_at']);
+                            $next = (string)($item['next_service_date'] ?? '');
+                            $isOverdue = !$isArchived && $next !== '' && $next < date('Y-m-d');
+                            $isDueSoon = !$isArchived && $next !== '' && $next >= date('Y-m-d') && $next <= date('Y-m-d', strtotime('+14 days'));
+                        ?>
+                        <tr class="<?= $isArchived ? 'opacity-60' : '' ?>">
+                            <td class="px-4 py-3">
+                                <a href="/preventive-maintenance/<?= (int)$item['id'] ?>" class="font-medium text-blue-600 hover:underline"><?= h($item['title']) ?></a>
+                                <?php if (!empty($item['description'])): ?>
+                                    <div class="text-xs text-gray-500 truncate max-w-xs"><?= h(mb_strimwidth((string)$item['description'], 0, 80, '…')) ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300"><?= h($item['property_name']) ?></td>
+                            <td class="px-4 py-3 text-sm">
+                                <?php if ($next !== ''): ?>
+                                    <span class="<?= $isOverdue ? 'text-red-600 font-medium' : ($isDueSoon ? 'text-amber-600 font-medium' : 'text-gray-700 dark:text-gray-300') ?>">
+                                        <?= h($next) ?>
+                                    </span>
+                                    <?php if ($isOverdue): ?>
+                                        <span class="ml-1 text-xs text-red-600">(<?= __('Overdue') ?>)</span>
+                                    <?php elseif ($isDueSoon): ?>
+                                        <span class="ml-1 text-xs text-amber-600">(<?= __('Due soon') ?>)</span>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="text-gray-400">—</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300"><?= h($item['initial_service_date'] ?? '') ?></td>
+                            <td class="px-4 py-3 text-sm">
+                                <?php if ($isArchived): ?>
+                                    <span class="inline-flex px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-700"><?= __('Archived') ?></span>
+                                <?php else: ?>
+                                    <span class="inline-flex px-2 py-1 text-xs rounded-full bg-green-100 text-green-700"><?= __('Active') ?></span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-4 py-3 text-sm text-right space-x-2 whitespace-nowrap">
+                                <a href="/preventive-maintenance/<?= (int)$item['id'] ?>" class="text-blue-600 hover:underline"><?= __('View') ?></a>
+                                <?php if ($canEdit && !$isArchived): ?>
+                                    <a href="/preventive-maintenance/<?= (int)$item['id'] ?>/edit" class="text-gray-600 hover:underline"><?= __('Edit') ?></a>
+                                <?php endif; ?>
+                                <?php if ($canArchive && !$isArchived): ?>
+                                    <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/delete" class="inline" onsubmit="return confirm('<?= h(__('Archive this item?')) ?>')">
+                                        <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                        <button type="submit" class="text-orange-600 hover:underline"><?= __('Archive') ?></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if ($canRestore && $isArchived): ?>
+                                    <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/restore" class="inline">
+                                        <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                        <button type="submit" class="text-green-600 hover:underline"><?= __('Restore') ?></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if ($canDelete): ?>
+                                    <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/hard-delete" class="inline" onsubmit="return confirm('<?= h(__('Permanently delete this item? This cannot be undone.')) ?>')">
+                                        <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                        <button type="submit" class="text-red-600 hover:underline"><?= __('Delete') ?></button>
+                                    </form>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>

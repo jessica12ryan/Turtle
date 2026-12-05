@@ -1033,6 +1033,9 @@ class SettingsController
                         if ($role === 'tenant' && in_array($event, $propertyEvents, true)) {
                             continue;
                         }
+                        if ($role === 'tenant' && $event === 'preventive_maintenance_scheduled') {
+                            continue;
+                        }
                         Database::execute("INSERT INTO notification_events (event, role) VALUES (?, ?)", [$event, $role]);
                     }
                 }
@@ -1084,6 +1087,9 @@ class SettingsController
                             continue;
                         }
                         if ($role === 'tenant' && in_array($event, $propertyEvents, true)) {
+                            continue;
+                        }
+                        if ($role === 'tenant' && $event === 'preventive_maintenance_scheduled') {
                             continue;
                         }
                         Database::execute(

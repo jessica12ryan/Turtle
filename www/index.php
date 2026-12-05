@@ -241,6 +241,117 @@ try {
     \App\Core\Logger::error('Scheduled move-out check failed: ' . $e->getMessage());
 }
 
+// Preventive maintenance reminders (14/7/0 days before next scheduled service, once per hour)
+try {
+    $lastPmCheck = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'last_pm_reminder_check'");
+    $lastPmTs = $lastPmCheck['value'] ?? '';
+    $pmNow = date('Y-m-d H:i:s');
+    if (!$lastPmTs || (strtotime($pmNow) - strtotime($lastPmTs)) > 3600) {
+        \App\Core\Database::execute(
+            "INSERT INTO settings (`key`, `value`) VALUES ('last_pm_reminder_check', ?) ON DUPLICATE KEY UPDATE `value` = IF(TIMESTAMPDIFF(SECOND, `value`, ?) > 3600 OR `value` = '', ?, `value`)",
+            [$pmNow, $pmNow, $pmNow]
+        );
+        $currentPm = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'last_pm_reminder_check'");
+        if (($currentPm['value'] ?? '') === $pmNow) {
+            $today = new \DateTime('today');
+            $items = \App\Core\Database::fetchAll(
+                "SELECT pm.id, pm.property_id, pm.title, pm.next_service_date, pm.description,
+                        p.name AS property_name
+                 FROM preventive_maintenance_items pm
+                 JOIN properties p ON p.id = pm.property_id
+                 WHERE pm.archived_at IS NULL
+                   AND p.archived_at IS NULL
+                   AND pm.next_service_date IS NOT NULL"
+            );
+            foreach ($items as $pmItem) {
+                $dueDate = (string)($pmItem['next_service_date'] ?? '');
+                if ($dueDate === '') {
+                    continue;
+                }
+                try {
+                    $due = new \DateTime($dueDate);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+                $daysUntil = (int)$today->diff($due)->format('%r%a');
+                if (!in_array($daysUntil, [14, 7, 0], true)) {
+                    continue;
+                }
+                $event = 'preventive_maintenance_scheduled';
+                $propertyId = (int)$pmItem['property_id'];
+                $pmId = (int)$pmItem['id'];
+                $title = (string)$pmItem['title'];
+                $propertyName = (string)($pmItem['property_name'] ?? '');
+                $whenText = $daysUntil === 0 ? __('today') : ($daysUntil === 7 ? __('in 7 days') : __('in 14 days'));
+                $dataText = __('Preventive maintenance ":item" (:property) is scheduled :when (:date).', [
+                    'item' => $title,
+                    'property' => $propertyName,
+                    'when' => $whenText,
+                    'date' => $dueDate,
+                ]);
+
+                $recipients = preventiveMaintenanceRecipients($propertyId, $event, 'inapp');
+                foreach ($recipients as $recipient) {
+                    $uid = (int)$recipient['id'];
+                    $inserted = 0;
+                    try {
+                        $inserted = \App\Core\Database::execute(
+                            "INSERT IGNORE INTO preventive_maintenance_notification_log
+                                (pm_item_id, user_id, channel, reminder_offset_days, due_date, sent_at)
+                             VALUES (?, ?, 'inapp', ?, ?, NOW())",
+                            [$pmId, $uid, $daysUntil, $dueDate]
+                        );
+                    } catch (\Throwable $e) {
+                        $inserted = 0;
+                    }
+                    if ($inserted > 0) {
+                        notifyInApp($uid, $event, $dataText, $event, $recipient['qualifying_role'] ?? null);
+                    }
+                }
+
+                $emailRecipients = preventiveMaintenanceRecipients($propertyId, $event, 'email');
+                foreach ($emailRecipients as $recipient) {
+                    $uid = (int)$recipient['id'];
+                    $email = (string)($recipient['email'] ?? '');
+                    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        continue;
+                    }
+                    $inserted = 0;
+                    try {
+                        $inserted = \App\Core\Database::execute(
+                            "INSERT IGNORE INTO preventive_maintenance_notification_log
+                                (pm_item_id, user_id, channel, reminder_offset_days, due_date, sent_at)
+                             VALUES (?, ?, 'email', ?, ?, NOW())",
+                            [$pmId, $uid, $daysUntil, $dueDate]
+                        );
+                    } catch (\Throwable $e) {
+                        $inserted = 0;
+                    }
+                    if ($inserted > 0) {
+                        $subject = __('Preventive Maintenance Scheduled: :item', ['item' => $title]);
+                        $body = __('":item" at :property is scheduled :when (service date: :date).', [
+                            'item' => $title,
+                            'property' => $propertyName,
+                            'when' => $whenText,
+                            'date' => $dueDate,
+                        ]);
+                        \App\Core\Mailer::sendTemplate(
+                            $email,
+                            $subject,
+                            __('Hello :name,', ['name' => (string)($recipient['name'] ?? '')]),
+                            $body,
+                            site_url() . '/preventive-maintenance/' . $pmId,
+                            __('View Preventive Maintenance')
+                        );
+                    }
+                }
+            }
+        }
+    }
+} catch (\Throwable $e) {
+    \App\Core\Logger::error('Preventive maintenance reminder check failed: ' . $e->getMessage());
+}
+
 // Boot check: redirect to setup if no admin or landlord user exists
 $needsSetup = !setup_is_complete();
 if ($needsSetup && !str_starts_with($requestUri, '/setup')) {
@@ -350,6 +461,18 @@ $router->get('/do-not-rent/{id}/download', 'DoNotRentController@download', ['aut
 // Calendar
 $router->get('/calendar', 'CalendarController@index', ['auth', 'perm:calendar.access']);
 $router->get('/calendar/events', 'CalendarController@events', ['auth', 'perm:calendar.access']);
+
+// Preventive Maintenance
+$router->get('/preventive-maintenance', 'PreventiveMaintenanceController@index', ['auth', 'perm:preventive_maintenance.access']);
+$router->get('/preventive-maintenance/create', 'PreventiveMaintenanceController@create', ['auth', 'perm:preventive_maintenance.create']);
+$router->post('/preventive-maintenance', 'PreventiveMaintenanceController@store', ['auth', 'perm:preventive_maintenance.create']);
+$router->get('/preventive-maintenance/{id}', 'PreventiveMaintenanceController@show', ['auth', 'perm:preventive_maintenance.access']);
+$router->get('/preventive-maintenance/{id}/edit', 'PreventiveMaintenanceController@edit', ['auth', 'perm:preventive_maintenance.edit']);
+$router->post('/preventive-maintenance/{id}/update', 'PreventiveMaintenanceController@update', ['auth', 'perm:preventive_maintenance.edit']);
+$router->post('/preventive-maintenance/{id}/log-service', 'PreventiveMaintenanceController@logService', ['auth', 'perm:preventive_maintenance.edit']);
+$router->post('/preventive-maintenance/{id}/delete', 'PreventiveMaintenanceController@archive', ['auth', 'perm:preventive_maintenance.archive']);
+$router->post('/preventive-maintenance/{id}/restore', 'PreventiveMaintenanceController@restore', ['auth', 'perm:preventive_maintenance.restore']);
+$router->post('/preventive-maintenance/{id}/hard-delete', 'PreventiveMaintenanceController@destroy', ['auth', 'perm:preventive_maintenance.delete']);
 
 // Staff
 $router->get('/staff', 'StaffController@index', ['auth', 'perm:staff.access']);
