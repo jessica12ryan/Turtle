@@ -305,14 +305,14 @@ try {
                         $inserted = 0;
                     }
                     if ($inserted > 0) {
-                        notifyInApp($uid, $event, $dataText, $event, $recipient['qualifying_role'] ?? null);
+                        notifyInApp($uid, $event, $dataText, $event, $recipient['qualifying_role']);
                     }
                 }
 
                 $emailRecipients = preventiveMaintenanceRecipients($propertyId, $event, 'email');
                 foreach ($emailRecipients as $recipient) {
                     $uid = (int)$recipient['id'];
-                    $email = (string)($recipient['email'] ?? '');
+                    $email = (string)$recipient['email'];
                     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                         continue;
                     }
@@ -338,7 +338,7 @@ try {
                         \App\Core\Mailer::sendTemplate(
                             $email,
                             $subject,
-                            __('Hello :name,', ['name' => (string)($recipient['name'] ?? '')]),
+                            __('Hello :name,', ['name' => (string)$recipient['name']]),
                             $body,
                             site_url() . '/preventive-maintenance/' . $pmId,
                             __('View Preventive Maintenance')
