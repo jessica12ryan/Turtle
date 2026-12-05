@@ -1856,7 +1856,7 @@ function application_dnr_matches(array $appData, array $dnrEntries, ?string $mod
 
     usort($matches, static function (array $a, array $b): int {
         $rank = ['exact' => 0, 'partial' => 1];
-        return ($rank[$a['severity']] ?? 9) <=> ($rank[$b['severity']] ?? 9);
+        return $rank[$a['severity']] <=> $rank[$b['severity']];
     });
 
     return $matches;
@@ -1899,7 +1899,7 @@ function application_dnr_match_summary(array $matches): ?string
         }
     }
 
-    return $parts === [] ? null : implode(' ', $parts);
+    return implode(' ', $parts);
 }
 
 function application_dnr_highest_severity(array $matches): ?string
