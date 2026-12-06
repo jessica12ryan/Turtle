@@ -100,7 +100,8 @@ final class FunctionsHelpersTest extends TestCase
 
     public function testLoadEnvFileMissingIsNoop(): void
     {
+        $before = $_ENV;
         loadEnvFile('/tmp/no-such-turtle-env-file.env');
-        self::assertTrue(true);
+        self::assertSame($before, $_ENV);
     }
 }

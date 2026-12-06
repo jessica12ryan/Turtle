@@ -35,7 +35,7 @@
                     <?php foreach ($group['chats'] as $chat): ?>
                         <div class="flex items-stretch" data-testid="guest-chat-row-wrapper">
                             <a href="/guest-chats/<?= (int) $chat['id'] ?>" data-testid="guest-chat-row"
-                               class="flex flex-1 items-center justify-between gap-4 px-5 py-4 hover:bg-gray-50 dark:hover:bg-slate-700">
+                               class="flex flex-1 min-w-0 items-center justify-between gap-4 px-5 py-4 hover:bg-gray-50 dark:hover:bg-slate-700">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
                                         <span class="font-medium text-gray-800 truncate dark:text-slate-100"><?= h($chat['property_name']) ?></span>
@@ -53,7 +53,7 @@
                                 </div>
                                 <div class="text-xs text-gray-400 flex-shrink-0 dark:text-slate-500"><?= h(display_time($chat['last_activity'])) ?></div>
                             </a>
-                            <div class="flex items-center gap-2 pr-4" data-testid="guest-chat-row-actions">
+                            <div class="flex shrink-0 items-center gap-2 pr-4" data-testid="guest-chat-row-actions">
                                 <?php if (empty($chat['archived_at']) && can('guest_chats.archive')): ?>
                                     <form method="POST" action="/guest-chats/<?= (int) $chat['id'] ?>/archive"
                                           data-confirm="<?= h(__('Archive this conversation? The guest will no longer be able to access it.')) ?>">
