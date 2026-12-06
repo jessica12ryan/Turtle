@@ -283,8 +283,14 @@ if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEn
   fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
 }
 const lastGreen = [...history].reverse().find(r => r.overallStatus === 'passed');
-const recent = history.slice(-10);
-const stability = { recentRuns: recent.length, passedRuns: recent.filter(r=>r.overallStatus==='passed').length, failedRuns: recent.filter(r=>r.overallStatus==='failed').length };
+const recent = history
+  .filter(r => r.overallStatus === 'passed' || r.overallStatus === 'failed')
+  .slice(-10);
+const stability = {
+  recentRuns: recent.length,
+  passedRuns: recent.filter(r => r.overallStatus === 'passed').length,
+  failedRuns: recent.filter(r => r.overallStatus === 'failed').length,
+};
 summary.lastGreenAt = lastGreen?.generatedAt || null;
 summary.stability = stability;
 fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(summary, null, 2));
@@ -373,8 +379,8 @@ const html = `<!doctype html>
   .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
   .btn:hover { border-color:var(--accent); color:var(--accent); }
   .theme-toggle { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); min-width:0; }
   .card h3 { margin:0 0 10px; font-size:15px; color:var(--muted); font-weight:600; }
   .big { font-size:28px; font-weight:700; margin:4px 0; }
   .small { color:var(--muted); font-size:13px; }
@@ -385,7 +391,7 @@ const html = `<!doctype html>
   .b-warn { background:var(--badge-warn-bg); color:var(--badge-warn-fg); }
   .kpi-pass { color:var(--pass); }
   .kpi-fail { color:var(--fail); }
-  .persona-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
+  .persona-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px, 100%),1fr)); gap:14px; }
   .persona .head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:8px; }
   .persona .name { font-size:17px; font-weight:700; margin:0; }
   .persona .summary { color:var(--muted); font-size:13px; margin:4px 0 10px; }
@@ -393,7 +399,7 @@ const html = `<!doctype html>
   .persona li { margin:5px 0; }
   .persona .counts { margin-top:10px; font-size:13px; color:var(--muted); }
   table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-  th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; font-size:14px; vertical-align:top; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; font-size:14px; vertical-align:top; overflow-wrap:break-word; }
   th { background:var(--th-bg); color:var(--muted); font-weight:600; }
   tr:last-child td { border-bottom:none; }
   .muted { color:var(--muted); }
@@ -501,6 +507,7 @@ const html = `<!doctype html>
 
   <h2>PHPUnit breakdown</h2>
   <p class="section-lead">Unit vs Integration suite results (from JUnit).</p>
+  <div class="table-scroll">
   <table>
     <thead><tr><th>Suite</th><th>Tests</th><th>Failures</th><th>Errors</th><th>Skipped</th><th>Assertions</th></tr></thead>
     <tbody>
@@ -509,9 +516,11 @@ const html = `<!doctype html>
       </tr>`).join('') : `<tr><td colspan="6" class="muted">No PHPUnit suite breakdown available.</td></tr>`}
     </tbody>
   </table>
+  </div>
 
   <h2>PHP coverage by directory</h2>
   <p class="section-lead">Where PHP code coverage is strongest/weakest (from clover).</p>
+  <div class="table-scroll">
   <table>
     <thead><tr><th>Directory</th><th>Line coverage</th><th>Lines covered</th><th>Uncovered lines</th></tr></thead>
     <tbody>
@@ -520,9 +529,11 @@ const html = `<!doctype html>
       </tr>`).join('') : `<tr><td colspan="4" class="muted">No coverage report loaded.</td></tr>`}
     </tbody>
   </table>
+  </div>
 
   <h2>App area coverage</h2>
   <p class="section-lead">Each area of the app we intend to cover, and whether the latest run verified it.</p>
+  <div class="table-scroll">
   <table>
     <thead><tr><th>App area</th><th>Status</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Duration</th></tr></thead>
     <tbody>
@@ -536,8 +547,10 @@ const html = `<!doctype html>
       </tr>`).join('')}
     </tbody>
   </table>
+  </div>
 
   <h2>Playwright suites (by file)</h2>
+  <div class="table-scroll">
   <table>
     <thead><tr><th>Suite / file</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Total</th><th>Duration</th></tr></thead>
     <tbody>
@@ -551,6 +564,7 @@ const html = `<!doctype html>
       </tr>`).join('') || `<tr><td colspan="6" class="muted">No Playwright results loaded. Run the E2E tests to generate <code>e2e/test-results/results.json</code>.</td></tr>`}
     </tbody>
   </table>
+  </div>
 
   <h2>Persona × area matrix</h2>
   <p class="section-lead">A quick view of which app area was covered for each user type by passing checks (rows = areas, columns = user types).</p>
@@ -574,6 +588,7 @@ const html = `<!doctype html>
 
   <h2>Test details (failures first)</h2>
   <p class="section-lead">Individual Playwright checks from the latest run. Failure details are shown when available.</p>
+  <div class="table-scroll">
   <table>
     <thead><tr><th>Status</th><th>Test</th><th>Duration</th><th>Details</th></tr></thead>
     <tbody>
@@ -585,9 +600,11 @@ const html = `<!doctype html>
       </tr>`).join('') || `<tr><td colspan="4" class="muted">No Playwright test details loaded.</td></tr>`}
     </tbody>
   </table>
+  </div>
 
   <h2>Top uncovered PHP files (from coverage)</h2>
   <p class="section-lead">Highest-value files to cover next (from PHPUnit/clover coverage when available).</p>
+  <div class="table-scroll">
   <table>
     <thead><tr><th>File</th><th>Line coverage</th><th>Lines covered</th><th>Uncovered lines</th></tr></thead>
     <tbody>
@@ -599,6 +616,7 @@ const html = `<!doctype html>
       </tr>`).join('') : `<tr><td colspan="4" class="muted">No coverage report loaded (run PHPUnit with coverage to populate this table).</td></tr>`}
     </tbody>
   </table>
+  </div>
 
   <h2>Coverage trend</h2>
   <p class="section-lead">PHP line coverage % over recent runs (when coverage data is recorded).</p>
@@ -606,6 +624,7 @@ const html = `<!doctype html>
 
   <h2>A11y warnings (non-blocking)</h2>
   <p class="section-lead">Serious/moderate accessibility findings detected by axe smoke checks. These are reported but do not fail the run; critical issues do fail.</p>
+  <div class="table-scroll">
   <table class="report-table">
     <thead><tr><th>Page</th><th>Impact</th><th>Rule</th><th>Nodes</th><th>Help</th></tr></thead>
     <tbody>
@@ -618,9 +637,11 @@ const html = `<!doctype html>
       </tr>`).join('') : '<tr><td colspan="5" class="muted">No non-blocking a11y warnings recorded.</td></tr>'}
     </tbody>
   </table>
+  </div>
 
   <h2>Slowest tests</h2>
   <p class="section-lead">Top slowest Playwright tests in this run (useful for spotting regressions/timeouts).</p>
+  <div class="table-scroll">
   <table class="report-table">
     <thead><tr><th>Time</th><th>Status</th><th>Suite</th><th>Test</th></tr></thead>
     <tbody>
@@ -632,6 +653,7 @@ const html = `<!doctype html>
     </tr>`).join('') || '<tr><td colspan="4">No test results.</td></tr>'}
     </tbody>
   </table>
+  </div>
 
   <h2>Known gaps / safe test doubles</h2>
   <div class="note">
@@ -647,7 +669,8 @@ const html = `<!doctype html>
   <h2>Recent runs</h2>
   <p class="section-lead">History is kept by the dashboard generator (last ${maxHistory} runs).</p>
   ${renderHistoryChart(history)}
-  <table style="margin-top:14px;">
+  <div class="table-scroll" style="margin-top:14px;">
+  <table>
     <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       ${history.slice().reverse().map(r => {
@@ -668,6 +691,7 @@ const html = `<!doctype html>
       }).join('') || `<tr><td colspan="6" class="muted">No runs recorded yet.</td></tr>`}
     </tbody>
   </table>
+  </div>
 
   <h2>Notes</h2>
   <div class="note">
