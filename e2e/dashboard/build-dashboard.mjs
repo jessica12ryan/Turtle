@@ -444,8 +444,8 @@ const html = `<!doctype html>
     ${summary.commitMessage ? `<span>Message: <strong>${esc(summary.commitMessage)}</strong></span>` : ''}
   </div>
   <div class="actions">
-    ${summary.runId && repo ? `<a class="btn" href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a>` : ''}
-    ${repo ? `<a class="btn" href="${esc(repo)}">Repository</a>` : ''}
+    ${summary.runId && repo ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a>` : ''}
+    ${repo ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(repo)}">Repository</a>` : ''}
     <a class="btn" href="./playwright/index.html">Playwright report</a>
     <a class="btn" href="./coverage-report/index.html">PHP coverage report</a>
   </div>
