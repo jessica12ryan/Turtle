@@ -7,7 +7,7 @@
             </a>
         <?php endif; ?>
         <?php if (can('tickets.create')): ?>
-            <a href="/tickets/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-700 text-white px-4 py-2 rounded-lg hover:bg-yellow-800 text-sm font-medium"><?= __('New Ticket') ?></a>
+            <a href="/tickets/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-600 text-black px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm font-medium"><?= __('New Ticket') ?></a>
         <?php endif; ?>
     </div>
 </div>
