@@ -2089,6 +2089,124 @@ function propertyNotificationRecipients(int $propertyId, string $event, string $
     }
 }
 
+/**
+ * In-app recipients for a ticket-scoped notification.
+ *
+ * Scoped to ticket view access: active tenants on the ticket's property;
+ * the property's manager, or landlord as fallback when no manager is set;
+ * company maintenance staff for the property; and admins.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function ticketNotificationRecipients(int $ticketId, string $event, bool $includeTenants = true): array
+{
+    $ticket = \App\Core\Database::fetch(
+        "SELECT t.id, t.property_id, t.tenant_id, p.property_manager_id, p.landlord_id, p.company_id
+         FROM tickets t
+         LEFT JOIN properties p ON p.id = t.property_id
+         WHERE t.id = ?",
+        [$ticketId]
+    );
+    if ($ticket === null) {
+        return [];
+    }
+
+    $recipients = [];
+    $seen = [];
+
+    $addUser = static function (?array $user, ?string $roleOverride = null) use (&$recipients, &$seen): void {
+        if ($user === null) {
+            return;
+        }
+        $id = (int)($user['id'] ?? 0);
+        if ($id <= 0 || isset($seen[$id])) {
+            return;
+        }
+        $seen[$id] = true;
+        $user['_notify_role_override'] = $roleOverride;
+        $recipients[] = $user;
+    };
+
+    $propertyId = (int)($ticket['property_id'] ?? 0);
+    $companyId = (int)($ticket['company_id'] ?? 0);
+
+    if ($includeTenants && $propertyId > 0) {
+        $tenants = \App\Core\Database::fetchAll(
+            "SELECT DISTINCT u.id, u.name, u.email, u.role, u.secondary_roles
+             FROM property_tenant pt
+             JOIN users u ON u.id = pt.tenant_id
+             WHERE pt.property_id = ? AND pt.moved_out_at IS NULL AND u.archived_at IS NULL",
+            [$propertyId]
+        );
+        foreach ($tenants as $tenant) {
+            if (is_tenant_user($tenant)) {
+                $addUser($tenant);
+            }
+        }
+    }
+
+    // Property manager, or landlord fallback (same gate/override as propertyNotificationRecipients).
+    $pmAllowed = shouldNotifyInApp($event, 'property_manager');
+    if ($pmAllowed && $propertyId > 0) {
+        $managerId = (int)($ticket['property_manager_id'] ?? 0);
+        $landlordId = (int)($ticket['landlord_id'] ?? 0);
+        $recipientId = $managerId > 0 ? $managerId : $landlordId;
+        if ($recipientId > 0) {
+            $staff = \App\Core\Database::fetch(
+                "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
+                [$recipientId]
+            );
+            if ($staff !== null && !is_tenant_only_user($staff)) {
+                $addUser($staff, 'property_manager');
+            }
+        }
+    }
+
+    // Company maintenance staff (scoped to the property's company).
+    if ($companyId > 0) {
+        $maintenance = \App\Core\Database::fetchAll(
+            "SELECT DISTINCT u.id, u.name, u.email, u.role, u.secondary_roles
+             FROM company_user cu
+             JOIN users u ON u.id = cu.user_id
+             WHERE cu.company_id = ? AND u.archived_at IS NULL
+               AND (
+                   u.role = 'maintenance'
+                   OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0
+               )",
+            [$companyId]
+        );
+        foreach ($maintenance as $user) {
+            $addUser($user);
+        }
+    }
+
+    // Admins can view all tickets; include if they opted in.
+    foreach (\App\Core\Access::adminIds() as $adminId) {
+        $admin = \App\Core\Database::fetch(
+            "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
+            [$adminId]
+        );
+        $addUser($admin);
+    }
+
+    return $recipients;
+}
+
+/**
+ * Send an in-app notification to ticket-scoped recipients.
+ */
+function notifyTicketInApp(int $ticketId, string $event, string $data, ?int $excludeUserId = null, bool $includeTenants = true): void
+{
+    foreach (ticketNotificationRecipients($ticketId, $event, $includeTenants) as $user) {
+        $userId = (int)($user['id'] ?? 0);
+        if ($excludeUserId !== null && $userId === $excludeUserId) {
+            continue;
+        }
+        $roleOverride = $user['_notify_role_override'] ?? null;
+        notifyInApp($userId, $event, $data, null, is_string($roleOverride) ? $roleOverride : null);
+    }
+}
+
 /** Allowed preventive-maintenance interval keys and their labels. */
 function preventiveMaintenanceIntervalOptions(): array
 {
