@@ -29,6 +29,8 @@ RUN apt-get update && apt-get install -y \
     done \
     && pecl install redis-6.3.0 \
     && docker-php-ext-enable redis \
+    && pecl install pcov-1.0.12 \
+    && docker-php-ext-enable pcov \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

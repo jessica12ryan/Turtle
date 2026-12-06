@@ -38,3 +38,7 @@ Thumbs.db
 # Docker
 /.docker
 storage/.db_initialized
+
+# Test / coverage artifacts
+/coverage/
+/test-results/

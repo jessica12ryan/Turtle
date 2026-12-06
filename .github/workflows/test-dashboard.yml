@@ -1,0 +1,111 @@
+name: Test Dashboard
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 8 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: test-dashboard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run PHPUnit (with coverage)
+        run: |
+          mkdir -p test-results coverage
+          docker compose -f docker-compose.test.yml run --rm test bash -c "composer install --no-interaction --no-progress && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/www vendor/bin/phpunit --log-junit test-results/phpunit-junit.xml --coverage-clover coverage/clover.xml --coverage-html coverage/html"
+        continue-on-error: true
+
+      - name: Run Playwright E2E
+        run: |
+          docker compose -f docker-compose.e2e.yml run --rm playwright
+        continue-on-error: true
+
+      - name: Restore dashboard history
+        if: always()
+        uses: actions/cache/restore@v4
+        with:
+          path: docs/test-dashboard/history.json
+          key: dashboard-history-${{ github.run_id }}
+          restore-keys: |
+            dashboard-history-
+
+      - name: Build dashboard
+        if: always()
+        env:
+          GIT_SHA: ${{ github.sha }}
+          GIT_BRANCH: ${{ github.ref_name }}
+        run: |
+          node e2e/dashboard/build-dashboard.mjs \
+            --manifest e2e/dashboard/scope.manifest.json \
+            --playwright e2e/test-results/results.json \
+            --phpunit-junit test-results/phpunit-junit.xml \
+            --php-clover coverage/clover.xml \
+            --out docs/test-dashboard
+
+      - name: Save dashboard history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: docs/test-dashboard/history.json
+          key: dashboard-history-${{ github.run_id }}
+
+      - name: Upload Playwright report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Setup Pages
+        if: always()
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/test-dashboard
+
+      - name: Deploy to GitHub Pages
+        if: always()
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Cleanup docker
+        if: always()
+        run: |
+          docker compose -f docker-compose.e2e.yml down -v --remove-orphans || true
+          docker compose -f docker-compose.test.yml down -v --remove-orphans || true

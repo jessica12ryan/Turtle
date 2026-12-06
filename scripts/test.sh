@@ -8,19 +8,20 @@ cd "$ROOT"
 
 usage() {
     cat <<'USAGE'
-Usage: ./scripts/test.sh [all|phpunit|unit|integration|e2e]
+Usage: ./scripts/test.sh [all|phpunit|unit|integration|e2e|dashboard]
 
   all           PHPUnit (unit + integration) then Playwright E2E  (default)
   phpunit       PHPUnit unit + integration only
   unit          PHPUnit Unit suite only
   integration   PHPUnit Integration suite only (needs MySQL)
   e2e           Playwright HTTP/UI smoke tests against a fresh stack
+  dashboard     Build the static test dashboard from existing results
 USAGE
 }
 
 MODE="${1:-all}"
 case "$MODE" in
-    all|phpunit|unit|integration|e2e) ;;
+    all|phpunit|unit|integration|e2e|dashboard) ;;
     -h|--help|help) usage; exit 0 ;;
     *) echo "Unknown mode: $MODE" >&2; usage; exit 1 ;;
 esac
@@ -35,19 +36,33 @@ trap cleanup EXIT
 run_phpunit() {
     local suite="${1:-}"
     echo "==> PHPUnit ${suite:-unit+integration} (Docker PHP 8.5 + MySQL 8.0)"
+    mkdir -p test-results coverage
+    local junit="--log-junit test-results/phpunit-junit.xml"
+    local cov="--coverage-clover coverage/clover.xml --coverage-html coverage/html --coverage-text"
+    local cmd="composer install --no-interaction --no-progress && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/www vendor/bin/phpunit ${junit} ${cov}"
     if [ -n "$suite" ]; then
-        docker compose -f docker-compose.test.yml run --rm test \
-            bash -c "composer install --no-interaction --no-progress && vendor/bin/phpunit --testsuite ${suite}"
-    else
-        docker compose -f docker-compose.test.yml run --rm test
+        cmd="composer install --no-interaction --no-progress && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/www vendor/bin/phpunit --testsuite ${suite} ${junit} ${cov}"
     fi
+    docker compose -f docker-compose.test.yml run --rm test bash -c "$cmd"
 }
 
 run_e2e() {
     echo "==> Playwright E2E (fresh Turtle stack)"
     cleanup
-    docker compose -f docker-compose.e2e.yml run --rm playwright
+    local e2e_status=0
+    docker compose -f docker-compose.e2e.yml run --rm playwright || e2e_status=$?
+    build_dashboard || true
     cleanup
+    return $e2e_status
+}
+
+build_dashboard() {
+    echo "==> Building test dashboard"
+    if command -v node >/dev/null 2>&1; then
+        node e2e/dashboard/build-dashboard.mjs             --manifest e2e/dashboard/scope.manifest.json             --playwright e2e/test-results/results.json             --phpunit-junit test-results/phpunit-junit.xml             --php-coverage coverage/coverage-summary.json             --out docs/test-dashboard
+    else
+        echo "    (node not found; skipping dashboard build)"
+    fi
 }
 
 case "$MODE" in
@@ -55,6 +70,7 @@ case "$MODE" in
     integration) run_phpunit Integration ;;
     phpunit)     run_phpunit ;;
     e2e)         run_e2e ;;
+    dashboard)   build_dashboard ;;
     all)         run_phpunit; run_e2e ;;
 esac
 

@@ -1,0 +1,443 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.cwd();
+const args = process.argv.slice(2);
+const getArg = (name, def) => {
+  const i = args.indexOf(name);
+  return i >= 0 && args[i + 1] ? args[i + 1] : def;
+};
+
+const manifestPath = path.resolve(root, getArg('--manifest', 'e2e/dashboard/scope.manifest.json'));
+const playwrightPath = path.resolve(root, getArg('--playwright', 'e2e/test-results/results.json'));
+const outDir = path.resolve(root, getArg('--out', 'docs/test-dashboard'));
+const historyPath = path.resolve(outDir, 'history.json');
+const phpunitJunitPath = path.resolve(root, getArg('--phpunit-junit', 'test-results/phpunit-junit.xml'));
+const phpCoveragePath = path.resolve(root, getArg('--php-coverage', 'coverage/coverage-summary.json'));
+const phpCloverPath = path.resolve(root, getArg('--php-clover', 'coverage/clover.xml'));
+const maxHistory = Number(getArg('--max-history', '30'));
+
+function readJson(p) {
+  if (!fs.existsSync(p)) return null;
+  return JSON.parse(fs.readFileSync(p, 'utf8'));
+}
+
+function readText(p) {
+  if (!fs.existsSync(p)) return null;
+  return fs.readFileSync(p, 'utf8');
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function walkSuite(suite, out = []) {
+  for (const spec of suite.specs || []) out.push(spec);
+  for (const child of suite.suites || []) walkSuite(child, out);
+  return out;
+}
+
+function specFile(spec) {
+  // Playwright json spec.file is absolute or relative; normalize to basename/relative.
+  const f = spec.file || '';
+  return f.replace(/\\/g, '/').split('/e2e/tests/').pop() || path.basename(f);
+}
+
+function collectPlaywright(report) {
+  if (!report) return { stats: { passed:0, failed:0, skipped:0, flaky:0, total:0, durationMs:0 }, specs: [], byFile: new Map(), tests: [], rawStats: {} };
+  const specs = [];
+  for (const suite of report.suites || []) walkSuite(suite, specs);
+  const byFile = new Map();
+  const tests = [];
+  for (const spec of specs) {
+    const file = specFile(spec);
+    const entry = byFile.get(file) || { file, passed: 0, failed: 0, skipped: 0, flaky: 0, total: 0, durationMs: 0, tests: [] };
+    for (const test of spec.tests || []) {
+      const results = test.results || [];
+      const last = results[results.length - 1] || {};
+      const status = test.status === 'expected' ? (last.status === 'skipped' ? 'skipped' : 'passed')
+        : test.status === 'flaky' ? 'flaky'
+        : test.status === 'skipped' ? 'skipped' : 'failed';
+      const dur = results.reduce((a, r) => a + (r.duration || 0), 0);
+      entry.total++;
+      entry.durationMs += dur;
+      if (status === 'passed') entry.passed++;
+      else if (status === 'skipped') entry.skipped++;
+      else if (status === 'flaky') { entry.flaky++; entry.passed++; }
+      else entry.failed++;
+      const row = { file, title: [...(spec.titlePath ? spec.titlePath() : []), spec.title].filter(Boolean).join(' › ') || spec.title, status, durationMs: dur };
+      // titlePath isn't in JSON; build manually
+      row.title = spec.title;
+      row.fullTitle = `${file} :: ${spec.title}`;
+      entry.tests.push(row);
+      tests.push(row);
+    }
+    byFile.set(file, entry);
+  }
+  const stats = report.stats || {};
+  // compute from tests if stats missing
+  const totals = { passed: 0, failed: 0, skipped: 0, flaky: 0, total: 0, durationMs: 0 };
+  for (const f of byFile.values()) { totals.passed += f.passed; totals.failed += f.failed; totals.skipped += f.skipped; totals.flaky += f.flaky; totals.total += f.total; totals.durationMs += f.durationMs; }
+  if (stats.duration != null) totals.durationMs = stats.duration;
+  if (stats.expected != null) { /* keep computed */ }
+  return { stats: totals, specs, byFile, tests, rawStats: stats };
+}
+
+function parsePhpunitJunit(xml) {
+  if (!xml) return null;
+  // very small parse: read testsuite/tests/testcases attributes
+  const suiteMatch = xml.match(/<testsuites?[^>]*\btests="(\d+)"[^>]*\bassertions="(\d+)"[^>]*\bfailures="(\d+)"[^>]*\berrors="(\d+)"[^>]*\bskipped="(\d+)"/);
+  if (suiteMatch) {
+    return { tests: +suiteMatch[1], assertions: +suiteMatch[2], failures: +suiteMatch[3], errors: +suiteMatch[4], skipped: +suiteMatch[5] };
+  }
+  // fallback: sum testcase
+  const tests = (xml.match(/<testcase\b/g) || []).length;
+  const failures = (xml.match(/<failure\b/g) || []).length;
+  const errors = (xml.match(/<error\b/g) || []).length;
+  const skipped = (xml.match(/<skipped\b/g) || []).length;
+  if (!tests && !failures && !errors) return null;
+  return { tests, assertions: null, failures, errors, skipped };
+}
+
+function readPhpCoverage(summary) {
+  if (!summary) return null;
+  // support PHPUnit coverage-summary.json (clover-like summary) or simple format
+  if (summary.total && summary.total.lines) {
+    const l = summary.total.lines;
+    const f = summary.total.functions || summary.total.methods;
+    return {
+      linesPct: l.pct ?? (l.total ? (l.covered / l.total * 100) : null),
+      linesCovered: l.covered, linesTotal: l.total,
+      functionsPct: f ? (f.pct ?? (f.total ? (f.covered / f.total * 100) : null)) : null,
+      functionsCovered: f?.covered, functionsTotal: f?.total,
+    };
+  }
+  // support our own simplified format
+  if (summary.linesPct != null) return summary;
+  return null;
+}
+
+function parseClover(xml) {
+  if (!xml) return null;
+  const m = xml.match(/<metrics[^>]*\blines-covered="(\d+)"[^>]*\bstatements="(\d+)"[^>]*\bmethods="(\d+)"[^>]*\bcoveredmethods="(\d+)"/);
+  if (m) {
+    const linesCovered = +m[1], linesTotal = +m[2], functionsTotal = +m[3], functionsCovered = +m[4];
+    return { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
+  }
+  // alternative attribute order
+  const m2 = xml.match(/<metrics[^>]*\bstatements="(\d+)"[^>]*\bcoveredstatements="(\d+)"[^>]*\bmethods="(\d+)"[^>]*\bcoveredmethods="(\d+)"/);
+  if (m2) {
+    const linesTotal=+m2[1], linesCovered=+m2[2], functionsTotal=+m2[3], functionsCovered=+m2[4];
+    return { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
+  }
+  return null;
+}
+
+function fmtPct(v) { return v == null || Number.isNaN(v) ? '—' : `${Number(v).toFixed(1)}%`; }
+function fmtDur(ms) {
+  if (ms == null) return '—';
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60); const rs = s % 60;
+  return `${m}m ${rs}s`;
+}
+
+function badge(status) {
+  const map = { passed: ['PASS','b-pass'], failed: ['FAIL','b-fail'], skipped: ['SKIP','b-skip'], mixed: ['MIXED','b-warn'], not_run: ['NOT RUN','b-skip'] };
+  const [label, cls] = map[status] || ['UNKNOWN','b-skip'];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function statusForFiles(files, byFile) {
+  let saw = false, failed = false, passed = false, skippedOnly = true;
+  for (const f of files) {
+    const e = byFile.get(f);
+    if (!e) continue;
+    saw = true;
+    if (e.failed > 0) failed = true;
+    if (e.passed > 0) { passed = true; skippedOnly = false; }
+    if (e.skipped > 0 && e.passed === 0 && e.failed === 0) { /* skipped only */ }
+    if (e.total > e.skipped) skippedOnly = false;
+  }
+  if (!saw) return 'not_run';
+  if (failed) return 'failed';
+  if (passed) return 'passed';
+  if (skippedOnly) return 'skipped';
+  return 'mixed';
+}
+
+function aggregateFiles(files, byFile) {
+  const agg = { passed:0, failed:0, skipped:0, total:0, durationMs:0 };
+  for (const f of files) { const e = byFile.get(f); if (!e) continue; agg.passed+=e.passed; agg.failed+=e.failed; agg.skipped+=e.skipped; agg.total+=e.total; agg.durationMs+=e.durationMs; }
+  return agg;
+}
+
+const manifest = readJson(manifestPath);
+if (!manifest) { console.error(`Manifest not found: ${manifestPath}`); process.exit(1); }
+const playwright = collectPlaywright(readJson(playwrightPath));
+const phpunit = parsePhpunitJunit(readText(phpunitJunitPath));
+const phpCoverage = readPhpCoverage(readJson(phpCoveragePath)) || parseClover(readText(phpCloverPath));
+
+const now = new Date();
+const runId = process.env.GITHUB_RUN_ID || null;
+const runNumber = process.env.GITHUB_RUN_NUMBER || null;
+const sha = process.env.GITHUB_SHA ? process.env.GITHUB_SHA.slice(0, 12) : (process.env.GIT_SHA || null);
+const ref = process.env.GITHUB_REF_NAME || process.env.GIT_BRANCH || null;
+const repo = process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : (manifest.repo || '');
+
+const overallStatus = playwright.stats.total === 0 ? 'not_run' : (playwright.stats.failed > 0 ? 'failed' : 'passed');
+
+const summary = {
+  generatedAt: now.toISOString(),
+  runId, runNumber, sha, ref,
+  overallStatus,
+  playwright: playwright.stats,
+  phpunit,
+  phpCoverage,
+};
+
+fs.mkdirSync(outDir, { recursive: true });
+
+// history
+let history = readJson(historyPath);
+if (!Array.isArray(history)) history = [];
+const historyEntry = { ...summary };
+const last = history[history.length - 1];
+if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEntry.generatedAt || last.playwright.total !== historyEntry.playwright.total) {
+  history.push(historyEntry);
+  if (history.length > maxHistory) history = history.slice(-maxHistory);
+  fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
+}
+fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(summary, null, 2));
+
+const areaRows = (manifest.areas || []).map(area => {
+  const st = statusForFiles(area.specs || [], playwright.byFile);
+  const agg = aggregateFiles(area.specs || [], playwright.byFile);
+  return { ...area, status: st, ...agg };
+});
+const coveredAreas = areaRows.filter(a => a.status === 'passed').length;
+const totalAreas = areaRows.length;
+const functionalPct = totalAreas ? (coveredAreas / totalAreas * 100) : 0;
+
+const personaCards = (manifest.personas || []).map(p => {
+  const st = statusForFiles(p.specs || [], playwright.byFile);
+  const agg = aggregateFiles(p.specs || [], playwright.byFile);
+  return { ...p, status: st, ...agg };
+});
+
+function renderHistoryChart(history) {
+  const rows = history.slice(-20);
+  if (!rows.length) return '<p class="muted">No history yet.</p>';
+  const max = Math.max(1, ...rows.map(r => r.playwright?.total || 0));
+  const bars = rows.map(r => {
+    const p = r.playwright || {passed:0,failed:0,skipped:0,total:0};
+    const total = p.total || 0;
+    const h = (v) => Math.round((v / max) * 120);
+    const label = (r.sha || r.runNumber || '?').toString().slice(0,7);
+    const title = `${r.generatedAt} — ${p.passed}/${p.total} passed`;
+    return `<div class="hbar-wrap" title="${esc(title)}">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:${h(p.failed)}px"></div>
+        <div class="hbar-seg skip" style="height:${h(p.skipped)}px"></div>
+        <div class="hbar-seg pass" style="height:${h(p.passed)}px"></div>
+      </div>
+      <div class="hbar-label">${esc(label)}</div>
+    </div>`;
+  }).join('');
+  return `<div class="hchart">${bars}</div>
+  <div class="legend"><span><i class="dot pass"></i>Passed</span><span><i class="dot fail"></i>Failed</span><span><i class="dot skip"></i>Skipped</span></div>`;
+}
+
+const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(manifest.title || 'Turtle test dashboard')}</title>
+<style>
+  :root { --bg:#f6f8fb; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --pass:#1a9a5c; --fail:#d83a3a; --skip:#8b93a1; --warn:#d59e0b; --accent:#2f7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.4; }
+  .wrap { max-width:1280px; margin:0 auto; padding:24px; }
+  h1 { margin:0 0 6px; font-size:28px; }
+  h2 { margin:28px 0 12px; font-size:20px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  .meta { color:var(--muted); font-size:14px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .meta a { color:#2563eb; text-decoration:none; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .card h3 { margin:0 0 10px; font-size:15px; color:var(--muted); font-weight:600; }
+  .big { font-size:28px; font-weight:700; margin:4px 0; }
+  .small { color:var(--muted); font-size:13px; }
+  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; }
+  .b-pass { background:#e8f7ef; color:#167a4a; }
+  .b-fail { background:#fdebec; color:#c22f2f; }
+  .b-skip { background:#f1f3f5; color:#6b7280; }
+  .b-warn { background:#fff8e6; color:#a16207; }
+  .kpi-pass { color:var(--pass); }
+  .kpi-fail { color:var(--fail); }
+  .persona-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
+  .persona .head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .persona .name { font-size:17px; font-weight:700; margin:0; }
+  .persona .summary { color:var(--muted); font-size:13px; margin:4px 0 10px; }
+  .persona ul { margin:0; padding-left:18px; font-size:14px; }
+  .persona li { margin:5px 0; }
+  .persona .counts { margin-top:10px; font-size:13px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; font-size:14px; vertical-align:top; }
+  th { background:#fafbfc; color:var(--muted); font-weight:600; }
+  tr:last-child td { border-bottom:none; }
+  .muted { color:var(--muted); }
+  .hchart { display:flex; align-items:flex-end; gap:8px; min-height:140px; padding:10px 0; overflow-x:auto; }
+  .hbar-wrap { width:34px; flex:0 0 34px; text-align:center; }
+  .hbar-stack { display:flex; flex-direction:column; justify-content:flex-end; width:100%; border-radius:4px 4px 0 0; overflow:hidden; background:#eef1f4; }
+  .hbar-seg { width:100%; }
+  .hbar-seg.pass { background:var(--pass); }
+  .hbar-seg.fail { background:var(--fail); }
+  .hbar-seg.skip { background:var(--skip); }
+  .hbar-label { font-size:10px; color:var(--muted); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--muted); margin-top:6px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+  .dot.pass{background:var(--pass)} .dot.fail{background:var(--fail)} .dot.skip{background:var(--skip)}
+  .note { font-size:13px; color:var(--muted); background:#fbfcfd; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
+  code { background:#f3f4f6; padding:1px 5px; border-radius:4px; font-size:0.92em; }
+  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>${esc(manifest.title || 'Turtle test dashboard')}</h1>
+  <p class="sub">${esc(manifest.subtitle || '')}</p>
+  <div class="meta">
+    <span>Last run: <strong>${esc(summary.generatedAt)}</strong></span>
+    ${summary.ref ? `<span>Branch: <strong>${esc(summary.ref)}</strong></span>` : ''}
+    ${summary.sha ? `<span>Commit: <code>${esc(summary.sha)}</code></span>` : ''}
+    ${summary.runId && repo ? `<span><a href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a></span>` : ''}
+    ${repo ? `<span><a href="${esc(repo)}">Repository</a></span>` : ''}
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Overall status</h3>
+      <div class="big">${badge(overallStatus)}</div>
+      <div class="small">Latest automated run</div>
+    </div>
+    <div class="card">
+      <h3>Playwright E2E</h3>
+      <div class="big"><span class="kpi-pass">${playwright.stats.passed}</span> / ${playwright.stats.total} passed</div>
+      <div class="small">${playwright.stats.failed} failed · ${playwright.stats.skipped} skipped · ${fmtDur(playwright.stats.durationMs)}</div>
+    </div>
+    <div class="card">
+      <h3>PHPUnit</h3>
+      ${phpunit ? `<div class="big"><span class="kpi-pass">${phpunit.tests - phpunit.failures - phpunit.errors - phpunit.skipped}</span> / ${phpunit.tests} passed</div>
+      <div class="small">${phpunit.failures} failures · ${phpunit.errors} errors · ${phpunit.skipped} skipped${phpunit.assertions != null ? ` · ${phpunit.assertions} assertions` : ''}</div>`
+      : `<div class="big muted">—</div><div class="small">No PHPUnit report loaded for this run.</div>`}
+    </div>
+    <div class="card">
+      <h3>PHP code coverage</h3>
+      ${phpCoverage ? `<div class="big">${fmtPct(phpCoverage.linesPct)}</div>
+      <div class="small">Lines: ${phpCoverage.linesCovered ?? '—'} / ${phpCoverage.linesTotal ?? '—'}${phpCoverage.functionsPct != null ? ` · Functions: ${fmtPct(phpCoverage.functionsPct)}` : ''}</div>`
+      : `<div class="big muted">—</div><div class="small">No PHP coverage report loaded for this run.</div>`}
+    </div>
+    <div class="card">
+      <h3>Functional coverage (app areas)</h3>
+      <div class="big">${coveredAreas} / ${totalAreas}</div>
+      <div class="small">${fmtPct(functionalPct)} of listed app areas verified by passing E2E checks</div>
+    </div>
+  </div>
+
+  <h2>Verified user scope (plain language)</h2>
+  <p class="section-lead">This section explains what was checked for each kind of person who uses Turtle. It is written in plain language on purpose.</p>
+  <div class="persona-grid">
+    ${personaCards.map(p => `
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">${esc(p.label)}</p>
+          <div class="summary">${esc(p.summary)}</div>
+        </div>
+        ${badge(p.status)}
+      </div>
+      <ul>
+        ${p.checks.map(c => `<li>${esc(c)}</li>`).join('')}
+      </ul>
+      <div class="counts">${p.total ? `${p.passed}/${p.total} checks passed · ${p.failed} failed · ${p.skipped} skipped` : 'No automated checks mapped yet for this person.'}</div>
+    </div>`).join('')}
+  </div>
+
+  <h2>App area coverage</h2>
+  <p class="section-lead">Each area of the app we intend to cover, and whether the latest run verified it.</p>
+  <table>
+    <thead><tr><th>App area</th><th>Status</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Duration</th></tr></thead>
+    <tbody>
+      ${areaRows.map(a => `<tr>
+        <td>${esc(a.label)}</td>
+        <td>${badge(a.status)}</td>
+        <td>${a.total ? a.passed : '—'}</td>
+        <td>${a.total ? a.failed : '—'}</td>
+        <td>${a.total ? a.skipped : '—'}</td>
+        <td>${a.total ? fmtDur(a.durationMs) : '—'}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>
+
+  <h2>Playwright suites (by file)</h2>
+  <table>
+    <thead><tr><th>Suite / file</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Total</th><th>Duration</th></tr></thead>
+    <tbody>
+      ${[...playwright.byFile.values()].map(f => `<tr>
+        <td><code>${esc(f.file)}</code></td>
+        <td>${f.passed}</td>
+        <td>${f.failed}</td>
+        <td>${f.skipped}</td>
+        <td>${f.total}</td>
+        <td>${fmtDur(f.durationMs)}</td>
+      </tr>`).join('') || `<tr><td colspan="6" class="muted">No Playwright results loaded. Run the E2E tests to generate <code>e2e/test-results/results.json</code>.</td></tr>`}
+    </tbody>
+  </table>
+
+  <h2>Recent runs</h2>
+  <p class="section-lead">History is kept by the dashboard generator (last ${maxHistory} runs).</p>
+  ${renderHistoryChart(history)}
+  <table style="margin-top:14px;">
+    <thead><tr><th>When (UTC)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
+    <tbody>
+      ${history.slice().reverse().map(r => {
+        const pr = r.playwright || {};
+        const u = r.phpunit;
+        const c = r.phpCoverage;
+        const pText = pr.total != null ? `${pr.passed}/${pr.total} passed${pr.failed ? `, ${pr.failed} failed` : ''}` : '—';
+        const uText = u ? `${u.tests - u.failures - u.errors - u.skipped}/${u.tests} passed` : '—';
+        const cText = c ? fmtPct(c.linesPct) : '—';
+        return `<tr>
+          <td>${esc(r.generatedAt || '')}</td>
+          <td><code>${esc((r.sha || r.runNumber || '—').toString())}</code></td>
+          <td>${esc(pText)}</td>
+          <td>${esc(uText)}</td>
+          <td>${esc(cText)}</td>
+          <td>${badge(r.overallStatus || 'not_run')}</td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="6" class="muted">No runs recorded yet.</td></tr>`}
+    </tbody>
+  </table>
+
+  <h2>Notes</h2>
+  <div class="note">
+    <ul style="margin:0; padding-left:18px;">
+      <li><strong>What “verified” means:</strong> an automated check ran and passed for that area/person in the latest run. It does not mean every possible situation was tested.</li>
+      <li><strong>Safe test doubles:</strong> Google sign-in (OAuth) and real self-updates are checked with safe test doubles/UI checks, not against real external services or real upgrades.</li>
+      <li><strong>Coverage:</strong> “Functional coverage” counts app areas with passing E2E checks. “PHP code coverage” comes from PHPUnit/E2E instrumented runs when those reports are provided to the generator.</li>
+      <li><strong>How to reproduce:</strong> run <code>./scripts/test.sh</code> for the full suite, or <code>./scripts/test.sh e2e</code> for Playwright only.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>`;
+
+fs.writeFileSync(path.join(outDir, 'index.html'), html);
+fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
+console.log(`Dashboard written to ${path.join(outDir, 'index.html')}`);
+console.log(`  Playwright: ${playwright.stats.passed}/${playwright.stats.total} passed, ${playwright.stats.failed} failed, ${playwright.stats.skipped} skipped`);
+console.log(`  Areas covered: ${coveredAreas}/${totalAreas}`);

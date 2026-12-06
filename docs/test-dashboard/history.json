@@ -1,0 +1,20 @@
+[
+  {
+    "generatedAt": "2026-12-06T05:15:40.155Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "overallStatus": "not_run",
+    "playwright": {
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 0,
+      "durationMs": 0
+    },
+    "phpunit": null,
+    "phpCoverage": null
+  }
+]

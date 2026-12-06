@@ -1,0 +1,128 @@
+{
+  "product": "Turtle",
+  "title": "Turtle test dashboard",
+  "subtitle": "Automated checks that show what was tested, who it was tested for, and how the latest run went.",
+  "repo": "https://github.com/FalconChristmas/turtle",
+  "personas": [
+    {
+      "id": "public",
+      "label": "Someone looking for a home (not signed in)",
+      "summary": "A person visiting the website without an account.",
+      "checks": [
+        "Can browse available rental listings and see property photos.",
+        "Can open a listing to read details and view photos.",
+        "Can start a conversation about a property and get a private email link to come back to it.",
+        "Can reply to that conversation using their private link.",
+        "Can submit a rental application when applications are open.",
+        "Can go to the sign-in page and ask for a password reset.",
+        "Cannot see private account pages or other people's information."
+      ],
+      "specs": ["00-smoke.spec.ts", "10-public.spec.ts", "11-auth.spec.ts"]
+    },
+    {
+      "id": "resident",
+      "label": "Resident (tenant)",
+      "summary": "A person who lives in a property and signs in to their account.",
+      "checks": [
+        "Can sign in and see their home page.",
+        "Can see their property, lease, rent information, and documents they are allowed to access.",
+        "Can view shared resources.",
+        "Can create a maintenance request and follow up with comments and photos.",
+        "Can use messages and notifications.",
+        "Can update their own profile.",
+        "Cannot see staff/admin management pages or other people's private information."
+      ],
+      "specs": ["20-role-resident.spec.ts"]
+    },
+    {
+      "id": "maintenance",
+      "label": "Maintenance worker",
+      "summary": "A team member who handles repairs and upkeep.",
+      "checks": [
+        "Can sign in and see their home page.",
+        "Can see properties and tenants relevant to their work.",
+        "Can view, update, and comment on maintenance tickets (including internal notes and photos).",
+        "Can view preventive maintenance and record service.",
+        "Can use messages, notifications, and their own profile.",
+        "Cannot manage rent, leases, staff, system settings, or admin-only tools."
+      ],
+      "specs": ["21-role-maintenance.spec.ts"]
+    },
+    {
+      "id": "manager",
+      "label": "Property manager",
+      "summary": "A staff member who runs day-to-day property operations.",
+      "checks": [
+        "Can sign in and see their home page.",
+        "Can manage properties, photos, tenants, leases, and rent records for day-to-day work.",
+        "Can handle maintenance tickets, including assigning and updating them.",
+        "Can review rental applications and guest conversations.",
+        "Can manage resources, do-not-rent entries, calendar, and preventive maintenance.",
+        "Can use messages, notifications, and their own profile.",
+        "Cannot access administrator-only system settings, backups, updates, or admin controls."
+      ],
+      "specs": ["22-role-manager.spec.ts"]
+    },
+    {
+      "id": "landlord",
+      "label": "Landlord / owner",
+      "summary": "An owner who oversees properties and the people who manage them.",
+      "checks": [
+        "Can sign in and see their home page.",
+        "Can do the day-to-day management work a property manager can do.",
+        "Can also take higher-level actions they are allowed to (such as archiving/restoring records).",
+        "Can review applications, guest conversations, rent, and maintenance activity.",
+        "Cannot access administrator-only system settings, backups, updates, or admin controls."
+      ],
+      "specs": ["23-role-landlord.spec.ts"]
+    },
+    {
+      "id": "admin",
+      "label": "Administrator",
+      "summary": "The person who runs the whole system.",
+      "checks": [
+        "Can do everything the other roles can do.",
+        "Can manage staff and user access.",
+        "Can change system settings (mail, AI assistant, permissions, notifications, logging, applications, etc.).",
+        "Can run backups/restores and download logs.",
+        "Can check for and manage updates (tested safely, no real self-upgrade).",
+        "Can use 'View As' to see the app as another role.",
+        "Admin-only pages and actions are blocked for people who are not administrators."
+      ],
+      "specs": ["00-smoke.spec.ts", "30-admin-settings.spec.ts", "31-admin-management.spec.ts"]
+    },
+    {
+      "id": "impersonation",
+      "label": "Administrator checking another person's view",
+      "summary": "A safety check for the “View As” feature.",
+      "checks": [
+        "An administrator can temporarily view the app as a resident, maintenance worker, property manager, or landlord.",
+        "Stopping 'View As' returns the administrator to their own account.",
+        "The system blocks invalid or forbidden 'View As' actions (such as viewing as yourself or as another admin)."
+      ],
+      "specs": ["32-impersonation.spec.ts"]
+    }
+  ],
+  "areas": [
+    { "id": "setup", "label": "Install & setup wizard", "specs": ["00-smoke.spec.ts"] },
+    { "id": "auth", "label": "Sign in, sign out & password recovery", "specs": ["00-smoke.spec.ts", "11-auth.spec.ts"] },
+    { "id": "public", "label": "Public listings & guest conversations", "specs": ["00-smoke.spec.ts", "10-public.spec.ts"] },
+    { "id": "applications", "label": "Rental applications", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "dashboard", "label": "Home dashboard", "specs": ["00-smoke.spec.ts", "20-role-resident.spec.ts", "21-role-maintenance.spec.ts", "22-role-manager.spec.ts", "23-role-landlord.spec.ts"] },
+    { "id": "properties", "label": "Properties & photos", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "tenants", "label": "Tenants", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "leases", "label": "Leases & documents", "specs": ["31-admin-management.spec.ts"] },
+    { "id": "rent", "label": "Rent & payments", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "tickets", "label": "Maintenance tickets", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "staff", "label": "Staff management", "specs": ["31-admin-management.spec.ts"] },
+    { "id": "resources", "label": "Resources & do-not-rent", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "calendar_pm", "label": "Calendar & preventive maintenance", "specs": ["31-admin-management.spec.ts"] },
+    { "id": "messaging", "label": "Messages & notifications", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "guest_admin", "label": "Guest chat inbox (staff)", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
+    { "id": "profile", "label": "Profile & avatar", "specs": ["20-role-resident.spec.ts"] },
+    { "id": "settings", "label": "Admin settings, backup & logs", "specs": ["00-smoke.spec.ts", "30-admin-settings.spec.ts"] },
+    { "id": "updates", "label": "Updates (safe check)", "specs": ["30-admin-settings.spec.ts"] },
+    { "id": "impersonation", "label": "View As (impersonation)", "specs": ["32-impersonation.spec.ts"] },
+    { "id": "access", "label": "Role access boundaries", "specs": ["20-role-resident.spec.ts", "21-role-maintenance.spec.ts", "22-role-manager.spec.ts", "23-role-landlord.spec.ts"] }
+  ]
+}

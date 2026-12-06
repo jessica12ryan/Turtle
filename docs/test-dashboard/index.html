@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turtle test dashboard</title>
+<style>
+  :root { --bg:#f6f8fb; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --pass:#1a9a5c; --fail:#d83a3a; --skip:#8b93a1; --warn:#d59e0b; --accent:#2f7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.4; }
+  .wrap { max-width:1280px; margin:0 auto; padding:24px; }
+  h1 { margin:0 0 6px; font-size:28px; }
+  h2 { margin:28px 0 12px; font-size:20px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  .meta { color:var(--muted); font-size:14px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .meta a { color:#2563eb; text-decoration:none; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .card h3 { margin:0 0 10px; font-size:15px; color:var(--muted); font-weight:600; }
+  .big { font-size:28px; font-weight:700; margin:4px 0; }
+  .small { color:var(--muted); font-size:13px; }
+  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; }
+  .b-pass { background:#e8f7ef; color:#167a4a; }
+  .b-fail { background:#fdebec; color:#c22f2f; }
+  .b-skip { background:#f1f3f5; color:#6b7280; }
+  .b-warn { background:#fff8e6; color:#a16207; }
+  .kpi-pass { color:var(--pass); }
+  .kpi-fail { color:var(--fail); }
+  .persona-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
+  .persona .head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .persona .name { font-size:17px; font-weight:700; margin:0; }
+  .persona .summary { color:var(--muted); font-size:13px; margin:4px 0 10px; }
+  .persona ul { margin:0; padding-left:18px; font-size:14px; }
+  .persona li { margin:5px 0; }
+  .persona .counts { margin-top:10px; font-size:13px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; font-size:14px; vertical-align:top; }
+  th { background:#fafbfc; color:var(--muted); font-weight:600; }
+  tr:last-child td { border-bottom:none; }
+  .muted { color:var(--muted); }
+  .hchart { display:flex; align-items:flex-end; gap:8px; min-height:140px; padding:10px 0; overflow-x:auto; }
+  .hbar-wrap { width:34px; flex:0 0 34px; text-align:center; }
+  .hbar-stack { display:flex; flex-direction:column; justify-content:flex-end; width:100%; border-radius:4px 4px 0 0; overflow:hidden; background:#eef1f4; }
+  .hbar-seg { width:100%; }
+  .hbar-seg.pass { background:var(--pass); }
+  .hbar-seg.fail { background:var(--fail); }
+  .hbar-seg.skip { background:var(--skip); }
+  .hbar-label { font-size:10px; color:var(--muted); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--muted); margin-top:6px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+  .dot.pass{background:var(--pass)} .dot.fail{background:var(--fail)} .dot.skip{background:var(--skip)}
+  .note { font-size:13px; color:var(--muted); background:#fbfcfd; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
+  code { background:#f3f4f6; padding:1px 5px; border-radius:4px; font-size:0.92em; }
+  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Turtle test dashboard</h1>
+  <p class="sub">Automated checks that show what was tested, who it was tested for, and how the latest run went.</p>
+  <div class="meta">
+    <span>Last run: <strong>2026-12-06T05:15:40.155Z</strong></span>
+    
+    
+    
+    <span><a href="https://github.com/FalconChristmas/turtle">Repository</a></span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Overall status</h3>
+      <div class="big"><span class="badge b-skip">NOT RUN</span></div>
+      <div class="small">Latest automated run</div>
+    </div>
+    <div class="card">
+      <h3>Playwright E2E</h3>
+      <div class="big"><span class="kpi-pass">0</span> / 0 passed</div>
+      <div class="small">0 failed · 0 skipped · 0s</div>
+    </div>
+    <div class="card">
+      <h3>PHPUnit</h3>
+      <div class="big muted">—</div><div class="small">No PHPUnit report loaded for this run.</div>
+    </div>
+    <div class="card">
+      <h3>PHP code coverage</h3>
+      <div class="big muted">—</div><div class="small">No PHP coverage report loaded for this run.</div>
+    </div>
+    <div class="card">
+      <h3>Functional coverage (app areas)</h3>
+      <div class="big">0 / 20</div>
+      <div class="small">0.0% of listed app areas verified by passing E2E checks</div>
+    </div>
+  </div>
+
+  <h2>Verified user scope (plain language)</h2>
+  <p class="section-lead">This section explains what was checked for each kind of person who uses Turtle. It is written in plain language on purpose.</p>
+  <div class="persona-grid">
+    
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">Someone looking for a home (not signed in)</p>
+          <div class="summary">A person visiting the website without an account.</div>
+        </div>
+        <span class="badge b-skip">NOT RUN</span>
+      </div>
+      <ul>
+        <li>Can browse available rental listings and see property photos.</li><li>Can open a listing to read details and view photos.</li><li>Can start a conversation about a property and get a private email link to come back to it.</li><li>Can reply to that conversation using their private link.</li><li>Can submit a rental application when applications are open.</li><li>Can go to the sign-in page and ask for a password reset.</li><li>Cannot see private account pages or other people&#39;s information.</li>
+      </ul>
+      <div class="counts">No automated checks mapped yet for this person.</div>
+    </div>
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">Resident (tenant)</p>
+          <div class="summary">A person who lives in a property and signs in to their account.</div>
+        </div>
+        <span class="badge b-skip">NOT RUN</span>
+      </div>
+      <ul>
+        <li>Can sign in and see their home page.</li><li>Can see their property, lease, rent information, and documents they are allowed to access.</li><li>Can view shared resources.</li><li>Can create a maintenance request and follow up with comments and photos.</li><li>Can use messages and notifications.</li><li>Can update their own profile.</li><li>Cannot see staff/admin management pages or other people&#39;s private information.</li>
+      </ul>
+      <div class="counts">No automated checks mapped yet for this person.</div>
+    </div>
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">Maintenance worker</p>
+          <div class="summary">A team member who handles repairs and upkeep.</div>
+        </div>
+        <span class="badge b-skip">NOT RUN</span>
+      </div>
+      <ul>
+        <li>Can sign in and see their home page.</li><li>Can see properties and tenants relevant to their work.</li><li>Can view, update, and comment on maintenance tickets (including internal notes and photos).</li><li>Can view preventive maintenance and record service.</li><li>Can use messages, notifications, and their own profile.</li><li>Cannot manage rent, leases, staff, system settings, or admin-only tools.</li>
+      </ul>
+      <div class="counts">No automated checks mapped yet for this person.</div>
+    </div>
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">Property manager</p>
+          <div class="summary">A staff member who runs day-to-day property operations.</div>
+        </div>
+        <span class="badge b-skip">NOT RUN</span>
+      </div>
+      <ul>
+        <li>Can sign in and see their home page.</li><li>Can manage properties, photos, tenants, leases, and rent records for day-to-day work.</li><li>Can handle maintenance tickets, including assigning and updating them.</li><li>Can review rental applications and guest conversations.</li><li>Can manage resources, do-not-rent entries, calendar, and preventive maintenance.</li><li>Can use messages, notifications, and their own profile.</li><li>Cannot access administrator-only system settings, backups, updates, or admin controls.</li>
+      </ul>
+      <div class="counts">No automated checks mapped yet for this person.</div>
+    </div>
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">Landlord / owner</p>
+          <div class="summary">An owner who oversees properties and the people who manage them.</div>
+        </div>
+        <span class="badge b-skip">NOT RUN</span>
+      </div>
+      <ul>
+        <li>Can sign in and see their home page.</li><li>Can do the day-to-day management work a property manager can do.</li><li>Can also take higher-level actions they are allowed to (such as archiving/restoring records).</li><li>Can review applications, guest conversations, rent, and maintenance activity.</li><li>Cannot access administrator-only system settings, backups, updates, or admin controls.</li>
+      </ul>
+      <div class="counts">No automated checks mapped yet for this person.</div>
+    </div>
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">Administrator</p>
+          <div class="summary">The person who runs the whole system.</div>
+        </div>
+        <span class="badge b-skip">NOT RUN</span>
+      </div>
+      <ul>
+        <li>Can do everything the other roles can do.</li><li>Can manage staff and user access.</li><li>Can change system settings (mail, AI assistant, permissions, notifications, logging, applications, etc.).</li><li>Can run backups/restores and download logs.</li><li>Can check for and manage updates (tested safely, no real self-upgrade).</li><li>Can use &#39;View As&#39; to see the app as another role.</li><li>Admin-only pages and actions are blocked for people who are not administrators.</li>
+      </ul>
+      <div class="counts">No automated checks mapped yet for this person.</div>
+    </div>
+    <div class="card persona">
+      <div class="head">
+        <div>
+          <p class="name">Administrator checking another person&#39;s view</p>
+          <div class="summary">A safety check for the “View As” feature.</div>
+        </div>
+        <span class="badge b-skip">NOT RUN</span>
+      </div>
+      <ul>
+        <li>An administrator can temporarily view the app as a resident, maintenance worker, property manager, or landlord.</li><li>Stopping &#39;View As&#39; returns the administrator to their own account.</li><li>The system blocks invalid or forbidden &#39;View As&#39; actions (such as viewing as yourself or as another admin).</li>
+      </ul>
+      <div class="counts">No automated checks mapped yet for this person.</div>
+    </div>
+  </div>
+
+  <h2>App area coverage</h2>
+  <p class="section-lead">Each area of the app we intend to cover, and whether the latest run verified it.</p>
+  <table>
+    <thead><tr><th>App area</th><th>Status</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Duration</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Install &amp; setup wizard</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Sign in, sign out &amp; password recovery</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Public listings &amp; guest conversations</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Rental applications</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Home dashboard</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Properties &amp; photos</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Tenants</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Leases &amp; documents</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Rent &amp; payments</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Maintenance tickets</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Staff management</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Resources &amp; do-not-rent</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Calendar &amp; preventive maintenance</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Messages &amp; notifications</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Guest chat inbox (staff)</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Profile &amp; avatar</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Admin settings, backup &amp; logs</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Updates (safe check)</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>View As (impersonation)</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr><tr>
+        <td>Role access boundaries</td>
+        <td><span class="badge b-skip">NOT RUN</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Playwright suites (by file)</h2>
+  <table>
+    <thead><tr><th>Suite / file</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Total</th><th>Duration</th></tr></thead>
+    <tbody>
+      <tr><td colspan="6" class="muted">No Playwright results loaded. Run the E2E tests to generate <code>e2e/test-results/results.json</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Recent runs</h2>
+  <p class="section-lead">History is kept by the dashboard generator (last 30 runs).</p>
+  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T05:15:40.155Z — 0/0 passed">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:0px"></div>
+        <div class="hbar-seg skip" style="height:0px"></div>
+        <div class="hbar-seg pass" style="height:0px"></div>
+      </div>
+      <div class="hbar-label">?</div>
+    </div></div>
+  <div class="legend"><span><i class="dot pass"></i>Passed</span><span><i class="dot fail"></i>Failed</span><span><i class="dot skip"></i>Skipped</span></div>
+  <table style="margin-top:14px;">
+    <thead><tr><th>When (UTC)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr>
+          <td>2026-12-06T05:15:40.155Z</td>
+          <td><code>—</code></td>
+          <td>0/0 passed</td>
+          <td>—</td>
+          <td>—</td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
+        </tr>
+    </tbody>
+  </table>
+
+  <h2>Notes</h2>
+  <div class="note">
+    <ul style="margin:0; padding-left:18px;">
+      <li><strong>What “verified” means:</strong> an automated check ran and passed for that area/person in the latest run. It does not mean every possible situation was tested.</li>
+      <li><strong>Safe test doubles:</strong> Google sign-in (OAuth) and real self-updates are checked with safe test doubles/UI checks, not against real external services or real upgrades.</li>
+      <li><strong>Coverage:</strong> “Functional coverage” counts app areas with passing E2E checks. “PHP code coverage” comes from PHPUnit/E2E instrumented runs when those reports are provided to the generator.</li>
+      <li><strong>How to reproduce:</strong> run <code>./scripts/test.sh</code> for the full suite, or <code>./scripts/test.sh e2e</code> for Playwright only.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
