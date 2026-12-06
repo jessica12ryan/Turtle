@@ -143,9 +143,9 @@ $themePref = $themeUser['theme'] ?? 'system';
             position: fixed; z-index: 9999; pointer-events: none;
             background: #1f2937; color: #fff;
             padding: 4px 10px; border-radius: 6px;
-            font-size: 12px; line-height: 1.4; white-space: nowrap;
+            font-size: 12px; line-height: 1.4;
             opacity: 0; transition: opacity 0.12s ease;
-            max-width: 300px; white-space: normal;
+            max-width: 300px; white-space: pre-line;
             box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3);
         }
         #tooltip-el.show { opacity: 1; }
@@ -290,13 +290,16 @@ $themePref = $themeUser['theme'] ?? 'system';
         var spaceAbove = rect.top;
         var spaceBelow = window.innerHeight - rect.bottom;
         var tipW = tipRect.width || 200;
+        var tipH = tipRect.height || 30;
+        var inSidebar = !!el.closest('#sidebar');
+        var placeAbove = inSidebar ? (spaceAbove >= tipH + 8 || spaceAbove > spaceBelow) : (spaceAbove > spaceBelow);
 
         var top, left;
-        if (spaceBelow >= spaceAbove) {
-            top = rect.bottom + 6;
+        if (placeAbove) {
+            top = rect.top - 6 - tipH;
             ttp.className = 'tooltip-top';
         } else {
-            top = rect.top - 6 - (tipRect.height || 30);
+            top = rect.bottom + 6;
             ttp.className = 'tooltip-bottom';
         }
 

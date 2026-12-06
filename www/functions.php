@@ -1862,13 +1862,16 @@ function application_dnr_matches(array $appData, array $dnrEntries, ?string $mod
     return $matches;
 }
 
-function application_dnr_match_summary(array $matches): ?string
+/**
+ * @return list<array{severity: string, text: string}>
+ */
+function application_dnr_match_lines(array $matches): array
 {
     if ($matches === []) {
-        return null;
+        return [];
     }
 
-    $parts = [];
+    $lines = [];
     $seen = [];
     foreach ($matches as $match) {
         $person = (string)($match['person_name'] ?? '');
@@ -1887,19 +1890,31 @@ function application_dnr_match_summary(array $matches): ?string
         $seen[$key] = true;
 
         if ($severity === 'exact') {
-            $parts[] = __('Possible exact match on Do Not Rent list: :person matches ":dnr".', [
+            $text = __('Possible exact match on Do Not Rent list: :person matches ":dnr".', [
                 ':person' => $label,
                 ':dnr' => $dnrName,
             ]);
         } else {
-            $parts[] = __('Possible partial match on Do Not Rent list: :person matches ":dnr".', [
+            $text = __('Possible partial match on Do Not Rent list: :person matches ":dnr".', [
                 ':person' => $label,
                 ':dnr' => $dnrName,
             ]);
         }
+
+        $lines[] = ['severity' => $severity, 'text' => $text];
     }
 
-    return implode(' ', $parts);
+    return $lines;
+}
+
+function application_dnr_match_summary(array $matches): ?string
+{
+    $lines = application_dnr_match_lines($matches);
+    if ($lines === []) {
+        return null;
+    }
+
+    return implode("\n", array_column($lines, 'text'));
 }
 
 function application_dnr_highest_severity(array $matches): ?string

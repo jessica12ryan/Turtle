@@ -105,4 +105,38 @@ final class ApplicationDnrMatchTest extends TestCase
         self::assertSame('partial', application_dnr_highest_severity([['severity' => 'partial']]));
         self::assertNull(application_dnr_highest_severity([]));
     }
+
+    public function testMatchLinesAndSummaryReturnPerWarningLines(): void
+    {
+        $matches = [
+            [
+                'severity' => 'exact',
+                'role' => 'primary',
+                'person_name' => 'John Doe',
+                'dnr_name' => 'DOE, JOHN',
+                'dnr_id' => 1,
+            ],
+            [
+                'severity' => 'partial',
+                'role' => 'other_tenant',
+                'person_name' => 'Bob Smith',
+                'dnr_name' => 'Robert Smith',
+                'dnr_id' => 2,
+            ],
+        ];
+
+        $lines = application_dnr_match_lines($matches);
+
+        self::assertCount(2, $lines);
+        self::assertSame('exact', $lines[0]['severity']);
+        self::assertStringContainsString('John Doe', $lines[0]['text']);
+        self::assertStringContainsString('DOE, JOHN', $lines[0]['text']);
+        self::assertSame('partial', $lines[1]['severity']);
+        self::assertStringContainsString('Bob Smith (other tenant)', $lines[1]['text']);
+        self::assertStringContainsString('Robert Smith', $lines[1]['text']);
+
+        self::assertSame($lines[0]['text'] . "\n" . $lines[1]['text'], application_dnr_match_summary($matches));
+        self::assertNull(application_dnr_match_summary([]));
+        self::assertSame([], application_dnr_match_lines([]));
+    }
 }

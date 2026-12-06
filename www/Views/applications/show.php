@@ -73,19 +73,23 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
     </div>
 <?php endif; ?>
 
-<?php if ($dnrSummary !== null && $dnrOverallSeverity !== null): ?>
+<?php $dnrLines = application_dnr_match_lines($dnrMatches); ?>
+<?php if ($dnrLines !== [] && $dnrOverallSeverity !== null): ?>
     <div class="mb-6 rounded-lg border p-4 <?= $dnrOverallSeverity === 'exact' ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200' : 'bg-yellow-50 border-yellow-200 text-yellow-800 dark:bg-yellow-900/20 dark:border-yellow-800 dark:text-yellow-200' ?>">
-        <div class="flex items-start gap-3">
-            <span class="inline-flex shrink-0 mt-0.5 <?= $dnrOverallSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>">
-                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
-                </svg>
-            </span>
-            <div>
-                <p class="font-medium"><?= $dnrOverallSeverity === 'exact' ? __('Possible exact Do Not Rent match') : __('Possible partial Do Not Rent match') ?></p>
-                <p class="text-sm mt-1"><?= h($dnrSummary) ?></p>
-            </div>
-        </div>
+        <p class="font-medium"><?= $dnrOverallSeverity === 'exact' ? __('Possible exact Do Not Rent match') : __('Possible partial Do Not Rent match') ?></p>
+        <ul class="mt-2 space-y-2 text-sm">
+            <?php foreach ($dnrLines as $dnrLine): ?>
+                <?php $lineSeverity = ($dnrLine['severity'] ?? '') === 'exact' ? 'exact' : 'partial'; ?>
+                <li class="flex items-start gap-2">
+                    <span class="inline-flex shrink-0 mt-0.5 <?= $lineSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                        </svg>
+                    </span>
+                    <span><?= h((string)($dnrLine['text'] ?? '')) ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
     </div>
 <?php endif; ?>
 
@@ -102,7 +106,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
                     <?php $primaryDnrSeverity = application_dnr_highest_severity($dnrPrimaryMatches); ?>
                     <?php $primaryDnrTooltip = application_dnr_match_summary($dnrPrimaryMatches); ?>
                     <?php if ($primaryDnrSeverity !== null && $primaryDnrTooltip !== null): ?>
-                        <span class="inline-flex shrink-0 <?= $primaryDnrSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($primaryDnrTooltip) ?>" title="<?= h($primaryDnrTooltip) ?>" aria-label="<?= h($primaryDnrTooltip) ?>">
+                        <span class="inline-flex shrink-0 <?= $primaryDnrSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($primaryDnrTooltip) ?>" aria-label="<?= h($primaryDnrTooltip) ?>">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                 <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
                             </svg>
@@ -269,7 +273,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
                     <span class="inline-flex items-center gap-1.5">
                         <span><?= __('Tenant') ?> #<?= $i + 2 ?>: <?= h($t['first_name']) ?> <?= h($t['last_name']) ?></span>
                         <?php if ($otherSeverity !== null && $otherTooltip !== null): ?>
-                            <span class="inline-flex shrink-0 <?= $otherSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($otherTooltip) ?>" title="<?= h($otherTooltip) ?>" aria-label="<?= h($otherTooltip) ?>">
+                            <span class="inline-flex shrink-0 <?= $otherSeverity === 'exact' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400' ?>" data-tooltip="<?= h($otherTooltip) ?>" aria-label="<?= h($otherTooltip) ?>">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                     <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
                                 </svg>
