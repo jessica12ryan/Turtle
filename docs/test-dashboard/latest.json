@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T08:24:50.106Z",
+  "generatedAt": "2026-12-06T09:16:57.488Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
@@ -7,19 +7,20 @@
   "commitMessage": null,
   "overallStatus": "passed",
   "playwright": {
-    "passed": 56,
+    "passed": 62,
     "failed": 0,
     "skipped": 1,
     "flaky": 0,
-    "total": 57,
-    "durationMs": 104951.674
+    "total": 63,
+    "durationMs": 110355.90400000001
   },
   "phpunit": null,
   "phpCoverage": null,
-  "lastGreenAt": "2026-12-06T08:24:50.106Z",
+  "a11yWarnings": 7,
+  "lastGreenAt": "2026-12-06T09:16:57.488Z",
   "stability": {
-    "recentRuns": 9,
-    "passedRuns": 2,
-    "failedRuns": 5
+    "recentRuns": 10,
+    "passedRuns": 3,
+    "failedRuns": 7
   }
 }

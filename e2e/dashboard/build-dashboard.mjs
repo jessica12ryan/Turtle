@@ -11,6 +11,7 @@ const getArg = (name, def) => {
 
 const manifestPath = path.resolve(root, getArg('--manifest', 'e2e/dashboard/scope.manifest.json'));
 const playwrightPath = path.resolve(root, getArg('--playwright', 'e2e/test-results/results.json'));
+const a11yPath = path.resolve(root, getArg('--a11y', 'e2e/test-results/a11y-warnings.json'));
 const outDir = path.resolve(root, getArg('--out', 'docs/test-dashboard'));
 const historyPath = path.resolve(outDir, 'history.json');
 const phpunitJunitPath = path.resolve(root, getArg('--phpunit-junit', 'test-results/phpunit-junit.xml'));
@@ -225,6 +226,7 @@ function aggregateFiles(files, byFile) {
 const manifest = readJson(manifestPath);
 if (!manifest) { console.error(`Manifest not found: ${manifestPath}`); process.exit(1); }
 const playwright = collectPlaywright(readJson(playwrightPath));
+const a11yWarnings = Array.isArray(readJson(a11yPath)) ? readJson(a11yPath) : [];
 const phpunit = parsePhpunitJunit(readText(phpunitJunitPath));
 const phpCoverage = readPhpCoverage(readJson(phpCoveragePath)) || parseClover(readText(phpCloverPath));
 
@@ -247,6 +249,7 @@ const summary = {
   playwright: playwright.stats,
   phpunit,
   phpCoverage: phpCoverage ? { linesPct: phpCoverage.linesPct, linesCovered: phpCoverage.linesCovered, linesTotal: phpCoverage.linesTotal, functionsPct: phpCoverage.functionsPct, functionsCovered: phpCoverage.functionsCovered, functionsTotal: phpCoverage.functionsTotal } : null,
+  a11yWarnings: Array.isArray(a11yWarnings) ? a11yWarnings.length : 0,
 };
 
 fs.mkdirSync(outDir, { recursive: true });
@@ -554,6 +557,35 @@ const html = `<!doctype html>
   <h2>Coverage trend</h2>
   <p class="section-lead">PHP line coverage % over recent runs (when coverage data is recorded).</p>
   ${renderCoverageChart(history)}
+
+  <h2>A11y warnings (non-blocking)</h2>
+  <p class="section-lead">Serious/moderate accessibility findings detected by axe smoke checks. These are reported but do not fail the run; critical issues do fail.</p>
+  <table class="report-table">
+    <thead><tr><th>Page</th><th>Impact</th><th>Rule</th><th>Nodes</th><th>Help</th></tr></thead>
+    <tbody>
+      ${(Array.isArray(a11yWarnings) && a11yWarnings.length) ? a11yWarnings.slice(0,80).map(w => `<tr>
+        <td><code>${esc(w.page)}</code></td>
+        <td>${esc(w.impact)}</td>
+        <td><code>${esc(w.id)}</code></td>
+        <td>${esc(String(w.nodes ?? ''))}</td>
+        <td>${esc(w.help || '')}</td>
+      </tr>`).join('') : '<tr><td colspan="5" class="muted">No non-blocking a11y warnings recorded.</td></tr>'}
+    </tbody>
+  </table>
+
+  <h2>Slowest tests</h2>
+  <p class="section-lead">Top slowest Playwright tests in this run (useful for spotting regressions/timeouts).</p>
+  <table class="report-table">
+    <thead><tr><th>Time</th><th>Status</th><th>Suite</th><th>Test</th></tr></thead>
+    <tbody>
+    ${[...playwright.tests].sort((a,b)=> (b.durationMs||0)-(a.durationMs||0)).slice(0,10).map(r => `<tr>
+      <td>${fmtDur(r.durationMs)}</td>
+      <td><span class="status ${r.status}">${esc(r.status)}</span></td>
+      <td>${esc(r.suite)}</td>
+      <td>${esc(r.title)}</td>
+    </tr>`).join('') || '<tr><td colspan="4">No test results.</td></tr>'}
+    </tbody>
+  </table>
 
   <h2>Known gaps / safe test doubles</h2>
   <div class="note">

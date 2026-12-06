@@ -42,4 +42,14 @@ test.describe('Access control boundaries', () => {
     // If the app allows viewing, at least ensure it's not an admin-only leak; prefer blocked.
     expect(blocked, `Resident should not access another tenant ticket (status ${status}, url ${url})`).toBeTruthy();
   });
+
+  test('resident cannot POST to admin-only endpoints (IDOR/CSRF boundary)', async ({ page }) => {
+    await login(page, seeded.tenant.email, seeded.tenant.password);
+    // Try to create a resource as resident (should be forbidden)
+    const res = await page.request.post('/resources', { form: { name: 'x', url: 'https://example.com' }, maxRedirects: 0 });
+    expect([302, 403]).toContain(res.status());
+    if (res.status() === 302) {
+      expect(res.headers()['location'] || '').not.toContain('/resources?');
+    }
+  });
 });

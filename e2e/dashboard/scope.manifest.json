@@ -24,7 +24,9 @@
         "14-responsive.spec.ts",
         "15-accessibility.spec.ts",
         "36-auth-lifecycle.spec.ts",
-        "16-ui-modes.spec.ts"
+        "16-ui-modes.spec.ts",
+        "39-public-application.spec.ts",
+        "40-guest-chat-flow.spec.ts"
       ]
     },
     {
@@ -117,7 +119,10 @@
         "15-accessibility.spec.ts",
         "37-security-csrf.spec.ts",
         "16-ui-modes.spec.ts",
-        "38-crud-edges.spec.ts"
+        "38-crud-edges.spec.ts",
+        "42-admin-ops.spec.ts",
+        "40-guest-chat-flow.spec.ts",
+        "39-public-application.spec.ts"
       ]
     },
     {
@@ -167,7 +172,8 @@
         "00-smoke.spec.ts",
         "31-admin-management.spec.ts",
         "35-lifecycle-crud.spec.ts",
-        "38-crud-edges.spec.ts"
+        "38-crud-edges.spec.ts",
+        "39-public-application.spec.ts"
       ]
     },
     {
@@ -321,6 +327,25 @@
       "specs": [
         "37-security-csrf.spec.ts",
         "34-access-control.spec.ts"
+      ]
+    },
+    {
+      "id": "guest-chat",
+      "label": "Guest chat",
+      "specs": [
+        "31-admin-management.spec.ts",
+        "33-admin-lifecycle.spec.ts",
+        "38-crud-edges.spec.ts",
+        "40-guest-chat-flow.spec.ts"
+      ]
+    },
+    {
+      "id": "rent-maintenance",
+      "label": "Rent / maintenance operations",
+      "specs": [
+        "31-admin-management.spec.ts",
+        "33-admin-lifecycle.spec.ts",
+        "42-admin-ops.spec.ts"
       ]
     }
   ]

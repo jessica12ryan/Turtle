@@ -163,5 +163,125 @@
     },
     "phpunit": null,
     "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T09:12:48.858Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 58,
+      "failed": 4,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 204821.576
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:12:52.039Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 58,
+      "failed": 4,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 204821.576
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:13:04.398Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 58,
+      "failed": 4,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 204821.576
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:13:07.227Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 58,
+      "failed": 4,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 204821.576
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:13:16.239Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 58,
+      "failed": 4,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 204821.576
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:16:57.488Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "passed",
+    "playwright": {
+      "passed": 62,
+      "failed": 0,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 110355.90400000001
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
   }
 ]
