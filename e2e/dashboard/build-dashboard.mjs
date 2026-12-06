@@ -140,19 +140,32 @@ function readPhpCoverage(summary) {
 
 function parseClover(xml) {
   if (!xml) return null;
-  const m = xml.match(/<metrics[^>]*\blines-covered="(\d+)"[^>]*\bstatements="(\d+)"[^>]*\bmethods="(\d+)"[^>]*\bcoveredmethods="(\d+)"/);
+  // Attribute order varies (PHPUnit 11 puts methods before statements), so parse by name.
+  const attr = (attrs, name) => { const m = attrs.match(new RegExp(`\\b${name}="(\\d+)"`)); return m ? +m[1] : null; };
   let total = null;
-  if (m) {
-    const linesCovered = +m[1], linesTotal = +m[2], functionsTotal = +m[3], functionsCovered = +m[4];
-    total = { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
-  } else {
-    const m2 = xml.match(/<metrics[^>]*\bstatements="(\d+)"[^>]*\bcoveredstatements="(\d+)"[^>]*\bmethods="(\d+)"[^>]*\bcoveredmethods="(\d+)"/);
-    if (m2) {
-      const linesTotal=+m2[1], linesCovered=+m2[2], functionsTotal=+m2[3], functionsCovered=+m2[4];
-      total = { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
-    }
+  const metricsTags = [...xml.matchAll(/<metrics([^>]*)\/>/g)].map(x => x[1]);
+  // Prefer project-level metrics (has files="..." or is last with statements/coveredstatements).
+  let best = null;
+  for (const attrs of metricsTags) {
+    const statements = attr(attrs, 'statements') ?? attr(attrs, 'lines-valid');
+    const covered = attr(attrs, 'coveredstatements') ?? attr(attrs, 'lines-covered');
+    if (statements == null || covered == null) continue;
+    const candidate = {
+      linesPct: statements ? (covered / statements * 100) : null,
+      linesCovered: covered,
+      linesTotal: statements,
+      functionsPct: attr(attrs, 'methods') != null ? ((attr(attrs, 'methods') ? (attr(attrs, 'coveredmethods') || 0) / attr(attrs, 'methods') * 100 : null)) : null,
+      functionsCovered: attr(attrs, 'coveredmethods'),
+      functionsTotal: attr(attrs, 'methods'),
+      hasFiles: attr(attrs, 'files') != null,
+    };
+    // Project-level metrics usually includes files=; otherwise keep last matching.
+    if (candidate.hasFiles || !best) best = candidate;
+    if (candidate.hasFiles) { best = candidate; break; }
   }
-  if (!total) return null;
+  if (!best) return null;
+  total = { linesPct: best.linesPct, linesCovered: best.linesCovered, linesTotal: best.linesTotal, functionsPct: best.functionsPct, functionsCovered: best.functionsCovered, functionsTotal: best.functionsTotal };
+
   // collect top uncovered files
   const files = [];
   const fileRe = /<file[^>]*name="([^"]+)"[^>]*>[\s\S]*?<metrics([^>]*)\/>/g;
