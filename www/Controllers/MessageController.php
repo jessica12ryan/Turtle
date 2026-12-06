@@ -307,11 +307,17 @@ class MessageController
 
         // Online recipients are notified by the messenger overlay (badge + sound).
         // Only offline recipients get a persisted notification record/email.
-        $recipientRole = highest_role($recipientUser) ?? (string)($recipient['role'] ?? '');
         if (!$this->isOnline($recipientId)) {
             $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
             notifyInApp($recipientId, 'new_message', $sender['name'] . ': ' . $snippet, 'message');
-            if (!empty($recipient['email']) && \shouldNotifyEmail('new_message', $recipientRole)) {
+            $emailAllowed = false;
+            foreach (effective_roles($recipientUser) as $role) {
+                if (\shouldNotifyEmail('new_message', $role)) {
+                    $emailAllowed = true;
+                    break;
+                }
+            }
+            if (!empty($recipient['email']) && $emailAllowed) {
                 Mailer::sendTemplate(
                     (string)$recipient['email'],
                     'New Message from ' . $sender['name'],
@@ -522,10 +528,16 @@ class MessageController
                 continue;
             }
             $recipientId = (int)$recipient['id'];
-            $recipientRole = \highest_role($recipient) ?? (string)($recipient['role'] ?? '');
             if (!$this->isOnline($recipientId)) {
                 notifyInApp($recipientId, 'new_message', $actor['name'] . ' (' . $groupName . '): ' . $snippet, 'message');
-                if (!empty($recipient['email']) && \shouldNotifyEmail('new_message', $recipientRole)) {
+                $emailAllowed = false;
+                foreach (\effective_roles($recipient) as $role) {
+                    if (\shouldNotifyEmail('new_message', $role)) {
+                        $emailAllowed = true;
+                        break;
+                    }
+                }
+                if (!empty($recipient['email']) && $emailAllowed) {
                     Mailer::sendTemplate(
                         (string)$recipient['email'],
                         'New ' . $groupName . ' group message from ' . $actor['name'],
