@@ -17,7 +17,11 @@
         "Can go to the sign-in page and ask for a password reset.",
         "Cannot see private account pages or other people's information."
       ],
-      "specs": ["00-smoke.spec.ts", "10-public.spec.ts", "11-auth.spec.ts"]
+      "specs": [
+        "00-smoke.spec.ts",
+        "10-public.spec.ts",
+        "11-auth.spec.ts"
+      ]
     },
     {
       "id": "resident",
@@ -32,7 +36,10 @@
         "Can update their own profile.",
         "Cannot see staff/admin management pages or other people's private information."
       ],
-      "specs": ["20-role-resident.spec.ts"]
+      "specs": [
+        "20-role-resident.spec.ts",
+        "12-profile.spec.ts"
+      ]
     },
     {
       "id": "maintenance",
@@ -46,7 +53,9 @@
         "Can use messages, notifications, and their own profile.",
         "Cannot manage rent, leases, staff, system settings, or admin-only tools."
       ],
-      "specs": ["21-role-maintenance.spec.ts"]
+      "specs": [
+        "21-role-maintenance.spec.ts"
+      ]
     },
     {
       "id": "manager",
@@ -61,7 +70,9 @@
         "Can use messages, notifications, and their own profile.",
         "Cannot access administrator-only system settings, backups, updates, or admin controls."
       ],
-      "specs": ["22-role-manager.spec.ts"]
+      "specs": [
+        "22-role-manager.spec.ts"
+      ]
     },
     {
       "id": "landlord",
@@ -74,7 +85,9 @@
         "Can review applications, guest conversations, rent, and maintenance activity.",
         "Cannot access administrator-only system settings, backups, updates, or admin controls."
       ],
-      "specs": ["23-role-landlord.spec.ts"]
+      "specs": [
+        "23-role-landlord.spec.ts"
+      ]
     },
     {
       "id": "admin",
@@ -89,40 +102,194 @@
         "Can use 'View As' to see the app as another role.",
         "Admin-only pages and actions are blocked for people who are not administrators."
       ],
-      "specs": ["00-smoke.spec.ts", "30-admin-settings.spec.ts", "31-admin-management.spec.ts"]
+      "specs": [
+        "00-smoke.spec.ts",
+        "30-admin-settings.spec.ts",
+        "31-admin-management.spec.ts",
+        "13-messages-notifications.spec.ts",
+        "33-admin-lifecycle.spec.ts",
+        "34-access-control.spec.ts"
+      ]
     },
     {
       "id": "impersonation",
       "label": "Administrator checking another person's view",
-      "summary": "A safety check for the “View As” feature.",
+      "summary": "A safety check for the \u201cView As\u201d feature.",
       "checks": [
         "An administrator can temporarily view the app as a resident, maintenance worker, property manager, or landlord.",
         "Stopping 'View As' returns the administrator to their own account.",
         "The system blocks invalid or forbidden 'View As' actions (such as viewing as yourself or as another admin)."
       ],
-      "specs": ["32-impersonation.spec.ts"]
+      "specs": [
+        "32-impersonation.spec.ts"
+      ]
     }
   ],
   "areas": [
-    { "id": "setup", "label": "Install & setup wizard", "specs": ["00-smoke.spec.ts"] },
-    { "id": "auth", "label": "Sign in, sign out & password recovery", "specs": ["00-smoke.spec.ts", "11-auth.spec.ts"] },
-    { "id": "public", "label": "Public listings & guest conversations", "specs": ["00-smoke.spec.ts", "10-public.spec.ts"] },
-    { "id": "applications", "label": "Rental applications", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "dashboard", "label": "Home dashboard", "specs": ["00-smoke.spec.ts", "20-role-resident.spec.ts", "21-role-maintenance.spec.ts", "22-role-manager.spec.ts", "23-role-landlord.spec.ts"] },
-    { "id": "properties", "label": "Properties & photos", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "tenants", "label": "Tenants", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "leases", "label": "Leases & documents", "specs": ["31-admin-management.spec.ts"] },
-    { "id": "rent", "label": "Rent & payments", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "tickets", "label": "Maintenance tickets", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "staff", "label": "Staff management", "specs": ["31-admin-management.spec.ts"] },
-    { "id": "resources", "label": "Resources & do-not-rent", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "calendar_pm", "label": "Calendar & preventive maintenance", "specs": ["31-admin-management.spec.ts"] },
-    { "id": "messaging", "label": "Messages & notifications", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "guest_admin", "label": "Guest chat inbox (staff)", "specs": ["00-smoke.spec.ts", "31-admin-management.spec.ts"] },
-    { "id": "profile", "label": "Profile & avatar", "specs": ["20-role-resident.spec.ts"] },
-    { "id": "settings", "label": "Admin settings, backup & logs", "specs": ["00-smoke.spec.ts", "30-admin-settings.spec.ts"] },
-    { "id": "updates", "label": "Updates (safe check)", "specs": ["30-admin-settings.spec.ts"] },
-    { "id": "impersonation", "label": "View As (impersonation)", "specs": ["32-impersonation.spec.ts"] },
-    { "id": "access", "label": "Role access boundaries", "specs": ["20-role-resident.spec.ts", "21-role-maintenance.spec.ts", "22-role-manager.spec.ts", "23-role-landlord.spec.ts"] }
+    {
+      "id": "setup",
+      "label": "Install & setup wizard",
+      "specs": [
+        "00-smoke.spec.ts"
+      ]
+    },
+    {
+      "id": "auth",
+      "label": "Sign in, sign out & password recovery",
+      "specs": [
+        "00-smoke.spec.ts",
+        "11-auth.spec.ts"
+      ]
+    },
+    {
+      "id": "public",
+      "label": "Public listings & guest conversations",
+      "specs": [
+        "00-smoke.spec.ts",
+        "10-public.spec.ts"
+      ]
+    },
+    {
+      "id": "applications",
+      "label": "Rental applications",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts"
+      ]
+    },
+    {
+      "id": "dashboard",
+      "label": "Home dashboard",
+      "specs": [
+        "00-smoke.spec.ts",
+        "20-role-resident.spec.ts",
+        "21-role-maintenance.spec.ts",
+        "22-role-manager.spec.ts",
+        "23-role-landlord.spec.ts"
+      ]
+    },
+    {
+      "id": "properties",
+      "label": "Properties & photos",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts"
+      ]
+    },
+    {
+      "id": "tenants",
+      "label": "Tenants",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts"
+      ]
+    },
+    {
+      "id": "leases",
+      "label": "Leases & documents",
+      "specs": [
+        "31-admin-management.spec.ts"
+      ]
+    },
+    {
+      "id": "rent",
+      "label": "Rent & payments",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts"
+      ]
+    },
+    {
+      "id": "tickets",
+      "label": "Maintenance tickets",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts",
+        "33-admin-lifecycle.spec.ts"
+      ]
+    },
+    {
+      "id": "staff",
+      "label": "Staff management",
+      "specs": [
+        "31-admin-management.spec.ts"
+      ]
+    },
+    {
+      "id": "resources",
+      "label": "Resources & do-not-rent",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts",
+        "33-admin-lifecycle.spec.ts"
+      ]
+    },
+    {
+      "id": "calendar_pm",
+      "label": "Calendar & preventive maintenance",
+      "specs": [
+        "31-admin-management.spec.ts",
+        "33-admin-lifecycle.spec.ts"
+      ]
+    },
+    {
+      "id": "messaging",
+      "label": "Messages & notifications",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts",
+        "13-messages-notifications.spec.ts"
+      ]
+    },
+    {
+      "id": "guest_admin",
+      "label": "Guest chat inbox (staff)",
+      "specs": [
+        "00-smoke.spec.ts",
+        "31-admin-management.spec.ts",
+        "33-admin-lifecycle.spec.ts"
+      ]
+    },
+    {
+      "id": "profile",
+      "label": "Profile & avatar",
+      "specs": [
+        "20-role-resident.spec.ts",
+        "12-profile.spec.ts"
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "Admin settings, backup & logs",
+      "specs": [
+        "00-smoke.spec.ts",
+        "30-admin-settings.spec.ts"
+      ]
+    },
+    {
+      "id": "updates",
+      "label": "Updates (safe check)",
+      "specs": [
+        "30-admin-settings.spec.ts"
+      ]
+    },
+    {
+      "id": "impersonation",
+      "label": "View As (impersonation)",
+      "specs": [
+        "32-impersonation.spec.ts"
+      ]
+    },
+    {
+      "id": "access",
+      "label": "Role access boundaries",
+      "specs": [
+        "20-role-resident.spec.ts",
+        "21-role-maintenance.spec.ts",
+        "22-role-manager.spec.ts",
+        "23-role-landlord.spec.ts",
+        "34-access-control.spec.ts"
+      ]
+    }
   ]
 }

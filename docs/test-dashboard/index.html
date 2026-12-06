@@ -52,6 +52,9 @@
   .note { font-size:13px; color:var(--muted); background:#fbfcfd; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
   .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
   code { background:#f3f4f6; padding:1px 5px; border-radius:4px; font-size:0.92em; }
+  pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .matrix td, .matrix th { text-align:center; font-size:12px; padding:6px; }
+  .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; }
   @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} }
 </style>
 </head>
@@ -60,7 +63,7 @@
   <h1>Turtle test dashboard</h1>
   <p class="sub">Automated checks that show what was tested, who it was tested for, and how the latest run went.</p>
   <div class="meta">
-    <span>Last run: <strong>2026-12-06T05:15:40.155Z</strong></span>
+    <span>Last run: <strong>2026-12-06T06:35:22.148Z</strong></span>
     
     
     
@@ -347,9 +350,45 @@
     </tbody>
   </table>
 
+  <h2>Persona × area matrix</h2>
+  <p class="section-lead">A quick view of which person/area combinations are covered by passing checks.</p>
+  <table class="matrix">
+    <thead><tr><th>Person</th><th title="Install &amp; setup wizard">Install &amp; setup wizard</th><th title="Sign in, sign out &amp; password recovery">Sign in, sign out &amp; password recovery</th><th title="Public listings &amp; guest conversations">Public listings &amp; guest conversations</th><th title="Rental applications">Rental applications</th><th title="Home dashboard">Home dashboard</th><th title="Properties &amp; photos">Properties &amp; photos</th><th title="Tenants">Tenants</th><th title="Leases &amp; documents">Leases &amp; documents</th><th title="Rent &amp; payments">Rent &amp; payments</th><th title="Maintenance tickets">Maintenance tickets</th><th title="Staff management">Staff management</th><th title="Resources &amp; do-not-rent">Resources &amp; do-not-rent</th><th title="Calendar &amp; preventive maintenance">Calendar &amp; preventive maintenance</th><th title="Messages &amp; notifications">Messages &amp; notifications</th><th title="Guest chat inbox (staff)">Guest chat inbox (staff)</th><th title="Profile &amp; avatar">Profile &amp; avatar</th><th title="Admin settings, backup &amp; logs">Admin settings, backup &amp; logs</th><th title="Updates (safe check)">Updates (safe check)</th><th title="View As (impersonation)">View As (impersonation)</th><th title="Role access boundaries">Role access boundaries</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Someone looking for a home (not signed in)</strong></td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td class="muted">—</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr><tr><td><strong>Resident (tenant)</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td></tr><tr><td><strong>Maintenance worker</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td></tr><tr><td><strong>Property manager</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td></tr><tr><td><strong>Landlord / owner</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td></tr><tr><td><strong>Administrator</strong></td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td class="muted">—</td><td title="not_run">⬜</td><td title="not_run">⬜</td><td class="muted">—</td><td title="not_run">⬜</td></tr><tr><td><strong>Administrator checking another person&#39;s view</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="not_run">⬜</td><td class="muted">—</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Test details (failures first)</h2>
+  <p class="section-lead">Individual Playwright checks from the latest run. Failure details are shown when available.</p>
+  <table>
+    <thead><tr><th>Status</th><th>Test</th><th>Duration</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr><td colspan="4" class="muted">No Playwright test details loaded.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Known gaps / safe test doubles</h2>
+  <div class="note">
+    <ul style="margin:0; padding-left:18px;">
+      <li><strong>Real Google OAuth:</strong> connect/callback/disconnect are not run against real Google (safe UI/state checks only).</li>
+      <li><strong>Real self-update:</strong> update apply is never executed; only safe progress/check UI behavior is verified.</li>
+      <li><strong>Real AI provider calls:</strong> AI assistant is checked for UI/config flow; provider responses are not depended on from real external APIs.</li>
+      <li><strong>Email delivery:</strong> verified via local Mailpit, not a real external SMTP provider.</li>
+      <li><strong>Browser coverage:</strong> current E2E runs use Chromium (Desktop Chrome) only.</li>
+    </ul>
+  </div>
+
   <h2>Recent runs</h2>
   <p class="section-lead">History is kept by the dashboard generator (last 30 runs).</p>
   <div class="hchart"><div class="hbar-wrap" title="2026-12-06T05:15:40.155Z — 0/0 passed">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:0px"></div>
+        <div class="hbar-seg skip" style="height:0px"></div>
+        <div class="hbar-seg pass" style="height:0px"></div>
+      </div>
+      <div class="hbar-label">?</div>
+    </div><div class="hbar-wrap" title="2026-12-06T06:35:22.148Z — 0/0 passed">
       <div class="hbar-stack" style="height:120px">
         <div class="hbar-seg fail" style="height:0px"></div>
         <div class="hbar-seg skip" style="height:0px"></div>
@@ -362,6 +401,13 @@
     <thead><tr><th>When (UTC)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       <tr>
+          <td>2026-12-06T06:35:22.148Z</td>
+          <td><code>—</code></td>
+          <td>0/0 passed</td>
+          <td>—</td>
+          <td>—</td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
+        </tr><tr>
           <td>2026-12-06T05:15:40.155Z</td>
           <td><code>—</code></td>
           <td>0/0 passed</td>

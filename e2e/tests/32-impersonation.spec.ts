@@ -38,4 +38,18 @@ test.describe('Administrator "View As" (impersonation)', () => {
     // Should not offer start for admin user id 1
     await expect(page.locator('form[action="/view-as/start/1"]')).toHaveCount(0);
   });
+
+  test('admin can view as property manager and stop', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/view-as');
+    const managerForm = page.locator('form[action="/view-as/start/2"]:visible');
+    await expect(managerForm).toBeVisible();
+    await managerForm.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.locator('body')).toContainText(/Viewing as|Jane Manager/i);
+    const stopForm = page.locator('form[action="/view-as/stop"]:visible');
+    await expect(stopForm).toBeVisible();
+    await stopForm.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/home$/);
+  });
 });

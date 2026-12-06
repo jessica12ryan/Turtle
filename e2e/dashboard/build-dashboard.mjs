@@ -66,21 +66,25 @@ function collectPlaywright(report) {
       else if (status === 'skipped') entry.skipped++;
       else if (status === 'flaky') { entry.flaky++; entry.passed++; }
       else entry.failed++;
-      const row = { file, title: [...(spec.titlePath ? spec.titlePath() : []), spec.title].filter(Boolean).join(' › ') || spec.title, status, durationMs: dur };
-      // titlePath isn't in JSON; build manually
-      row.title = spec.title;
-      row.fullTitle = `${file} :: ${spec.title}`;
+      const err = (last.error && (last.error.message || last.error.stack)) || (last.errors && last.errors[0] && (last.errors[0].message || last.errors[0].stack)) || '';
+      const row = {
+        file,
+        title: spec.title,
+        fullTitle: `${file} :: ${spec.title}`,
+        status,
+        durationMs: dur,
+        projectName: test.projectName || '',
+        error: String(err).split('\n').slice(0, 6).join('\n')
+      };
       entry.tests.push(row);
       tests.push(row);
     }
     byFile.set(file, entry);
   }
   const stats = report.stats || {};
-  // compute from tests if stats missing
   const totals = { passed: 0, failed: 0, skipped: 0, flaky: 0, total: 0, durationMs: 0 };
   for (const f of byFile.values()) { totals.passed += f.passed; totals.failed += f.failed; totals.skipped += f.skipped; totals.flaky += f.flaky; totals.total += f.total; totals.durationMs += f.durationMs; }
   if (stats.duration != null) totals.durationMs = stats.duration;
-  if (stats.expected != null) { /* keep computed */ }
   return { stats: totals, specs, byFile, tests, rawStats: stats };
 }
 
@@ -186,7 +190,9 @@ const sha = process.env.GITHUB_SHA ? process.env.GITHUB_SHA.slice(0, 12) : (proc
 const ref = process.env.GITHUB_REF_NAME || process.env.GIT_BRANCH || null;
 const repo = process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : (manifest.repo || '');
 
-const overallStatus = playwright.stats.total === 0 ? 'not_run' : (playwright.stats.failed > 0 ? 'failed' : 'passed');
+const overallStatus = playwright.stats.total === 0 ? 'not_run'
+  : (playwright.stats.failed > 0 ? 'failed'
+  : (playwright.stats.passed === 0 && playwright.stats.skipped > 0 ? 'skipped' : 'passed'));
 
 const summary = {
   generatedAt: now.toISOString(),
@@ -303,6 +309,9 @@ const html = `<!doctype html>
   .note { font-size:13px; color:var(--muted); background:#fbfcfd; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
   .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
   code { background:#f3f4f6; padding:1px 5px; border-radius:4px; font-size:0.92em; }
+  pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .matrix td, .matrix th { text-align:center; font-size:12px; padding:6px; }
+  .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; }
   @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} }
 </style>
 </head>
@@ -397,6 +406,49 @@ const html = `<!doctype html>
       </tr>`).join('') || `<tr><td colspan="6" class="muted">No Playwright results loaded. Run the E2E tests to generate <code>e2e/test-results/results.json</code>.</td></tr>`}
     </tbody>
   </table>
+
+  <h2>Persona × area matrix</h2>
+  <p class="section-lead">A quick view of which person/area combinations are covered by passing checks.</p>
+  <table class="matrix">
+    <thead><tr><th>Person</th>${(manifest.areas||[]).map(a=>`<th title="${esc(a.label)}">${esc(a.label)}</th>`).join('')}</tr></thead>
+    <tbody>
+      ${(manifest.personas||[]).map(p => {
+        const cells = (manifest.areas||[]).map(a => {
+          const files = (a.specs||[]).filter(f => (p.specs||[]).includes(f));
+          if (!files.length) return '<td class="muted">—</td>';
+          const st = statusForFiles(files, playwright.byFile);
+          const icon = st === 'passed' ? '✅' : st === 'failed' ? '❌' : st === 'skipped' ? '⏭️' : '⬜';
+          return `<td title="${esc(st)}">${icon}</td>`;
+        }).join('');
+        return `<tr><td><strong>${esc(p.label)}</strong></td>${cells}</tr>`;
+      }).join('')}
+    </tbody>
+  </table>
+
+  <h2>Test details (failures first)</h2>
+  <p class="section-lead">Individual Playwright checks from the latest run. Failure details are shown when available.</p>
+  <table>
+    <thead><tr><th>Status</th><th>Test</th><th>Duration</th><th>Details</th></tr></thead>
+    <tbody>
+      ${playwright.tests.slice().sort((a,b)=> (a.status==='failed'?0:1)-(b.status==='failed'?0:1)).map(t => `<tr>
+        <td>${badge(t.status === 'passed' ? 'passed' : t.status === 'skipped' ? 'skipped' : 'failed')}</td>
+        <td><code>${esc(t.file)}</code><div>${esc(t.title)}</div></td>
+        <td>${fmtDur(t.durationMs)}</td>
+        <td>${t.error ? `<pre style="white-space:pre-wrap;margin:0;font-size:12px;color:#b91c1c">${esc(t.error)}</pre>` : '<span class="muted">—</span>'}</td>
+      </tr>`).join('') || `<tr><td colspan="4" class="muted">No Playwright test details loaded.</td></tr>`}
+    </tbody>
+  </table>
+
+  <h2>Known gaps / safe test doubles</h2>
+  <div class="note">
+    <ul style="margin:0; padding-left:18px;">
+      <li><strong>Real Google OAuth:</strong> connect/callback/disconnect are not run against real Google (safe UI/state checks only).</li>
+      <li><strong>Real self-update:</strong> update apply is never executed; only safe progress/check UI behavior is verified.</li>
+      <li><strong>Real AI provider calls:</strong> AI assistant is checked for UI/config flow; provider responses are not depended on from real external APIs.</li>
+      <li><strong>Email delivery:</strong> verified via local Mailpit, not a real external SMTP provider.</li>
+      <li><strong>Browser coverage:</strong> current E2E runs use Chromium (Desktop Chrome) only.</li>
+    </ul>
+  </div>
 
   <h2>Recent runs</h2>
   <p class="section-lead">History is kept by the dashboard generator (last ${maxHistory} runs).</p>
