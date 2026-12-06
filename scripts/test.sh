@@ -59,7 +59,7 @@ run_e2e() {
 build_dashboard() {
     echo "==> Building test dashboard"
     if command -v node >/dev/null 2>&1; then
-        node e2e/dashboard/build-dashboard.mjs             --manifest e2e/dashboard/scope.manifest.json             --playwright e2e/test-results/results.json             --phpunit-junit test-results/phpunit-junit.xml             --php-coverage coverage/coverage-summary.json             --out docs/test-dashboard
+        node e2e/dashboard/build-dashboard.mjs             --manifest e2e/dashboard/scope.manifest.json             --playwright e2e/test-results/results.json             --phpunit-junit test-results/phpunit-junit.xml             --php-clover coverage/clover.xml             --php-coverage coverage/coverage-summary.json             --out docs/test-dashboard
     else
         echo "    (node not found; skipping dashboard build)"
     fi
