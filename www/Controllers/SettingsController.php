@@ -1017,11 +1017,10 @@ class SettingsController
         );
 
         if ($mode === 'custom') {
-            if (isset($_POST['events'])) {
-                $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
-                $allowedEvents = array_keys(notificationEventLabels());
-                $propertyEvents = propertyNotificationEvents();
-                Database::execute("DELETE FROM notification_events WHERE 1=1", []);
+            $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
+            $allowedEvents = array_keys(notificationEventLabels());
+            Database::execute("DELETE FROM notification_events WHERE 1=1", []);
+            if (isset($_POST['events']) && is_array($_POST['events'])) {
                 foreach ($_POST['events'] as $event => $grantedRoles) {
                     if (!in_array($event, $allowedEvents, true) || !is_array($grantedRoles)) {
                         continue;
@@ -1034,16 +1033,6 @@ class SettingsController
                             continue;
                         }
                         Database::execute("INSERT INTO notification_events (event, role) VALUES (?, ?)", [$event, $role]);
-                    }
-                }
-            } else {
-                $row = Database::fetch("SELECT COUNT(*) as c FROM notification_events");
-                if ($row && $row['c'] == 0) {
-                    $defaults = defaultNotifications();
-                    foreach ($defaults as $event => $roles) {
-                        foreach ($roles as $role) {
-                            Database::execute("INSERT IGNORE INTO notification_events (event, role) VALUES (?, ?)", [$event, $role]);
-                        }
                     }
                 }
             }
@@ -1072,9 +1061,8 @@ class SettingsController
         if ($mode === 'custom') {
             $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
             $allowedEvents = array_keys(notificationEventLabels());
-            $propertyEvents = propertyNotificationEvents();
             Database::execute("DELETE FROM inapp_notification_events WHERE 1=1", []);
-            if (isset($_POST['inapp_events'])) {
+            if (isset($_POST['inapp_events']) && is_array($_POST['inapp_events'])) {
                 foreach ($_POST['inapp_events'] as $event => $grantedRoles) {
                     if (!in_array($event, $allowedEvents, true) || !is_array($grantedRoles)) {
                         continue;
