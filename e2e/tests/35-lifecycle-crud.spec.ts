@@ -14,23 +14,20 @@ test.describe('Lifecycle CRUD flows', () => {
   test('admin can create and edit a property', async () => {
     await page.goto('/properties/create');
     await expect(page.locator('body')).not.toContainText('An unexpected error occurred');
+    await page.locator('select[name="landlord_id"]').selectOption('6'); // Alice Landlord
+    await page.locator('select[name="property_manager_id"]').selectOption('2'); // Jane Manager
     await page.locator('input[name="name"]').fill('E2E Lifecycle Property');
     await page.locator('input[name="address"]').fill('99 Test Ave');
     await page.locator('input[name="city"]').fill('Toronto');
-    const province = page.locator('select[name="province"], input[name="province"]');
-    if (await province.count()) {
-      if (await province.first().evaluate(el => el.tagName.toLowerCase()) === 'select') await province.first().selectOption('ON').catch(()=>{});
-      else await province.first().fill('ON');
-    }
-    const country = page.locator('select[name="country"], input[name="country"]');
-    if (await country.count()) {
-      if (await country.first().evaluate(el => el.tagName.toLowerCase()) === 'select') await country.first().selectOption('CA').catch(()=>{});
-      else await country.first().fill('CA');
-    }
-    const postal = page.locator('input[name="postal_code"]');
-    if (await postal.count()) await postal.fill('M5V 1A1');
+    await page.locator('select[name="country"]').selectOption('CA');
+    // wait for province options to populate after country change
+    await page.waitForTimeout(300);
+    await page.locator('select[name="province"]').selectOption('ON');
+    await page.locator('input[name="postal_code"]').fill('M5V 1A1');
     const rent = page.locator('input[name="rent_amount"]');
     if (await rent.count()) await rent.fill('1234');
+    const heating = page.locator('select[name="heating_type"]');
+    if (await heating.count()) await heating.selectOption({ index: 1 }).catch(() => {});
     await page.getByRole('button', { name: /Create|Save|Add/i }).click();
     await expect(page.locator('body')).toContainText('E2E Lifecycle Property');
 
@@ -49,10 +46,9 @@ test.describe('Lifecycle CRUD flows', () => {
     await expect(page.locator('body')).not.toContainText('An unexpected error occurred');
     await page.locator('input[name="name"]').fill('E2E Tenant');
     await page.locator('input[name="email"]').fill('e2e-tenant@example.com');
-    const pass = page.locator('input[name="password"]');
-    if (await pass.count()) await pass.fill('TenantPass123!');
-    const pass2 = page.locator('input[name="password_confirmation"]');
-    if (await pass2.count()) await pass2.fill('TenantPass123!');
+    await page.locator('input[name="phone"]').fill('(416) 555-9999');
+    await page.locator('select[name="property_id"]').selectOption('1');
+    await page.locator('input[name="lease_start"]').fill('2026-01-01');
     await page.getByRole('button', { name: /Create|Save|Add|Invite/i }).click();
     await expect(page.locator('body')).toContainText('E2E Tenant');
   });
