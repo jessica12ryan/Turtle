@@ -1648,6 +1648,10 @@ function defaultNotifications(): array
 
     // Admin defaults mirror the Landlord defaults for every event.
     foreach ($defaults as $event => $roles) {
+        if (in_array($event, propertyNotificationEvents(), true)) {
+            $defaults[$event] = array_values(array_filter($roles, static fn($role) => $role !== 'admin'));
+            continue;
+        }
         $landlord = in_array('landlord', $roles, true);
         $defaults[$event] = array_values(array_filter(
             $roles,

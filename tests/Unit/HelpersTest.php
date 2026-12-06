@@ -167,10 +167,11 @@ final class HelpersTest extends TestCase
     public function testPropertyNotificationDefaultsEnableManagerAndLandlordFallback(): void
     {
         foreach (propertyNotificationEvents() as $event) {
-            self::assertSame(['property_manager', 'landlord', 'admin'], defaultNotifications()[$event]);
+            self::assertSame(['property_manager', 'landlord'], defaultNotifications()[$event]);
             self::assertTrue(shouldNotifyEmail($event, 'property_manager'));
             self::assertTrue(shouldNotifyEmail($event, 'landlord'));
             self::assertFalse(shouldNotifyEmail($event, 'tenant'));
+            self::assertFalse(shouldNotifyEmail($event, 'admin'));
         }
     }
 }
