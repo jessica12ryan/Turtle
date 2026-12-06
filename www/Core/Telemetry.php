@@ -549,6 +549,9 @@ class Telemetry
      *
      * @param bool $force Bypass the 24h gate (used only for manual "Send now" testing; still respects opt-out + key).
      */
+    /** @internal test seam: callable(string $url, string $body, array $headers, int $timeout): ?array */
+    public static $httpPost = null;
+
     public static function maybeSend(bool $force = false): bool
     {
         try {
@@ -589,8 +592,12 @@ class Telemetry
                 return false;
             }
 
-            $result = function_exists('httpPostJson')
-                ? @httpPostJson($url, $body, [
+            $poster = self::$httpPost;
+            if ($poster === null && function_exists('httpPostJson')) {
+                $poster = 'httpPostJson';
+            }
+            $result = $poster !== null
+                ? @$poster($url, $body, [
                     'Accept: application/json',
                     'User-Agent: Turtle-Telemetry/1.0',
                 ], self::TIMEOUT_SECONDS)

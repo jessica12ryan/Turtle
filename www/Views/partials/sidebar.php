@@ -7,11 +7,13 @@ $guestChatUnread = can('guest_chats.access') && $user && is_staff_access_user($u
     ? \App\Core\GuestChat::unreadCount($user)
     : 0;
 
-function navActive(string $prefix, string $currentUri): string
-{
-    return str_starts_with($currentUri, $prefix)
-        ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300'
-        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-slate-800 dark:hover:text-white';
+if (!function_exists('navActive')) {
+    function navActive(string $prefix, string $currentUri): string
+    {
+        return str_starts_with($currentUri, $prefix)
+            ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300'
+            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-slate-800 dark:hover:text-white';
+    }
 }
 ?>
 <!-- Mobile backdrop -->

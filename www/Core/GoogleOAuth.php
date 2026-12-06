@@ -156,12 +156,18 @@ class GoogleOAuth
         return (string)$tokens['access_token'];
     }
 
+    /** @internal test seam: callable(string $url, array $params): array */
+    public static $httpPost = null;
+
     /**
      * @param array<string, string> $params
      * @return array<string, string>
      */
     private static function post(array $params): array
     {
+        if (self::$httpPost !== null) {
+            return (array) (self::$httpPost)(self::TOKEN_URL, $params);
+        }
         $body = http_build_query($params);
 
         if (function_exists('curl_init')) {

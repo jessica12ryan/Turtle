@@ -22,6 +22,8 @@ final class MessengerSettingsIntegrationTest extends IntegrationTestCase
     {
         try {
             $call();
+        } catch (\Tests\RedirectException $e) {
+            return $e->url;
         } catch (\RuntimeException $e) {
             $prefix = 'redirect:';
             if (str_starts_with($e->getMessage(), $prefix)) {
@@ -163,11 +165,4 @@ final class MessengerSettingsIntegrationTest extends IntegrationTestCase
         self::assertStringContainsString('conversation=group%3Astaff', $url);
         self::assertStringContainsString('q=hello', $url);
     }
-}
-
-namespace App\Controllers;
-
-function redirect(string $url): never
-{
-    throw new \RuntimeException('redirect:' . $url);
 }

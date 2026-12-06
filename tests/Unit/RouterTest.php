@@ -2,92 +2,94 @@
 
 namespace Tests\Unit;
 
-use App\Controllers\TurtleTestController;
 use App\Core\Router;
 use Tests\TestCase;
 
 final class RouterTest extends TestCase
 {
+    public static function setUpBeforeClass(): void
+    {
+        require_once dirname(__DIR__) . '/fixtures/RouterTestDummyController.php';
+    }
     protected function setUp(): void
     {
         parent::setUp();
-        require_once dirname(__DIR__) . '/fixtures/route_controller.php';
-        TurtleTestController::reset();
+        \App\Controllers\RouterTestDummyController::$calls = [];
     }
 
-    public function testNamedParameterIsPassedToController(): void
+    public function testDispatchCallsMatchingGetRoute(): void
     {
         $router = new Router();
-        $router->get('/users/{id}', 'TurtleTestController@show');
+        $router->get('/dummy/hello/{id}', 'RouterTestDummyController@hello');
 
-        $router->dispatch('GET', '/users/42');
+        $router->dispatch('GET', '/dummy/hello/42');
 
-        self::assertSame([['show', '42']], TurtleTestController::$calls);
+        self::assertSame([['hello', '42']], \App\Controllers\RouterTestDummyController::$calls);
     }
 
-    public function testQueryStringIsIgnoredWhenMatching(): void
+    public function testDispatchCallsMatchingPostRoute(): void
     {
         $router = new Router();
-        $router->get('/users/{id}', 'TurtleTestController@show');
+        $router->post('/dummy/plain', 'RouterTestDummyController@plain');
 
-        $router->dispatch('GET', '/users/42?tab=history&x=1');
+        $router->dispatch('POST', '/dummy/plain?x=1');
 
-        self::assertSame([['show', '42']], TurtleTestController::$calls);
+        self::assertSame([['plain']], \App\Controllers\RouterTestDummyController::$calls);
     }
 
-    public function testTrailingSlashIsTolerated(): void
+    public function testDispatchIgnoresMethodMismatchAndFallsThroughTo404(): void
     {
         $router = new Router();
-        $router->get('/users/{id}', 'TurtleTestController@show');
-
-        $router->dispatch('GET', '/users/42/');
-
-        self::assertSame([['show', '42']], TurtleTestController::$calls);
-    }
-
-    public function testRouteWithoutParametersCallsController(): void
-    {
-        $router = new Router();
-        $router->post('/users', 'TurtleTestController@index');
-
-        $router->dispatch('POST', '/users');
-
-        self::assertSame([['index']], TurtleTestController::$calls);
-    }
-
-    public function testMethodMismatchRendersNotFound(): void
-    {
-        $router = new Router();
-        $router->post('/users', 'TurtleTestController@index');
+        $router->get('/dummy/plain', 'RouterTestDummyController@plain');
 
         ob_start();
-        $router->dispatch('GET', '/users');
-        $output = ob_get_clean();
+        $router->dispatch('POST', '/dummy/plain');
+        $out = (string) ob_get_clean();
 
+        self::assertSame([], \App\Controllers\RouterTestDummyController::$calls);
         self::assertSame(404, http_response_code());
-        self::assertStringContainsString('Page Not Found', $output);
-        self::assertSame([], TurtleTestController::$calls);
+        self::assertStringContainsString('Not Found', $out);
     }
 
-    public function testHandlerMustUseControllerAtMethodFormat(): void
+    public function testDispatch404ForUnknownRoute(): void
     {
         $router = new Router();
-        $router->get('/broken', 'NoSeparatorHere');
+
+        ob_start();
+        $router->dispatch('GET', '/no-such-route');
+        $out = (string) ob_get_clean();
+
+        self::assertSame(404, http_response_code());
+        self::assertNotSame('', $out);
+    }
+
+    public function testDispatchThrowsForInvalidHandlerFormat(): void
+    {
+        $router = new Router();
+        $router->get('/bad', 'NoAtSign');
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage("must be in 'Controller@method' format");
-
-        $router->dispatch('GET', '/broken');
+        $router->dispatch('GET', '/bad');
     }
 
-    public function testMissingControllerClassThrows(): void
+    public function testDispatchThrowsForMissingController(): void
     {
         $router = new Router();
-        $router->get('/broken', 'ThisControllerDoesNotExist@index');
+        $router->get('/missing', 'DoesNotExistController@index');
 
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('not found');
+        $router->dispatch('GET', '/missing');
+    }
 
-        $router->dispatch('GET', '/broken');
+    public function testDispatchNormalizesTrailingSlash(): void
+    {
+        $router = new Router();
+        $router->get('/dummy/plain', 'RouterTestDummyController@plain');
+
+        $router->dispatch('GET', '/dummy/plain/');
+
+        self::assertSame([['plain']], \App\Controllers\RouterTestDummyController::$calls);
     }
 }
