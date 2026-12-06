@@ -8,7 +8,7 @@ test.describe('Administrator "View As" (impersonation)', () => {
     await expect(page.locator('body')).toContainText(/View As/i);
 
     // Start viewing as Tom Tenant (id 4)
-    const tenantForm = page.locator('form[action="/view-as/start/4"]');
+    const tenantForm = page.locator('form[action="/view-as/start/4"]:visible');
     await expect(tenantForm).toBeVisible();
     await tenantForm.locator('button[type="submit"]').click();
 
@@ -23,7 +23,7 @@ test.describe('Administrator "View As" (impersonation)', () => {
 
     // Stop impersonation
     await page.goto('/home');
-    const stopForm = page.locator('form[action="/view-as/stop"]');
+    const stopForm = page.locator('form[action="/view-as/stop"]:visible');
     await expect(stopForm).toBeVisible();
     await stopForm.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/home$/);

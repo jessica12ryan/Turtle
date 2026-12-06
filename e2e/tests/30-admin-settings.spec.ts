@@ -21,8 +21,8 @@ test.describe('Admin settings and system (safe checks)', () => {
 
   test('updates page/progress endpoint responds safely (no apply)', async () => {
     // Safe test: do NOT call apply. Progress endpoint should be reachable for admin.
-    const progress = await page.request.get('/updates/progress');
-    expect([200, 302, 403, 404]).toContain(progress.status());
+    const progress = await page.request.get('/updates/progress?update_id=aaaaaaaaaaaaaaaa');
+    expect([200, 400, 403, 404]).toContain(progress.status());
     await page.goto('/settings?tab=general');
     await expect(page.locator('body')).not.toContainText('An unexpected error occurred');
   });
