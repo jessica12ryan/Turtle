@@ -133,6 +133,21 @@ class HomeController
                 $alerts['critical'][] = ['msg' => 'No admin account exists. Create one to maintain system access.', 'link' => '/setup'];
             }
 
+            $diskFree = @disk_free_space(base_path('storage'));
+            $diskTotal = @disk_total_space(base_path('storage'));
+            if (is_numeric($diskFree) && is_numeric($diskTotal) && (float) $diskTotal > 0) {
+                $pctFree = ((float) $diskFree / (float) $diskTotal) * 100;
+                if ($pctFree < 25) {
+                    $msg = sprintf(
+                        __('Disk space is low: %s free (%s of %s).'),
+                        number_format($pctFree, 0) . '%',
+                        self::formatBytes((float) $diskFree),
+                        self::formatBytes((float) $diskTotal)
+                    );
+                    $alerts[$pctFree < 10 ? 'critical' : 'warning'][] = ['msg' => $msg];
+                }
+            }
+
             $channel = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
             $channel = $channel['value'] ?? 'stable';
 
@@ -366,5 +381,18 @@ class HomeController
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Home']);
         $view->render('home/index', compact('alerts', 'stats', 'role', 'recentTickets', 'properties', 'openTickets', 'leases', 'rentInfo'));
+    }
+
+    private static function formatBytes(float $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $i = 0;
+        while ($bytes >= 1024 && $i < count($units) - 1) {
+            $bytes /= 1024;
+            $i++;
+        }
+
+        $decimals = $i === 0 ? 0 : 1;
+        return number_format($bytes, $decimals) . ' ' . $units[$i];
     }
 }
