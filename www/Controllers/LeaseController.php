@@ -232,12 +232,25 @@ class LeaseController
         }
         Access::require(Access::staffProperty((int)$_POST['property_id']));
 
+        $tenant = Database::fetch(
+            "SELECT u.id, u.name, u.email, u.role, u.secondary_roles, u.archived_at
+             FROM users u
+             JOIN property_tenant pt ON pt.tenant_id = u.id
+             WHERE u.id = ? AND pt.property_id = ?",
+            [(int)$_POST['tenant_id'], (int)$_POST['property_id']]
+        );
+        if (!$tenant) {
+            $_SESSION['_errors'] = ['tenant_id' => [__('Selected tenant is not assigned to this property.')]];
+            $_SESSION['_old'] = safe_old_input($_POST);
+            redirect('/leases/create');
+        }
+
         Database::beginTransaction();
 
         try {
             $leaseId = Database::insert(
                 "INSERT INTO leases (property_id, tenant_id, title, document_type, description, uploaded_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())",
-                [(int)$_POST['property_id'], (int)$_POST['tenant_id'], $_POST['title'], $_POST['document_type'], $_POST['description'] ?? '', Auth::instance()->id()]
+                [(int)$_POST['property_id'], (int)$tenant['id'], $_POST['title'], $_POST['document_type'], $_POST['description'] ?? '', Auth::instance()->id()]
             );
 
             if (!empty($_FILES['documents']) && is_array($_FILES['documents']['name'])) {
@@ -306,15 +319,14 @@ class LeaseController
 
             // Send notification email to tenant if requested
             if (!empty($_POST['email_tenant']) && !empty($emailAttachments)) {
-                $tenant = Database::fetch(
-                    "SELECT u.name, u.email FROM users u WHERE u.id = ?",
-                    [$_POST['tenant_id']]
+                $tenantId = (int)$tenant['id'];
+                $tenantRole = highest_role($tenant) ?? (string)($tenant['role'] ?? 'tenant');
+                $property = Database::fetch(
+                    "SELECT name FROM properties WHERE id = ?",
+                    [(int)$_POST['property_id']]
                 );
-                if ($tenant) {
-                    $property = Database::fetch(
-                        "SELECT name FROM properties WHERE id = ?",
-                        [$_POST['property_id']]
-                    );
+
+                if (empty($tenant['archived_at']) && !empty($tenant['email']) && shouldNotifyEmail('document_uploaded', $tenantRole)) {
                     \App\Core\Mailer::sendTemplate(
                         $tenant['email'],
                         __('New document uploaded'),
@@ -324,8 +336,11 @@ class LeaseController
                         '',
                         $emailAttachments
                     );
+                }
+
+                if (empty($tenant['archived_at'])) {
                     notifyInApp(
-                        (int)$_POST['tenant_id'],
+                        $tenantId,
                         'document_uploaded',
                         'New document uploaded: ' . $_POST['title']
                     );
