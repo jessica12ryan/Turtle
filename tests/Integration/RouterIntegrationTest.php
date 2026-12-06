@@ -1,15 +1,5 @@
 <?php
 
-namespace App\Controllers;
-
-class __RouterTestController
-{
-    public function ping(string $id = ''): void
-    {
-        echo "pong:$id";
-    }
-}
-
 namespace Tests\Integration;
 
 use App\Core\Router;
@@ -21,6 +11,7 @@ final class RouterIntegrationTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        require_once dirname(__DIR__) . '/fixtures/RouterTestController.php';
         $this->adminId = $this->insertUser('router-admin@example.com', 'admin');
         $_SERVER['HTTP_HOST'] = 'localhost';
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
@@ -29,7 +20,7 @@ final class RouterIntegrationTest extends IntegrationTestCase
     public function testDispatchesRouteWithParams(): void
     {
         $router = new Router();
-        $router->get('/__test/{id}', '__RouterTestController@ping');
+        $router->get('/__test/{id}', 'RouterTestController@ping');
         ob_start();
         try {
             $router->dispatch('GET', '/__test/123?x=1');
@@ -55,7 +46,7 @@ final class RouterIntegrationTest extends IntegrationTestCase
     public function testGuestMiddlewareRedirectsWhenLoggedIn(): void
     {
         $router = new Router();
-        $router->get('/guest-only', '__RouterTestController@ping', ['guest']);
+        $router->get('/guest-only', 'RouterTestController@ping', ['guest']);
         $_SESSION['user_id'] = $this->adminId;
         try {
             $router->dispatch('GET', '/guest-only');
@@ -68,7 +59,7 @@ final class RouterIntegrationTest extends IntegrationTestCase
     public function testAuthMiddlewareRedirectsWhenNotLoggedIn(): void
     {
         $router = new Router();
-        $router->get('/private', '__RouterTestController@ping', ['auth']);
+        $router->get('/private', 'RouterTestController@ping', ['auth']);
         unset($_SESSION['user_id']);
         try {
             $router->dispatch('GET', '/private');
@@ -81,7 +72,7 @@ final class RouterIntegrationTest extends IntegrationTestCase
     public function testAuthMiddlewareAllowsLoggedInUser(): void
     {
         $router = new Router();
-        $router->get('/private', '__RouterTestController@ping', ['auth']);
+        $router->get('/private', 'RouterTestController@ping', ['auth']);
         $_SESSION['user_id'] = $this->adminId;
         ob_start();
         try {
@@ -111,9 +102,9 @@ final class RouterIntegrationTest extends IntegrationTestCase
     public function testPostPutDeleteRoutesRegister(): void
     {
         $router = new Router();
-        $router->post('/p', '__RouterTestController@ping');
-        $router->put('/u', '__RouterTestController@ping');
-        $router->delete('/d', '__RouterTestController@ping');
+        $router->post('/p', 'RouterTestController@ping');
+        $router->put('/u', 'RouterTestController@ping');
+        $router->delete('/d', 'RouterTestController@ping');
         ob_start();
         try {
             $router->dispatch('POST', '/p');

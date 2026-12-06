@@ -6,7 +6,7 @@
                 <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
             </a>
         <?php endif; ?>
-        <a href="/tenants/create" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm font-medium" data-tooltip="<?= __('Add new') ?>"><?= __('Add Tenant') ?></a>
+        <a href="/tenants/create" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm font-medium" data-tooltip="<?= __('Add new') ?>"><?= __('Add Tenant') ?></a>
     </div>
 </div>
 <div class="bg-white rounded-lg shadow overflow-hidden">

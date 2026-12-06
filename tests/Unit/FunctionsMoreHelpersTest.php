@@ -61,8 +61,9 @@ final class FunctionsMoreHelpersTest extends TestCase
 
     public function testIngressPrefixAndBaseUrl(): void
     {
-        $this->assertIsString(ingress_prefix());
-        $this->assertIsString(base_url());
+        $prefix = ingress_prefix();
+        self::assertSame($prefix, base_url());
+        self::assertStringStartsWith('/', $prefix . '/');
     }
 
     public function testBasePathAndAsset(): void

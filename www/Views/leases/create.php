@@ -117,7 +117,7 @@
                 </label>
             </div>
             <div class="flex space-x-3">
-                <button type="submit" class="bg-yellow-600 text-white px-6 py-2 rounded-lg hover:bg-yellow-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed" x-bind:disabled="(selectedProperty && !mainTenantName) || (documentType === 'government_issued_photo_id' && !selectedIdTenant)"><?= __('Upload Document') ?></button>
+                <button type="submit" class="bg-yellow-800 text-white px-6 py-2 rounded-lg hover:bg-yellow-900 font-medium disabled:opacity-50 disabled:cursor-not-allowed" x-bind:disabled="(selectedProperty && !mainTenantName) || (documentType === 'government_issued_photo_id' && !selectedIdTenant)"><?= __('Upload Document') ?></button>
                 <a href="/leases" class="text-gray-600 px-6 py-2 rounded-lg border hover:bg-gray-50"><?= __('Cancel') ?></a>
             </div>
         </form>

@@ -45,7 +45,7 @@
             </div>
         <?php endif; ?>
         <div class="flex space-x-3">
-            <button type="submit" class="bg-yellow-600 text-white px-6 py-2 rounded-lg hover:bg-yellow-700"><?= __('Submit Ticket') ?></button>
+            <button type="submit" class="bg-yellow-800 text-white px-6 py-2 rounded-lg hover:bg-yellow-900"><?= __('Submit Ticket') ?></button>
             <a href="/tickets" class="text-gray-600 px-6 py-2 rounded-lg border hover:bg-gray-50"><?= __('Cancel') ?></a>
         </div>
     </form>

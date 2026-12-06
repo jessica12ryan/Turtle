@@ -29,7 +29,7 @@
                 <input type="file" name="backup_file" accept=".turtle" required class="block text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-yellow-100 file:text-yellow-700 hover:file:bg-yellow-200">
             </div>
             <div class="flex items-center space-x-3">
-                <button type="submit" id="restore-btn" class="bg-yellow-600 text-white px-5 py-2 rounded-lg hover:bg-yellow-700 font-medium inline-flex items-center">
+                <button type="submit" id="restore-btn" class="bg-yellow-800 text-white px-5 py-2 rounded-lg hover:bg-yellow-900 font-medium inline-flex items-center">
                     <span id="restore-text"><?= __('Upload & Restore') ?></span>
                     <svg id="restore-spinner" class="hidden animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

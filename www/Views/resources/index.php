@@ -2,7 +2,7 @@
 <div class="flex justify-between items-center mb-6">
     <h1 class="text-2xl font-bold text-gray-800"><?= __('Resources') ?></h1>
     <?php if (can('resources.create')): ?>
-        <a href="/resources/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm font-medium"><?= __('Add Resource') ?></a>
+        <a href="/resources/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm font-medium"><?= __('Add Resource') ?></a>
     <?php endif; ?>
 </div>
 

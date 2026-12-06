@@ -469,7 +469,7 @@
         </div>
 
         <div class="flex justify-end">
-            <button type="submit" class="bg-yellow-600 text-white px-8 py-3 rounded-lg hover:bg-yellow-700 font-medium text-lg"><?= __('Submit Application') ?></button>
+            <button type="submit" class="bg-yellow-800 text-white px-8 py-3 rounded-lg hover:bg-yellow-900 font-medium text-lg"><?= __('Submit Application') ?></button>
         </div>
     </form>
 </div>

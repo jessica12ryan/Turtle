@@ -209,7 +209,7 @@ $themePref = $themeUser['theme'] ?? 'system';
                 </div>
                 <form method="POST" action="/view-as/stop">
                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                    <button type="submit" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm font-medium" data-tooltip="<?= __('Return to your admin account') ?>"><?= __('Return to Admin') ?></button>
+                    <button type="submit" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm font-medium" data-tooltip="<?= __('Return to your admin account') ?>"><?= __('Return to Admin') ?></button>
                 </form>
             </div>
         <?php endif; ?>

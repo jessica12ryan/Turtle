@@ -94,7 +94,7 @@
             </select>
         </div>
         <div class="flex space-x-3">
-            <button type="submit" class="bg-yellow-600 text-white px-6 py-2 rounded-lg hover:bg-yellow-700 font-medium"><?= __('Add Property') ?></button>
+            <button type="submit" class="bg-yellow-800 text-white px-6 py-2 rounded-lg hover:bg-yellow-900 font-medium"><?= __('Add Property') ?></button>
             <a href="/properties" class="text-gray-600 px-6 py-2 rounded-lg border hover:bg-gray-50"><?= __('Cancel') ?></a>
         </div>
     </form>

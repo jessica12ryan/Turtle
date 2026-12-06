@@ -7,7 +7,7 @@
             </a>
         <?php endif; ?>
         <?php if (can('staff.create')): ?>
-            <a href="/staff/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm font-medium"><?= __('Add Staff') ?></a>
+            <a href="/staff/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm font-medium"><?= __('Add Staff') ?></a>
         <?php endif; ?>
     </div>
 </div>

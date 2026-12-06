@@ -23,10 +23,10 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             </form>
         <?php endif; ?>
         <?php if ($canManageProperty && can('leases.create')): ?>
-            <a href="/leases/create?property_id=<?= $property['id'] ?>" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm" data-tooltip="<?= __('Upload and manage documents') ?>"><?= __('Upload Document') ?></a>
+            <a href="/leases/create?property_id=<?= $property['id'] ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm" data-tooltip="<?= __('Upload and manage documents') ?>"><?= __('Upload Document') ?></a>
         <?php endif; ?>
         <?php if (can('tickets.create')): ?>
-            <a href="/tickets/create?property_id=<?= $property['id'] ?>" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm" data-tooltip="<?= __('View maintenance tickets') ?>"><?= __('New Ticket') ?></a>
+            <a href="/tickets/create?property_id=<?= $property['id'] ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm" data-tooltip="<?= __('View maintenance tickets') ?>"><?= __('New Ticket') ?></a>
         <?php endif; ?>
         <?php if ($canManageProperty && can('properties.archive')): ?>
             <form method="POST" action="/properties/<?= $property['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this property and all its associated tenants, leases, and tickets. This is not reversible. Continue?') ?>">
