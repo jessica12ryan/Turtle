@@ -100,17 +100,17 @@ final class PropertyNotificationIntegrationTest extends IntegrationTestCase
             [$propertyId, $tenantId]
         );
 
-        // Custom in-app mode: only property_manager role enabled for ticket_comment.
+        // Custom in-app mode: landlord role enabled, PM role not enabled.
         Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('inapp_notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
         Database::execute("DELETE FROM inapp_notification_events WHERE event = 'ticket_comment'");
-        Database::execute("INSERT INTO inapp_notification_events (event, role) VALUES ('ticket_comment', 'property_manager')");
+        Database::execute("INSERT INTO inapp_notification_events (event, role) VALUES ('ticket_comment', 'landlord')");
 
         notifyTicketInApp($ticketId, 'ticket_comment', 'New comment on ticket: Fallback test', null, true);
 
         $rows = Database::fetchAll("SELECT user_id FROM notifications WHERE type = 'ticket_comment' ORDER BY user_id");
         $userIds = array_map(static fn($r) => (int)$r['user_id'], $rows);
 
-        self::assertContains($landlordId, $userIds, 'landlord should be notified as fallback when PM is not assigned');
+        self::assertContains($landlordId, $userIds, 'landlord should be notified as fallback when PM is not assigned and landlord role is enabled');
         self::assertNotContains($tenantId, $userIds, 'tenant must not be notified when custom prefs do not include tenant role');
         self::assertNotContains($pmId, $userIds);
     }
@@ -138,5 +138,65 @@ final class PropertyNotificationIntegrationTest extends IntegrationTestCase
 
         self::assertNotContains($tenantId, $userIds, 'internal comment must not notify tenant');
         self::assertContains($landlordId, $userIds, 'scoped staff should still be notified for internal comment');
+    }
+
+    public function testPropertyNotificationUsesActualRecipientRoleForCustomPrefs(): void
+    {
+        $companyId = $this->insertCompany('Prop Pref Co');
+        $landlordId = $this->insertUser('prop-pref-landlord@example.com', 'landlord');
+        $managerId = $this->insertUser('prop-pref-manager@example.com', 'property_manager');
+        $propertyId = $this->insertProperty($companyId, $landlordId, 'Pref Property');
+
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('inapp_notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("DELETE FROM inapp_notification_events WHERE event = 'new_application'");
+        Database::execute("INSERT INTO inapp_notification_events (event, role) VALUES ('new_application', 'landlord')");
+
+        // No PM assigned: landlord fallback should be notified when landlord role is enabled.
+        $recipients = propertyNotificationRecipients($propertyId, 'new_application', 'inapp');
+        self::assertSame([$landlordId], array_map(static fn($r) => (int)$r['id'], $recipients));
+
+        // PM assigned but PM role is disabled: no fallback to landlord.
+        Database::execute("UPDATE properties SET property_manager_id = ? WHERE id = ?", [$managerId, $propertyId]);
+        $recipients = propertyNotificationRecipients($propertyId, 'new_application', 'inapp');
+        self::assertSame([], $recipients);
+
+        // Enable PM role: PM receives it, landlord still does not.
+        Database::execute("INSERT INTO inapp_notification_events (event, role) VALUES ('new_application', 'property_manager')");
+        $recipients = propertyNotificationRecipients($propertyId, 'new_application', 'inapp');
+        self::assertSame([$managerId], array_map(static fn($r) => (int)$r['id'], $recipients));
+    }
+
+    public function testTicketFallbackUsesActualRecipientRoleForCustomPrefs(): void
+    {
+        $companyId = $this->insertCompany('Ticket Pref Co');
+        $landlordId = $this->insertUser('ticket-pref-landlord@example.com', 'landlord');
+        $managerId = $this->insertUser('ticket-pref-manager@example.com', 'property_manager');
+        $tenantId = $this->insertUser('ticket-pref-tenant@example.com', 'tenant');
+        $propertyId = $this->insertProperty($companyId, $landlordId, 'Ticket Pref Property');
+        Database::execute(
+            "INSERT INTO property_tenant (property_id, tenant_id, created_at, updated_at) VALUES (?, ?, NOW(), NOW())",
+            [$propertyId, $tenantId]
+        );
+        $ticketId = Database::insert(
+            "INSERT INTO tickets (property_id, tenant_id, subject, description, category, status, priority, created_at, updated_at) VALUES (?, ?, 'Pref test', 'Body', 'general', 'open', 'medium', NOW(), NOW())",
+            [$propertyId, $tenantId]
+        );
+
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('inapp_notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("DELETE FROM inapp_notification_events WHERE event = 'ticket_created'");
+        Database::execute("INSERT INTO inapp_notification_events (event, role) VALUES ('ticket_created', 'landlord')");
+
+        // No PM: landlord fallback should receive.
+        notifyTicketInApp($ticketId, 'ticket_created', 'New ticket: Pref test', null, false);
+        $ids = array_map(static fn($r) => (int)$r['user_id'], Database::fetchAll("SELECT user_id FROM notifications WHERE type = 'ticket_created'"));
+        self::assertContains($landlordId, $ids);
+
+        // PM assigned, PM role disabled (landlord enabled): no PM/landlord fallback notification.
+        Database::execute("DELETE FROM notifications WHERE type = 'ticket_created'");
+        Database::execute("UPDATE properties SET property_manager_id = ? WHERE id = ?", [$managerId, $propertyId]);
+        notifyTicketInApp($ticketId, 'ticket_created', 'New ticket: Pref test', null, false);
+        $ids = array_map(static fn($r) => (int)$r['user_id'], Database::fetchAll("SELECT user_id FROM notifications WHERE type = 'ticket_created'"));
+        self::assertNotContains($managerId, $ids);
+        self::assertNotContains($landlordId, $ids);
     }
 }

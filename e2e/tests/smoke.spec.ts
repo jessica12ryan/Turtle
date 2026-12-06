@@ -297,10 +297,11 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
     await expect(rows).toHaveCount(2);
     for (let i = 0; i < 2; i++) {
       const row = rows.nth(i);
-      await expect(row.getByText('—', { exact: true })).toHaveCount(1);
+      await expect(row.getByText('—', { exact: true })).toHaveCount(3);
       const checked = row.locator('input[type="checkbox"]:checked');
-      await expect(checked).toHaveCount(1);
-      await expect(checked.first()).toHaveAttribute('value', 'property_manager');
+      await expect(checked).toHaveCount(2);
+      await expect(checked.nth(0)).toHaveAttribute('value', 'landlord');
+      await expect(checked.nth(1)).toHaveAttribute('value', 'property_manager');
     }
   }
 

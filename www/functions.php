@@ -1640,9 +1640,9 @@ function defaultNotifications(): array
         'tenant_welcome' => ['tenant'],
         'password_reset' => ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'],
         'onboarding' => ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'],
-        'new_application' => ['property_manager'],
-        'new_guest_chat' => ['property_manager'],
-        'guest_chat_reply' => ['property_manager'],
+        'new_application' => ['property_manager', 'landlord'],
+        'new_guest_chat' => ['property_manager', 'landlord'],
+        'guest_chat_reply' => ['property_manager', 'landlord'],
         'preventive_maintenance_scheduled' => ['property_manager', 'maintenance'],
     ];
 
@@ -1942,7 +1942,7 @@ function notification_setting_hidden(string $event, string $role): bool
 {
     return ($event === 'staff_welcome' && $role === 'tenant')
         || ($event === 'tenant_welcome' && in_array($role, ['admin', 'landlord', 'property_manager', 'maintenance'], true))
-        || ($role === 'tenant' && in_array($event, propertyNotificationEvents(), true))
+        || (in_array($event, propertyNotificationEvents(), true) && in_array($role, ['tenant', 'admin', 'maintenance'], true))
         || ($role === 'tenant' && $event === 'preventive_maintenance_scheduled');
 }
 
@@ -2053,21 +2053,13 @@ function notifyInApp(int $userId, string $event, string $data, ?string $type = n
 
 /**
  * Recipients for a property-scoped notification: the property's manager, or
- * its landlord when no manager is set. The property-manager setting governs
- * the notification in either case, so the fallback is always honoured.
+ * its landlord when no manager is set (fallback only when no manager exists).
+ * The actual recipient's role governs the notification preference.
  *
  * @return array<int, array<string, mixed>>
  */
 function propertyNotificationRecipients(int $propertyId, string $event, string $channel): array
 {
-    $gateRole = 'property_manager';
-    $allowed = $channel === 'email'
-        ? shouldNotifyEmail($event, $gateRole)
-        : shouldNotifyInApp($event, $gateRole);
-    if (!$allowed) {
-        return [];
-    }
-
     try {
         $property = \App\Core\Database::fetch(
             "SELECT landlord_id, property_manager_id FROM properties WHERE id = ? AND archived_at IS NULL",
@@ -2079,9 +2071,18 @@ function propertyNotificationRecipients(int $propertyId, string $event, string $
         $managerId = (int) ($property['property_manager_id'] ?? 0);
         $landlordId = (int) ($property['landlord_id'] ?? 0);
         $recipientId = $managerId > 0 ? $managerId : $landlordId;
+        $recipientRole = $managerId > 0 ? 'property_manager' : 'landlord';
         if ($recipientId <= 0) {
             return [];
         }
+
+        $allowed = $channel === 'email'
+            ? shouldNotifyEmail($event, $recipientRole)
+            : shouldNotifyInApp($event, $recipientRole);
+        if (!$allowed) {
+            return [];
+        }
+
         $user = \App\Core\Database::fetch(
             "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
             [$recipientId]
@@ -2089,6 +2090,7 @@ function propertyNotificationRecipients(int $propertyId, string $event, string $
         if ($user === null || is_tenant_only_user($user)) {
             return [];
         }
+        $user['_notify_role_override'] = $recipientRole;
         return [$user];
     } catch (\Throwable $e) {
         \App\Core\Logger::error('Property notification recipient lookup failed: ' . $e->getMessage());
@@ -2152,19 +2154,19 @@ function ticketNotificationRecipients(int $ticketId, string $event, bool $includ
         }
     }
 
-    // Property manager, or landlord fallback (same gate/override as propertyNotificationRecipients).
-    $pmAllowed = shouldNotifyInApp($event, 'property_manager');
-    if ($pmAllowed && $propertyId > 0) {
+    // Property manager, or landlord fallback when no manager is set.
+    if ($propertyId > 0) {
         $managerId = (int)($ticket['property_manager_id'] ?? 0);
         $landlordId = (int)($ticket['landlord_id'] ?? 0);
         $recipientId = $managerId > 0 ? $managerId : $landlordId;
-        if ($recipientId > 0) {
+        $recipientRole = $managerId > 0 ? 'property_manager' : 'landlord';
+        if ($recipientId > 0 && shouldNotifyInApp($event, $recipientRole)) {
             $staff = \App\Core\Database::fetch(
                 "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
                 [$recipientId]
             );
             if ($staff !== null && !is_tenant_only_user($staff)) {
-                $addUser($staff, 'property_manager');
+                $addUser($staff, $recipientRole);
             }
         }
     }
