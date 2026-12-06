@@ -496,7 +496,7 @@ function sanitize_redirect_url(string $url): string
 function redirect(string $url): never
 {
     $url = sanitize_redirect_url($url);
-    if (defined('TURTLE_TESTING') && TURTLE_TESTING) {
+    if (defined('TURTLE_TESTING')) {
         throw new \Tests\RedirectException($url);
     }
     header('Location: ' . $url);
