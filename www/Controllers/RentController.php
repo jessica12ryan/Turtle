@@ -158,17 +158,16 @@ class RentController
                     'paid_amount' => $current['paid_amount'],
                     'status' => $current['status'],
                 ];
-            } else {
-                $currentStart = RentPeriod::forDate(date('Y-m-d'), $dueDay);
-                $status = [
-                    'label' => RentPeriod::label($currentStart, $dueDay),
-                    'start' => $currentStart,
-                    'end' => RentPeriod::end($currentStart, $dueDay),
-                    'paid_amount' => 0.0,
-                    'status' => 'vacant',
-                ];
             }
+            // If the current period was filtered out by a cutoff edge case, keep
+            // the real ledger status instead of showing a misleading "Vacant" state.
         }
+
+        $refererPath = safe_referer_path((string)($_SERVER['HTTP_REFERER'] ?? ''), (string)($_SERVER['HTTP_HOST'] ?? ''), base_url());
+        $cameFromProperties = $refererPath === '/properties'
+            || (str_starts_with($refererPath, '/properties/') && !preg_match('#^/properties/\d+/rent(?:$|[/?])#', $refererPath));
+        $backUrl = $cameFromProperties ? '/properties' : '/rent';
+        $backLabel = $cameFromProperties ? __('← Back to Properties') : __('← Back to Dashboard');
 
         $mainTenantId = 0;
         foreach ($tenants as $tenant) {
@@ -198,7 +197,9 @@ class RentController
             'defaultPeriod',
             'mainTenantId',
             'hasActiveTenant',
-            'canManageRent'
+            'canManageRent',
+            'backUrl',
+            'backLabel'
         ), ['canExempt' => RentLedger::canExempt(Auth::instance()->user())]));
     }
 

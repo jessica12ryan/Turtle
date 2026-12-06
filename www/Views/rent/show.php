@@ -3,7 +3,7 @@
         <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Rent') ?>: <?= h($property['name']) ?></h1>
         <p class="text-gray-500 dark:text-gray-400"><?= h($property['address']) ?>, <?= h($property['city']) ?>, <?= h($property['province']) ?></p>
     </div>
-    <a href="/rent" class="text-sm text-blue-600 hover:underline"><?= __('← Back to Dashboard') ?></a>
+    <a href="<?= h($backUrl ?? '/rent') ?>" class="text-sm text-blue-600 hover:underline"><?= h($backLabel ?? __('← Back to Dashboard')) ?></a>
 </div>
 
 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
