@@ -1,0 +1,52 @@
+name: Bug Report
+description: Create a bug report to help us improve Turtle
+title: "Bug: "
+labels: "bug"
+body:
+  - type: "markdown"
+    attributes:
+      value: "**NOTE:** IF YOU DO NOT RUN A DIAGNOSTIC REPORT, THEN THERE IS A HIGHER PROBABILITY THE ISSUE WON'T BE RESOLVED.  (See \"Report File\")"
+  - type: "input"
+    attributes:
+      label: "Turtle Version"
+      description: "Please enter the Turtle version you are using (from Settings → Updates)"
+      placeholder: "Turtle v1.2.5"
+    validations:
+      required: false
+  - type: "dropdown"
+    attributes:
+      label: "Deployment"
+      description: "Please select deployment method"
+      options:
+        - "-- Select Deployment --"
+        - "Docker"
+        - "Home Assistant"
+        - "Other"
+      default: 0
+    validations:
+      required: false
+  - type: "textarea"
+    attributes:
+      label: "Describe the Bug / Steps to Reproduce"
+      description: "A clear and concise description of what the bug is and the steps to be taken to reproduce.A clear and concise description of what the bug is and the steps to be taken to reproduce"
+      value: "1. Go to '...'\n2. Click on '....'\n3. Scroll down to '....'\n4. See error"
+    validations:
+      required: false
+  - type: "textarea"
+    attributes:
+      label: "Expected Behavior"
+      description: "A clear and concise description of what you expected to happen and why"
+    validations:
+      required: false
+  - type: "textarea"
+    attributes:
+      label: "Additional Context"
+      description: "Add any other context about the problem here"
+    validations:
+      required: false
+  - type: "upload"
+    attributes:
+      label: "Additional Attachments"
+      description: "Please attach any additional files here (e.g. screenshots, logs)."
+    validations:
+      required: false
