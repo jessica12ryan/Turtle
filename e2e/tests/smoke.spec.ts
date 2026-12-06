@@ -641,7 +641,7 @@ test('AI assistant can be enabled and a chat created', async ({ page }) => {
   await expect(page.locator('button.flex-1.text-left')).toHaveText('Renamed chat');
 });
 
-test('settings backup and restore round-trip', async ({ page }) => {
+test('settings backup and restore round-trip', async ({ page, browser, baseURL }) => {
   await page.goto('/login');
   await page.locator('#email').fill(admin.email);
   await page.locator('#password').fill(admin.password);
@@ -672,21 +672,23 @@ test('settings backup and restore round-trip', async ({ page }) => {
   expect(restoreResponse.ok()).toBeTruthy();
   expect(await restoreResponse.text(), 'restore must report success').toContain('Backup restored successfully');
 
-  // Restore intentionally logs the user out. Clear cookies so the login page
-  // cannot be skipped by a session cookie that survived the redirect.
-  await page.context().clearCookies();
-  await page.goto('/login');
-  await page.locator('#email').fill(admin.email);
-  await page.locator('#password').fill(admin.password);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/home$/);
+  // Restore intentionally logs the user out. Use a fresh context to avoid
+  // stale request/page cookie state after the API-driven restore.
+  const freshContext = await browser.newContext({ baseURL });
+  const freshPage = await freshContext.newPage();
+  await freshPage.goto('/login');
+  await freshPage.locator('#email').fill(admin.email);
+  await freshPage.locator('#password').fill(admin.password);
+  await freshPage.locator('button[type="submit"]').click();
+  await expect(freshPage).toHaveURL(/\/home$/);
 
-  await page.goto('/resources');
-  await expect(page.getByText('RESTORE_MARKER')).toHaveCount(0);
+  await freshPage.goto('/resources');
+  await expect(freshPage.getByText('RESTORE_MARKER')).toHaveCount(0);
 
   // Restored data is still present, not just the absence of the marker.
-  await page.goto('/properties');
-  await expect(page.getByText('The Wellington')).toBeVisible();
+  await freshPage.goto('/properties');
+  await expect(freshPage.getByText('The Wellington')).toBeVisible();
+  await freshContext.close();
 });
 
 test('security headers apply to static files and dotfiles are blocked', async ({ page }) => {
