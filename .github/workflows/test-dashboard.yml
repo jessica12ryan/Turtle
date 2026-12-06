@@ -19,6 +19,8 @@ concurrency:
 jobs:
   test-and-publish:
     runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: --disable-warning=DEP0040
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

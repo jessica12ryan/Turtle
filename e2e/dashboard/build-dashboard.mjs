@@ -283,9 +283,8 @@ if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEn
   fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
 }
 const lastGreen = [...history].reverse().find(r => r.overallStatus === 'passed');
-const recent = history
-  .filter(r => r.overallStatus === 'passed' || r.overallStatus === 'failed')
-  .slice(-10);
+const passFailHistory = history.filter(r => r.overallStatus === 'passed' || r.overallStatus === 'failed');
+const recent = passFailHistory.slice(-10);
 const stability = {
   recentRuns: recent.length,
   passedRuns: recent.filter(r => r.overallStatus === 'passed').length,
@@ -667,13 +666,13 @@ const html = `<!doctype html>
   </div>
 
   <h2>Recent runs</h2>
-  <p class="section-lead">History is kept by the dashboard generator (last ${maxHistory} runs).</p>
-  ${renderHistoryChart(history)}
+  <p class="section-lead">History is kept by the dashboard generator (last ${maxHistory} runs). Only pass/fail runs are shown.</p>
+  ${renderHistoryChart(passFailHistory)}
   <div class="table-scroll" style="margin-top:14px;">
   <table>
     <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
-      ${history.slice().reverse().map(r => {
+      ${passFailHistory.slice().reverse().map(r => {
         const pr = r.playwright || {};
         const u = r.phpunit;
         const c = r.phpCoverage;
