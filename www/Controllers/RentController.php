@@ -78,6 +78,23 @@ class RentController
         }
         Access::require(Access::property($propertyId));
 
+        $user = Auth::instance()->user();
+        $isTenantViewer = $user !== null && is_tenant_only_user($user);
+        $tenantCutoff = null;
+        if ($isTenantViewer) {
+            $tenantLink = Database::fetch(
+                "SELECT lease_start, assigned_at FROM property_tenant
+                 WHERE property_id = ? AND tenant_id = ? AND moved_out_at IS NULL
+                 ORDER BY is_main_tenant DESC, id DESC LIMIT 1",
+                [$propertyId, $user['id']]
+            );
+            if ($tenantLink) {
+                $tenantCutoff = !empty($tenantLink['lease_start'])
+                    ? (string) $tenantLink['lease_start']
+                    : (!empty($tenantLink['assigned_at']) ? substr((string) $tenantLink['assigned_at'], 0, 10) : null);
+            }
+        }
+
         $tenants = Database::fetchAll(
             "SELECT u.*, pt.id as property_tenant_id, pt.is_main_tenant, pt.assigned_at
              FROM users u
@@ -88,21 +105,70 @@ class RentController
 
         // Payment history includes archived rows: a scheduled move-out archives
         // every payment of that tenancy, but that history must stay accessible.
+        $paymentParams = [$propertyId];
+        $paymentScopeSql = '';
+        if ($isTenantViewer && $tenantCutoff !== null) {
+            $paymentScopeSql = ' AND (p.payment_date >= ? OR (p.period_start IS NOT NULL AND p.period_start >= ?))';
+            $paymentParams[] = $tenantCutoff;
+            $paymentParams[] = $tenantCutoff;
+        } elseif ($isTenantViewer) {
+            $paymentScopeSql = ' AND 1=0';
+        }
+
         $payments = Database::fetchAll(
             "SELECT p.*, COALESCE(p.tenant_name_snapshot, u.name) as tenant_name, r.name as recorded_by_name
              FROM payments p
              LEFT JOIN property_tenant pt ON pt.id = p.property_tenant_id
              LEFT JOIN users u ON u.id = pt.tenant_id
              JOIN users r ON r.id = p.recorded_by
-             WHERE p.property_id = ?
+             WHERE p.property_id = ?{$paymentScopeSql}
              ORDER BY p.payment_date DESC",
-            [$propertyId]
+            $paymentParams
         );
 
         $status = RentLedger::status($propertyId, $property);
         $periods = RentLedger::periods($propertyId, $property);
         $dueDay = RentLedger::dueDay($property);
         $hasActiveTenant = RentLedger::activeTenancy($propertyId) !== null;
+
+        if ($isTenantViewer) {
+            $cutoffPeriod = $tenantCutoff !== null
+                ? RentPeriod::forDate($tenantCutoff, $dueDay)
+                : null;
+            if ($cutoffPeriod !== null) {
+                $periods = array_values(array_filter($periods, static function (array $period) use ($cutoffPeriod): bool {
+                    return (string)($period['start'] ?? '') >= $cutoffPeriod;
+                }));
+            } else {
+                $periods = [];
+            }
+
+            $current = null;
+            foreach ($periods as $period) {
+                if (!empty($period['is_current'])) {
+                    $current = $period;
+                    break;
+                }
+            }
+            if ($current !== null) {
+                $status = [
+                    'label' => $current['label'],
+                    'start' => $current['start'],
+                    'end' => $current['end'],
+                    'paid_amount' => $current['paid_amount'],
+                    'status' => $current['status'],
+                ];
+            } else {
+                $currentStart = RentPeriod::forDate(date('Y-m-d'), $dueDay);
+                $status = [
+                    'label' => RentPeriod::label($currentStart, $dueDay),
+                    'start' => $currentStart,
+                    'end' => RentPeriod::end($currentStart, $dueDay),
+                    'paid_amount' => 0.0,
+                    'status' => 'vacant',
+                ];
+            }
+        }
 
         $mainTenantId = 0;
         foreach ($tenants as $tenant) {
