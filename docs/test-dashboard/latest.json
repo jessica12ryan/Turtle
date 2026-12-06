@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T10:15:34.367Z",
+  "generatedAt": "2026-12-06T10:38:50.198Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
@@ -7,44 +7,20 @@
   "commitMessage": null,
   "overallStatus": "passed",
   "playwright": {
-    "passed": 63,
+    "passed": 80,
     "failed": 0,
     "skipped": 0,
     "flaky": 0,
-    "total": 63,
-    "durationMs": 115635.441
+    "total": 80,
+    "durationMs": 139336.715
   },
-  "phpunit": {
-    "tests": 229,
-    "assertions": null,
-    "failures": 0,
-    "errors": 0,
-    "skipped": 0,
-    "suites": [
-      {
-        "name": "Unit",
-        "tests": 146,
-        "assertions": 455,
-        "failures": 0,
-        "errors": 0,
-        "skipped": 0
-      },
-      {
-        "name": "Integration",
-        "tests": 83,
-        "assertions": 380,
-        "failures": 0,
-        "errors": 0,
-        "skipped": 0
-      }
-    ]
-  },
+  "phpunit": null,
   "phpCoverage": null,
   "a11yWarnings": 7,
-  "lastGreenAt": "2026-12-06T10:15:34.367Z",
+  "lastGreenAt": "2026-12-06T10:38:50.198Z",
   "stability": {
     "recentRuns": 10,
-    "passedRuns": 6,
-    "failedRuns": 4
+    "passedRuns": 7,
+    "failedRuns": 3
   }
 }
