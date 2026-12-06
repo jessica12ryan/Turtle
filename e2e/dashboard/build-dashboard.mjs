@@ -353,9 +353,12 @@ const html = `<!doctype html>
   h1 { margin:0 0 6px; font-size:28px; }
   h2 { margin:28px 0 12px; font-size:20px; }
   .sub { color:var(--muted); margin:0 0 18px; }
-  .meta { color:var(--muted); font-size:14px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .meta { color:var(--muted); font-size:14px; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:10px 18px; }
   .meta a { color:var(--link); text-decoration:none; }
   .meta a:hover { text-decoration:underline; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 20px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
   .theme-toggle { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
@@ -396,8 +399,11 @@ const html = `<!doctype html>
   .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
   code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:0.92em; }
   pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .matrix td, .matrix th { text-align:center; font-size:12px; padding:6px; }
-  .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; }
+  .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .table-scroll table { border:0; border-radius:0; }
+  .matrix td, .matrix th { text-align:center; font-size:12px; padding:8px 6px; white-space:nowrap; }
+  .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; white-space:normal; }
+  .matrix th { font-size:12px; }
   @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} }
 </style>
 </head>
@@ -418,10 +424,12 @@ const html = `<!doctype html>
     ${summary.ref ? `<span>Branch: <strong>${esc(summary.ref)}</strong></span>` : ''}
     ${summary.sha ? `<span>Commit: <code>${esc(summary.sha)}</code></span>` : ''}
     ${summary.commitMessage ? `<span>Message: <strong>${esc(summary.commitMessage)}</strong></span>` : ''}
-    ${summary.runId && repo ? `<span><a href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a></span>` : ''}
-    ${repo ? `<span><a href="${esc(repo)}">Repository</a></span>` : ''}
-    <span><a href="./playwright/index.html">Playwright report</a></span>
-    <span><a href="./coverage-report/index.html">PHP coverage report</a></span>
+  </div>
+  <div class="actions">
+    ${summary.runId && repo ? `<a class="btn" href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a>` : ''}
+    ${repo ? `<a class="btn" href="${esc(repo)}">Repository</a>` : ''}
+    <a class="btn" href="./playwright/index.html">Playwright report</a>
+    <a class="btn" href="./coverage-report/index.html">PHP coverage report</a>
   </div>
 
   <div class="grid">
@@ -445,7 +453,7 @@ const html = `<!doctype html>
       <h3>PHP code coverage</h3>
       ${phpCoverage ? `<div class="big">${fmtPct(phpCoverage.linesPct)}</div>
       <div class="small">Lines: ${phpCoverage.linesCovered ?? '—'} / ${phpCoverage.linesTotal ?? '—'}${phpCoverage.functionsPct != null ? ` · Functions: ${fmtPct(phpCoverage.functionsPct)}` : ''}</div>`
-      : `<div class="big muted">—</div><div class="small">No PHP coverage report loaded for this run.</div>`}
+      : `<div class="big muted">—</div><div class="small">No PHP coverage report loaded for this run. (Expected <code>coverage/clover.xml</code> or <code>coverage/coverage-summary.json</code>.)</div>`}
     </div>
     <div class="card">
       <h3>Functional coverage (app areas)</h3>
@@ -532,22 +540,24 @@ const html = `<!doctype html>
   </table>
 
   <h2>Persona × area matrix</h2>
-  <p class="section-lead">A quick view of which person/area combinations are covered by passing checks.</p>
+  <p class="section-lead">A quick view of which app area was covered for each user type by passing checks (rows = areas, columns = user types).</p>
+  <div class="table-scroll">
   <table class="matrix">
-    <thead><tr><th>Person</th>${(manifest.areas||[]).map(a=>`<th title="${esc(a.label)}">${esc(a.label)}</th>`).join('')}</tr></thead>
+    <thead><tr><th>App area</th>${(manifest.personas||[]).map(p=>`<th title="${esc(p.label)}">${esc(p.short || p.label)}</th>`).join('')}</tr></thead>
     <tbody>
-      ${(manifest.personas||[]).map(p => {
-        const cells = (manifest.areas||[]).map(a => {
+      ${(manifest.areas||[]).map(a => {
+        const cells = (manifest.personas||[]).map(p => {
           const files = (a.specs||[]).filter(f => (p.specs||[]).includes(f));
           if (!files.length) return '<td class="muted">—</td>';
           const st = statusForFiles(files, playwright.byFile);
           const icon = st === 'passed' ? '✅' : st === 'failed' ? '❌' : st === 'skipped' ? '⏭️' : '⬜';
-          return `<td title="${esc(st)}">${icon}</td>`;
+          return `<td title="${esc(p.label + ': ' + st)}">${icon}</td>`;
         }).join('');
-        return `<tr><td><strong>${esc(p.label)}</strong></td>${cells}</tr>`;
+        return `<tr><td><strong>${esc(a.label)}</strong></td>${cells}</tr>`;
       }).join('')}
     </tbody>
   </table>
+  </div>
 
   <h2>Test details (failures first)</h2>
   <p class="section-lead">Individual Playwright checks from the latest run. Failure details are shown when available.</p>

@@ -20,9 +20,12 @@
   h1 { margin:0 0 6px; font-size:28px; }
   h2 { margin:28px 0 12px; font-size:20px; }
   .sub { color:var(--muted); margin:0 0 18px; }
-  .meta { color:var(--muted); font-size:14px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .meta { color:var(--muted); font-size:14px; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:10px 18px; }
   .meta a { color:var(--link); text-decoration:none; }
   .meta a:hover { text-decoration:underline; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 20px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
   .theme-toggle { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
@@ -63,8 +66,11 @@
   .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
   code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:0.92em; }
   pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .matrix td, .matrix th { text-align:center; font-size:12px; padding:6px; }
-  .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; }
+  .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .table-scroll table { border:0; border-radius:0; }
+  .matrix td, .matrix th { text-align:center; font-size:12px; padding:8px 6px; white-space:nowrap; }
+  .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; white-space:normal; }
+  .matrix th { font-size:12px; }
   @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} }
 </style>
 </head>
@@ -81,14 +87,16 @@
     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Theme: System</button>
   </div>
   <div class="meta">
-    <span>Last run: <strong><time data-iso="2026-12-06T09:51:59.390Z">2026-12-06T09:51:59.390Z</time></strong></span>
+    <span>Last run: <strong><time data-iso="2026-12-06T09:59:38.271Z">2026-12-06T09:59:38.271Z</time></strong></span>
     
     
     
+  </div>
+  <div class="actions">
     
-    <span><a href="https://github.com/FalconChristmas/turtle">Repository</a></span>
-    <span><a href="./playwright/index.html">Playwright report</a></span>
-    <span><a href="./coverage-report/index.html">PHP coverage report</a></span>
+    <a class="btn" href="https://github.com/FalconChristmas/turtle">Repository</a>
+    <a class="btn" href="./playwright/index.html">Playwright report</a>
+    <a class="btn" href="./coverage-report/index.html">PHP coverage report</a>
   </div>
 
   <div class="grid">
@@ -108,7 +116,7 @@
     </div>
     <div class="card">
       <h3>PHP code coverage</h3>
-      <div class="big muted">—</div><div class="small">No PHP coverage report loaded for this run.</div>
+      <div class="big muted">—</div><div class="small">No PHP coverage report loaded for this run. (Expected <code>coverage/clover.xml</code> or <code>coverage/coverage-summary.json</code>.)</div>
     </div>
     <div class="card">
       <h3>Functional coverage (app areas)</h3>
@@ -117,8 +125,8 @@
     </div>
     <div class="card">
       <h3>Stability (last 10 runs)</h3>
-      <div class="big"><span class="kpi-pass">3</span> / 10</div>
-      <div class="small">7 failed runs · Last green: 2026-12-06T09:51:59.390Z</div>
+      <div class="big"><span class="kpi-pass">4</span> / 10</div>
+      <div class="small">6 failed runs · Last green: 2026-12-06T09:59:38.271Z</div>
     </div>
   </div>
 
@@ -591,13 +599,15 @@
   </table>
 
   <h2>Persona × area matrix</h2>
-  <p class="section-lead">A quick view of which person/area combinations are covered by passing checks.</p>
+  <p class="section-lead">A quick view of which app area was covered for each user type by passing checks (rows = areas, columns = user types).</p>
+  <div class="table-scroll">
   <table class="matrix">
-    <thead><tr><th>Person</th><th title="Install &amp; setup wizard">Install &amp; setup wizard</th><th title="Sign in, sign out &amp; password recovery">Sign in, sign out &amp; password recovery</th><th title="Public listings &amp; guest conversations">Public listings &amp; guest conversations</th><th title="Rental applications">Rental applications</th><th title="Home dashboard">Home dashboard</th><th title="Properties &amp; photos">Properties &amp; photos</th><th title="Tenants">Tenants</th><th title="Leases &amp; documents">Leases &amp; documents</th><th title="Rent &amp; payments">Rent &amp; payments</th><th title="Maintenance tickets">Maintenance tickets</th><th title="Staff management">Staff management</th><th title="Resources &amp; do-not-rent">Resources &amp; do-not-rent</th><th title="Calendar &amp; preventive maintenance">Calendar &amp; preventive maintenance</th><th title="Messages &amp; notifications">Messages &amp; notifications</th><th title="Guest chat inbox (staff)">Guest chat inbox (staff)</th><th title="Profile &amp; avatar">Profile &amp; avatar</th><th title="Admin settings, backup &amp; logs">Admin settings, backup &amp; logs</th><th title="Updates (safe check)">Updates (safe check)</th><th title="View As (impersonation)">View As (impersonation)</th><th title="Role access boundaries">Role access boundaries</th><th title="Accessibility smoke (key pages)">Accessibility smoke (key pages)</th><th title="Security (CSRF / auth guards)">Security (CSRF / auth guards)</th><th title="Guest chat">Guest chat</th><th title="Rent / maintenance operations">Rent / maintenance operations</th></tr></thead>
+    <thead><tr><th>App area</th><th title="Someone looking for a home (not signed in)">Someone looking for a home (not signed in)</th><th title="Resident (tenant)">Resident (tenant)</th><th title="Maintenance worker">Maintenance worker</th><th title="Property manager">Property manager</th><th title="Landlord / owner">Landlord / owner</th><th title="Administrator">Administrator</th><th title="Administrator checking another person&#39;s view">Administrator checking another person&#39;s view</th></tr></thead>
     <tbody>
-      <tr><td><strong>Someone looking for a home (not signed in)</strong></td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td class="muted">—</td><td title="passed">✅</td><td title="passed">✅</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td title="passed">✅</td><td title="passed">✅</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Resident (tenant)</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr><tr><td><strong>Maintenance worker</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr><tr><td><strong>Property manager</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr><tr><td><strong>Landlord / owner</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr><tr><td><strong>Administrator</strong></td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td class="muted">—</td><td title="passed">✅</td><td title="passed">✅</td><td class="muted">—</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td><td title="passed">✅</td></tr><tr><td><strong>Administrator checking another person&#39;s view</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr>
+      <tr><td><strong>Install &amp; setup wizard</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Sign in, sign out &amp; password recovery</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Public listings &amp; guest conversations</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Rental applications</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Home dashboard</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td title="Resident (tenant): passed">✅</td><td title="Maintenance worker: passed">✅</td><td title="Property manager: passed">✅</td><td title="Landlord / owner: passed">✅</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Properties &amp; photos</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Tenants</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Leases &amp; documents</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Rent &amp; payments</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Maintenance tickets</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Staff management</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Resources &amp; do-not-rent</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Calendar &amp; preventive maintenance</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Messages &amp; notifications</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Guest chat inbox (staff)</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Profile &amp; avatar</strong></td><td class="muted">—</td><td title="Resident (tenant): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr><tr><td><strong>Admin settings, backup &amp; logs</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Updates (safe check)</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>View As (impersonation)</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator checking another person&#39;s view: passed">✅</td></tr><tr><td><strong>Role access boundaries</strong></td><td class="muted">—</td><td title="Resident (tenant): passed">✅</td><td title="Maintenance worker: passed">✅</td><td title="Property manager: passed">✅</td><td title="Landlord / owner: passed">✅</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Accessibility smoke (key pages)</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Security (CSRF / auth guards)</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Guest chat</strong></td><td title="Someone looking for a home (not signed in): passed">✅</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr><tr><td><strong>Rent / maintenance operations</strong></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td title="Administrator: passed">✅</td><td class="muted">—</td></tr>
     </tbody>
   </table>
+  </div>
 
   <h2>Test details (failures first)</h2>
   <p class="section-lead">Individual Playwright checks from the latest run. Failure details are shown when available.</p>
@@ -1059,14 +1069,7 @@
 
   <h2>Recent runs</h2>
   <p class="section-lead">History is kept by the dashboard generator (last 30 runs).</p>
-  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T05:15:40.155Z — 0/0 passed">
-      <div class="hbar-stack" style="height:120px">
-        <div class="hbar-seg fail" style="height:0px"></div>
-        <div class="hbar-seg skip" style="height:0px"></div>
-        <div class="hbar-seg pass" style="height:0px"></div>
-      </div>
-      <div class="hbar-label">?</div>
-    </div><div class="hbar-wrap" title="2026-12-06T07:08:18.334Z — 0/0 passed">
+  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T07:08:18.334Z — 0/0 passed">
       <div class="hbar-stack" style="height:120px">
         <div class="hbar-seg fail" style="height:0px"></div>
         <div class="hbar-seg skip" style="height:0px"></div>
@@ -1199,12 +1202,26 @@
         <div class="hbar-seg pass" style="height:120px"></div>
       </div>
       <div class="hbar-label">?</div>
+    </div><div class="hbar-wrap" title="2026-12-06T09:59:38.271Z — 63/63 passed">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:0px"></div>
+        <div class="hbar-seg skip" style="height:0px"></div>
+        <div class="hbar-seg pass" style="height:120px"></div>
+      </div>
+      <div class="hbar-label">?</div>
     </div></div>
   <div class="legend"><span><i class="dot pass"></i>Passed</span><span><i class="dot fail"></i>Failed</span><span><i class="dot skip"></i>Skipped</span></div>
   <table style="margin-top:14px;">
     <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       <tr>
+          <td><time data-iso="2026-12-06T09:59:38.271Z">2026-12-06T09:59:38.271Z</time></td>
+          <td><code>—</code></td>
+          <td>63/63 passed</td>
+          <td>—</td>
+          <td>—</td>
+          <td><span class="badge b-pass">PASS</span></td>
+        </tr><tr>
           <td><time data-iso="2026-12-06T09:51:59.390Z">2026-12-06T09:51:59.390Z</time></td>
           <td><code>—</code></td>
           <td>63/63 passed</td>

@@ -383,5 +383,25 @@
     "phpunit": null,
     "phpCoverage": null,
     "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:59:38.271Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "passed",
+    "playwright": {
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 115635.441
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
   }
 ]
