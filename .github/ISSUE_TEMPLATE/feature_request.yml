@@ -1,0 +1,41 @@
+name: Feature Request
+description: Suggest a new idea for Turtle
+title: "Feature: "
+labels: "enhancement"
+body:
+  - type: "textarea"
+    attributes:
+      label: "Is your feature request related to a problem?"
+      description: "A clear and concise description of what the problem is. Ex. I'm always frustrated when..."
+    validations:
+      required: false
+  - type: "textarea"
+    attributes:
+      label: "Proposed Solution"
+      description: "A clear and concise description of what you want to happen"
+    validations:
+      required: false
+  - type: "textarea"
+    attributes:
+      label: "Alternative Solutions"
+      description: "A clear and concise description of any alternative solutions or features you've considered"
+    validations:
+      required: false
+  - type: "textarea"
+    attributes:
+      label: "Target Audience"
+      description: "Who would benefit from this feature? (e.g. landlords, property managers, tenants, admins)"
+    validations:
+      required: false
+  - type: "textarea"
+    attributes:
+      label: "Additional Context"
+      description: "Add any other context about the feature request here"
+    validations:
+      required: false
+  - type: "upload"
+    attributes:
+      label: "Additional Attachments"
+      description: "Please attach any additional files here (e.g. screenshots)"
+    validations:
+      required: false
