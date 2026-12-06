@@ -307,15 +307,20 @@ class TicketController
         $user = Auth::instance()->user();
         if ($assignee) {
             $commentBody = ticket_assignment_comment_body($user['name'], $assignee['name']);
-            Mailer::sendTemplate(
-                $assignee['email'],
-                'Ticket Assigned: ' . $ticket['subject'],
-                'Hello ' . h($assignee['name']) . ',',
-                'A ticket has been assigned to you.<br><br><strong>Subject:</strong> ' . h($ticket['subject']) . '<br><strong>Priority:</strong> ' . ucfirst($ticket['priority']),
-                \site_url() . '/tickets/' . $id,
-                'View Ticket'
-            );
-            notifyInApp((int)$assignedTo, 'ticket_assigned', 'A ticket has been assigned to you: ' . $ticket['subject']);
+            if (Access::staffTicket($id, $assignee)) {
+                $assigneeRole = highest_role($assignee) ?? (string)($assignee['role'] ?? '');
+                if (!empty($assignee['email']) && shouldNotifyEmail('ticket_assigned', $assigneeRole)) {
+                    Mailer::sendTemplate(
+                        $assignee['email'],
+                        'Ticket Assigned: ' . $ticket['subject'],
+                        'Hello ' . h($assignee['name']) . ',',
+                        'A ticket has been assigned to you.<br><br><strong>Subject:</strong> ' . h($ticket['subject']) . '<br><strong>Priority:</strong> ' . ucfirst($ticket['priority']),
+                        \site_url() . '/tickets/' . $id,
+                        'View Ticket'
+                    );
+                }
+                notifyInApp((int)$assignedTo, 'ticket_assigned', 'A ticket has been assigned to you: ' . $ticket['subject']);
+            }
         } else {
             $commentBody = ticket_assignment_comment_body($user['name'], null);
         }
@@ -489,18 +494,24 @@ class TicketController
             [$id, $user['id'], $user['name'] . ' changed ticket status from ' . $oldStatus . ' to ' . $newStatus]
         );
 
-        $tenant = Database::fetch("SELECT name, email FROM users WHERE id = ?", [$ticket['tenant_id']]);
-        if ($tenant) {
-            Mailer::sendTemplate(
-                $tenant['email'],
-                'Ticket Update: ' . $ticket['subject'],
-                'Hello ' . h($tenant['name']) . ',',
-                'Your ticket status has been updated.<br><br><strong>Subject:</strong> ' . h($ticket['subject']) . '<br><strong>New Status:</strong> ' . ucfirst($newStatus),
-                \site_url() . '/tickets/' . $id,
-                'View Ticket'
-            );
+        $tenant = Database::fetch(
+            "SELECT id, name, email, role, secondary_roles, archived_at FROM users WHERE id = ?",
+            [$ticket['tenant_id']]
+        );
+        if ($tenant && empty($tenant['archived_at']) && Access::ticket($id, $tenant)) {
+            $tenantRole = highest_role($tenant) ?? (string)($tenant['role'] ?? 'tenant');
+            if (!empty($tenant['email']) && shouldNotifyEmail('ticket_status_updated', $tenantRole)) {
+                Mailer::sendTemplate(
+                    $tenant['email'],
+                    'Ticket Update: ' . $ticket['subject'],
+                    'Hello ' . h($tenant['name']) . ',',
+                    'Your ticket status has been updated.<br><br><strong>Subject:</strong> ' . h($ticket['subject']) . '<br><strong>New Status:</strong> ' . ucfirst($newStatus),
+                    \site_url() . '/tickets/' . $id,
+                    'View Ticket'
+                );
+            }
             notifyInApp(
-                (int)$ticket['tenant_id'],
+                (int)$tenant['id'],
                 'ticket_status_updated',
                 'Ticket status updated: ' . $ticket['subject'] . ' — ' . ucfirst($newStatus)
             );
