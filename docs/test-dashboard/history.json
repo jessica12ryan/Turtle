@@ -303,5 +303,85 @@
     "phpunit": null,
     "phpCoverage": null,
     "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:39:32.696Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 62,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 200502.427
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:42:29.543Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 62,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 125186.082
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:48:11.871Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 62,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 206136.09
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
+  },
+  {
+    "generatedAt": "2026-12-06T09:51:59.390Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "passed",
+    "playwright": {
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 63,
+      "durationMs": 115635.441
+    },
+    "phpunit": null,
+    "phpCoverage": null,
+    "a11yWarnings": 7
   }
 ]

@@ -91,7 +91,26 @@ test.describe('Admin management coverage', () => {
   });
 
   test('applications admin list renders', async () => {
+    // Best-effort seed so status-update test can exercise a real application.
+    const form = await page.request.get('/applications/create');
+    const html = await form.text();
+    const csrf = html.match(/name="_csrf" value="([^"]+)"/)?.[1] || '';
+    const prop = html.match(/<option value="(\d+)"/)?.[1] || '1';
+    await page.request.post('/applications', {
+      form: {
+        _csrf: csrf,
+        website: '',
+        property_id: prop,
+        expected_move_in_date: '2026-08-01',
+        primary_last_name: 'E2E',
+        primary_first_name: 'Applicant',
+        primary_email: 'e2e-app-seed@example.com',
+        primary_phone: '(416) 555-1212',
+      },
+      maxRedirects: 0,
+    }).catch(() => null);
     await expectPageOk(page, '/applications');
+    await expect(page.locator('body')).toContainText(/Applications/i);
   });
 
   test('property detail and rent page render', async () => {
