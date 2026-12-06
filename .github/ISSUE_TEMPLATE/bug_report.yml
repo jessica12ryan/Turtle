@@ -3,9 +3,6 @@ description: Create a bug report to help us improve Turtle
 title: "Bug: "
 labels: "bug"
 body:
-  - type: "markdown"
-    attributes:
-      value: "**NOTE:** IF YOU DO NOT RUN A DIAGNOSTIC REPORT, THEN THERE IS A HIGHER PROBABILITY THE ISSUE WON'T BE RESOLVED.  (See \"Report File\")"
   - type: "input"
     attributes:
       label: "Turtle Version"
@@ -28,7 +25,7 @@ body:
   - type: "textarea"
     attributes:
       label: "Describe the Bug / Steps to Reproduce"
-      description: "A clear and concise description of what the bug is and the steps to be taken to reproduce.A clear and concise description of what the bug is and the steps to be taken to reproduce"
+      description: "A clear and concise description of what the bug is and the steps to be taken to reproduce. A clear and concise description of what the bug is and the steps to be taken to reproduce"
       value: "1. Go to '...'\n2. Click on '....'\n3. Scroll down to '....'\n4. See error"
     validations:
       required: false
