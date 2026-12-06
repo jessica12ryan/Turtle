@@ -6,7 +6,7 @@
   "personas": [
     {
       "id": "public",
-      "label": "Someone looking for a home (not signed in)",
+      "label": "Guest",
       "summary": "A person visiting the website without an account.",
       "checks": [
         "Can browse available rental listings and see property photos.",
@@ -31,7 +31,7 @@
     },
     {
       "id": "resident",
-      "label": "Resident (tenant)",
+      "label": "Tenant",
       "summary": "A person who lives in a property and signs in to their account.",
       "checks": [
         "Can sign in and see their home page.",
@@ -49,7 +49,7 @@
     },
     {
       "id": "maintenance",
-      "label": "Maintenance worker",
+      "label": "Maintenance",
       "summary": "A team member who handles repairs and upkeep.",
       "checks": [
         "Can sign in and see their home page.",
@@ -65,7 +65,7 @@
     },
     {
       "id": "manager",
-      "label": "Property manager",
+      "label": "Property Manager",
       "summary": "A staff member who runs day-to-day property operations.",
       "checks": [
         "Can sign in and see their home page.",
@@ -82,7 +82,7 @@
     },
     {
       "id": "landlord",
-      "label": "Landlord / owner",
+      "label": "Landlord",
       "summary": "An owner who oversees properties and the people who manage them.",
       "checks": [
         "Can sign in and see their home page.",
@@ -98,7 +98,7 @@
     {
       "id": "admin",
       "label": "Administrator",
-      "summary": "The person who runs the whole system.",
+      "summary": "The person who runs the whole system. Also includes \"View As\" (impersonation) checks for other user types.",
       "checks": [
         "Can do everything the other roles can do.",
         "Can manage staff and user access.",
@@ -122,19 +122,7 @@
         "38-crud-edges.spec.ts",
         "42-admin-ops.spec.ts",
         "40-guest-chat-flow.spec.ts",
-        "39-public-application.spec.ts"
-      ]
-    },
-    {
-      "id": "impersonation",
-      "label": "Administrator checking another person's view",
-      "summary": "A safety check for the \u201cView As\u201d feature.",
-      "checks": [
-        "An administrator can temporarily view the app as a resident, maintenance worker, property manager, or landlord.",
-        "Stopping 'View As' returns the administrator to their own account.",
-        "The system blocks invalid or forbidden 'View As' actions (such as viewing as yourself or as another admin)."
-      ],
-      "specs": [
+        "39-public-application.spec.ts",
         "32-impersonation.spec.ts"
       ]
     }
