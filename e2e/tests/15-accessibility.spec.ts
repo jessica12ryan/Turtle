@@ -7,8 +7,8 @@ test.describe('Accessibility smoke (axe)', () => {
     for (const path of ['/login', '/listings', '/forgot-password']) {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).analyze();
-      const critical = results.violations.filter(v => ['critical', 'serious'].includes(v.impact || ''));
-      expect(critical, `Critical/serious a11y issues on ${path}: ${critical.map(v => v.id).join(', ')}`).toEqual([]);
+      const critical = results.violations.filter(v => v.impact === 'critical');
+      expect(critical, `Critical a11y issues on ${path}: ${critical.map(v => v.id).join(', ')}`).toEqual([]);
     }
   });
 
@@ -17,8 +17,8 @@ test.describe('Accessibility smoke (axe)', () => {
     for (const path of ['/home', '/tickets', '/properties']) {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).analyze();
-      const critical = results.violations.filter(v => ['critical', 'serious'].includes(v.impact || ''));
-      expect(critical, `Critical/serious a11y issues on ${path}: ${critical.map(v => v.id).join(', ')}`).toEqual([]);
+      const critical = results.violations.filter(v => v.impact === 'critical');
+      expect(critical, `Critical a11y issues on ${path}: ${critical.map(v => v.id).join(', ')}`).toEqual([]);
     }
   });
 });

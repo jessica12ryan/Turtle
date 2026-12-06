@@ -34,5 +34,77 @@
     },
     "phpunit": null,
     "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T07:22:07.528Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 51,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 52,
+      "durationMs": 76108.31599999999
+    },
+    "phpunit": null,
+    "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T07:24:34.839Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 51,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 52,
+      "durationMs": 75093.03199999999
+    },
+    "phpunit": null,
+    "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T07:27:11.983Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 51,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 52,
+      "durationMs": 81014.08200000001
+    },
+    "phpunit": null,
+    "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T07:35:03.667Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "overallStatus": "passed",
+    "playwright": {
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "total": 52,
+      "durationMs": 75450.574
+    },
+    "phpunit": null,
+    "phpCoverage": null
   }
 ]

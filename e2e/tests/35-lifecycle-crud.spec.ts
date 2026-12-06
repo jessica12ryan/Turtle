@@ -47,7 +47,15 @@ test.describe('Lifecycle CRUD flows', () => {
     await page.locator('input[name="name"]').fill('E2E Tenant');
     await page.locator('input[name="email"]').fill('e2e-tenant@example.com');
     await page.locator('input[name="phone"]').fill('(416) 555-9999');
-    await page.locator('select[name="property_id"]').selectOption('1');
+    const propSelect = page.locator('select[name="property_id"]');
+    const noTenantOption = propSelect.locator('option', { hasText: 'No Tenant Property' }).first();
+    if (await noTenantOption.count()) {
+      await propSelect.selectOption(await noTenantOption.getAttribute('value') || '1');
+    } else {
+      await propSelect.selectOption('1');
+      const main = page.locator('input[name="is_main_tenant"]');
+      if (await main.count() && await main.isChecked()) await main.uncheck();
+    }
     await page.locator('input[name="lease_start"]').fill('2026-01-01');
     const leaseType = page.locator('select[name="lease_type"]');
     if (await leaseType.count()) await leaseType.selectOption('fixed_term');

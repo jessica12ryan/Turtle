@@ -1,24 +1,24 @@
 {
-  "generatedAt": "2026-12-06T07:08:18.334Z",
+  "generatedAt": "2026-12-06T07:35:03.667Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
   "ref": null,
-  "overallStatus": "not_run",
+  "overallStatus": "passed",
   "playwright": {
-    "passed": 0,
+    "passed": 52,
     "failed": 0,
     "skipped": 0,
     "flaky": 0,
-    "total": 0,
-    "durationMs": 0
+    "total": 52,
+    "durationMs": 75450.574
   },
   "phpunit": null,
   "phpCoverage": null,
-  "lastGreenAt": null,
+  "lastGreenAt": "2026-12-06T07:35:03.667Z",
   "stability": {
-    "recentRuns": 2,
-    "passedRuns": 0,
-    "failedRuns": 0
+    "recentRuns": 6,
+    "passedRuns": 1,
+    "failedRuns": 3
   }
 }

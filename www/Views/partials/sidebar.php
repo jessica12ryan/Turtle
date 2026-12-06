@@ -108,7 +108,7 @@ function navActive(string $prefix, string $currentUri): string
 
     <div class="px-2 py-3 border-t border-gray-200 dark:border-slate-700">
         <?php $avatarUrl = avatar_url($user); ?>
-        <a href="/profile" data-tooltip="<?= __('Profile') ?>" aria-label="<?= __('Profile') ?>" @click="sidebarOpen = false"
+        <a href="/profile" data-tooltip="<?= __('Profile') ?>" @click="sidebarOpen = false"
            class="flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-slate-800">
             <?php if ($avatarUrl): ?>
                 <img src="<?= h($avatarUrl) ?>" alt="<?= h($user['name']) ?>" class="w-6 h-6 rounded-full object-cover border border-gray-200 flex-shrink-0">

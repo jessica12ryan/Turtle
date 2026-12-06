@@ -82,7 +82,7 @@
         <?= $content ?>
     </main>
 
-    <footer class="text-center text-xs text-gray-500 py-6">
+    <footer class="text-center text-xs text-gray-600 py-6">
         &copy; <?= date('Y') ?> <?= h(site_name()) ?>
     </footer>
 </body>
