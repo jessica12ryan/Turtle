@@ -27,15 +27,15 @@ $canDelete = can('preventive_maintenance.delete');
         <div class="p-8 text-center text-gray-500 dark:text-gray-400"><?= __('No preventive maintenance items found.') ?></div>
     <?php else: ?>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-slate-700">
+            <table class="w-full divide-y divide-gray-200 dark:divide-slate-700">
                 <thead class="bg-gray-50 dark:bg-slate-800">
                     <tr>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Item') ?></th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Property') ?></th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Next Service') ?></th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Initial Service') ?></th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Status') ?></th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"><?= __('Actions') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-full"><?= __('Item') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Property') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Next Service') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Initial Service') ?></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Status') ?></th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Actions') ?></th>
                     </tr>
                 </thead>
                 <tbody class="bg-white dark:bg-slate-900 divide-y divide-gray-200 dark:divide-slate-700">
@@ -53,8 +53,8 @@ $canDelete = can('preventive_maintenance.delete');
                                     <div class="text-xs text-gray-500 truncate max-w-xs"><?= h(mb_strimwidth((string)$item['description'], 0, 80, '…')) ?></div>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300"><?= h($item['property_name']) ?></td>
-                            <td class="px-4 py-3 text-sm">
+                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap"><?= h($item['property_name']) ?></td>
+                            <td class="px-4 py-3 text-sm whitespace-nowrap">
                                 <?php if ($next !== ''): ?>
                                     <span class="<?= $isOverdue ? 'text-red-600 font-medium' : ($isDueSoon ? 'text-amber-600 font-medium' : 'text-gray-700 dark:text-gray-300') ?>">
                                         <?= h($next) ?>
@@ -68,8 +68,8 @@ $canDelete = can('preventive_maintenance.delete');
                                     <span class="text-gray-400">—</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300"><?= h($item['initial_service_date'] ?? '') ?></td>
-                            <td class="px-4 py-3 text-sm">
+                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap"><?= h($item['initial_service_date'] ?? '') ?></td>
+                            <td class="px-4 py-3 text-sm whitespace-nowrap">
                                 <?php if ($isArchived): ?>
                                     <span class="inline-flex px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-700"><?= __('Archived') ?></span>
                                 <?php else: ?>
