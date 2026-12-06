@@ -2021,8 +2021,23 @@ function shouldNotifyInApp(string $event, string $role): bool
 function notifyInApp(int $userId, string $event, string $data, ?string $type = null, ?string $roleOverride = null): void
 {
     try {
-        $user = \App\Core\Database::fetch("SELECT role FROM users WHERE id = ? AND archived_at IS NULL", [$userId]);
-        if (!$user || !shouldNotifyInApp($event, $roleOverride ?? (string) $user['role'])) {
+        $user = \App\Core\Database::fetch("SELECT role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL", [$userId]);
+        if (!$user) {
+            return;
+        }
+
+        $allowed = false;
+        if ($roleOverride !== null) {
+            $allowed = shouldNotifyInApp($event, $roleOverride);
+        } else {
+            foreach (effective_roles($user) as $role) {
+                if (shouldNotifyInApp($event, $role)) {
+                    $allowed = true;
+                    break;
+                }
+            }
+        }
+        if (!$allowed) {
             return;
         }
 
@@ -2033,21 +2048,6 @@ function notifyInApp(int $userId, string $event, string $data, ?string $type = n
         log_activity('notifications.sent', "In-app notification '{$event}' sent to user #{$userId}");
     } catch (\Throwable $e) {
         \App\Core\Logger::error('In-app notification failed: ' . $e->getMessage());
-    }
-}
-
-function notifyInAppRoles(string $event, string $data, ?int $excludeUserId = null): void
-{
-    try {
-        $users = \App\Core\Database::fetchAll("SELECT id FROM users WHERE archived_at IS NULL", []);
-        foreach ($users as $user) {
-            if ($excludeUserId !== null && (int)$user['id'] === $excludeUserId) {
-                continue;
-            }
-            notifyInApp((int)$user['id'], $event, $data);
-        }
-    } catch (\Throwable $e) {
-        \App\Core\Logger::error('In-app role notification failed: ' . $e->getMessage());
     }
 }
 
