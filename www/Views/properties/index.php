@@ -7,7 +7,7 @@
             </a>
         <?php endif; ?>
         <?php if (can('properties.create')): ?>
-            <a href="/properties/create" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 text-sm font-medium" data-tooltip="<?= __('Add new') ?>"><?= __('Add Property') ?></a>
+            <a href="/properties/create" class="bg-yellow-700 text-white px-4 py-2 rounded-lg hover:bg-yellow-800 text-sm font-medium" data-tooltip="<?= __('Add new') ?>"><?= __('Add Property') ?></a>
         <?php endif; ?>
     </div>
 </div>
@@ -28,7 +28,7 @@
                         </div>
                     <?php endif; ?>
                     <div class="p-4">
-                        <h3 class="text-lg font-semibold text-gray-800">
+                        <h2 class="text-lg font-semibold text-gray-800">
                             <?= h($property['name']) ?>
                             <?php $rentUnpaid = in_array($property['rent_status'] ?? null, ['unpaid', 'partial'], true); ?>
                             <?php $occupied = !isset($property['tenants_count']) || $property['tenants_count'] > 0; ?>
@@ -41,7 +41,7 @@
                             <?php else: ?>
                                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-100 text-red-700 text-xs font-bold ml-1" title="<?= __('No active tenants') ?>">&#10007;</span>
                             <?php endif; ?>
-                        </h3>
+                        </h2>
                         <p class="text-sm text-gray-500 mt-1"><?= h($property['landlord_name']) ?></p>
                         <p class="text-sm text-gray-500"><?= h($property['city']) ?>, <?= h($property['province']) ?><?= ($property['country'] ?? 'CA') !== 'CA' ? ', ' . h($property['country']) : '' ?></p>
                         <?php if (isset($property['tenants_count'])): ?>
