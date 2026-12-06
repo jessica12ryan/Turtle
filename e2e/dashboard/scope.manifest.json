@@ -1,6 +1,6 @@
 {
   "product": "Turtle",
-  "title": "Turtle test dashboard",
+  "title": "Turtle - Test Dashboard",
   "subtitle": "Automated checks that show what was tested, who it was tested for, and how the latest run went.",
   "repo": "https://github.com/FalconChristmas/turtle",
   "personas": [

@@ -253,6 +253,11 @@ const summary = {
 };
 
 fs.mkdirSync(outDir, { recursive: true });
+// Copy logo for static dashboard
+for (const logo of ['logo-icon.svg', 'logo.svg']) {
+  const src = path.resolve(root, 'www/assets', logo);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.resolve(outDir, logo));
+}
 
 // history
 let history = readJson(historyPath);
@@ -331,27 +336,37 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(manifest.title || 'Turtle test dashboard')}</title>
+<meta name="color-scheme" content="light dark">
+<title>${esc(manifest.title || 'Turtle - Test Dashboard')}</title>
 <style>
-  :root { --bg:#f6f8fb; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --pass:#1a9a5c; --fail:#d83a3a; --skip:#8b93a1; --warn:#d59e0b; --accent:#2f7d4f; }
+  :root { --bg:#f6f8fb; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --pass:#1a9a5c; --fail:#d83a3a; --skip:#8b93a1; --warn:#d59e0b; --accent:#2f7d4f; --link:#2563eb; --code-bg:#f3f4f6; --th-bg:#fafbfc; --note-bg:#fbfcfd; --bar-bg:#eef1f4; --badge-pass-bg:#e8f7ef; --badge-pass-fg:#167a4a; --badge-fail-bg:#fdebec; --badge-fail-fg:#c22f2f; --badge-skip-bg:#f1f3f5; --badge-skip-fg:#6b7280; --badge-warn-bg:#fff8e6; --badge-warn-fg:#a16207; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#0f1720; --card:#17212b; --ink:#e5edf5; --muted:#9aa8b5; --line:#2a3642; --pass:#34c77b; --fail:#f06a6a; --skip:#9aa8b5; --warn:#f0c36a; --accent:#5fd08a; --link:#7db7ff; --code-bg:#1f2b36; --th-bg:#1a2530; --note-bg:#15202a; --bar-bg:#243240; --badge-pass-bg:#153226; --badge-pass-fg:#7ee2ad; --badge-fail-bg:#3a1d22; --badge-fail-fg:#ff9b9b; --badge-skip-bg:#24303a; --badge-skip-fg:#c0cad4; --badge-warn-bg:#3a2f14; --badge-warn-fg:#ffd37a; }
+  }
+  :root[data-theme="dark"] { --bg:#0f1720; --card:#17212b; --ink:#e5edf5; --muted:#9aa8b5; --line:#2a3642; --pass:#34c77b; --fail:#f06a6a; --skip:#9aa8b5; --warn:#f0c36a; --accent:#5fd08a; --link:#7db7ff; --code-bg:#1f2b36; --th-bg:#1a2530; --note-bg:#15202a; --bar-bg:#243240; --badge-pass-bg:#153226; --badge-pass-fg:#7ee2ad; --badge-fail-bg:#3a1d22; --badge-fail-fg:#ff9b9b; --badge-skip-bg:#24303a; --badge-skip-fg:#c0cad4; --badge-warn-bg:#3a2f14; --badge-warn-fg:#ffd37a; }
   * { box-sizing:border-box; }
   body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.4; }
   .wrap { max-width:1280px; margin:0 auto; padding:24px; }
+  .header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .brand-logo { width:44px; height:44px; flex:0 0 auto; }
   h1 { margin:0 0 6px; font-size:28px; }
   h2 { margin:28px 0 12px; font-size:20px; }
   .sub { color:var(--muted); margin:0 0 18px; }
   .meta { color:var(--muted); font-size:14px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:10px 18px; }
-  .meta a { color:#2563eb; text-decoration:none; }
+  .meta a { color:var(--link); text-decoration:none; }
+  .meta a:hover { text-decoration:underline; }
+  .theme-toggle { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
   .card h3 { margin:0 0 10px; font-size:15px; color:var(--muted); font-weight:600; }
   .big { font-size:28px; font-weight:700; margin:4px 0; }
   .small { color:var(--muted); font-size:13px; }
   .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; }
-  .b-pass { background:#e8f7ef; color:#167a4a; }
-  .b-fail { background:#fdebec; color:#c22f2f; }
-  .b-skip { background:#f1f3f5; color:#6b7280; }
-  .b-warn { background:#fff8e6; color:#a16207; }
+  .b-pass { background:var(--badge-pass-bg); color:var(--badge-pass-fg); }
+  .b-fail { background:var(--badge-fail-bg); color:var(--badge-fail-fg); }
+  .b-skip { background:var(--badge-skip-bg); color:var(--badge-skip-fg); }
+  .b-warn { background:var(--badge-warn-bg); color:var(--badge-warn-fg); }
   .kpi-pass { color:var(--pass); }
   .kpi-fail { color:var(--fail); }
   .persona-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
@@ -363,12 +378,12 @@ const html = `<!doctype html>
   .persona .counts { margin-top:10px; font-size:13px; color:var(--muted); }
   table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; font-size:14px; vertical-align:top; }
-  th { background:#fafbfc; color:var(--muted); font-weight:600; }
+  th { background:var(--th-bg); color:var(--muted); font-weight:600; }
   tr:last-child td { border-bottom:none; }
   .muted { color:var(--muted); }
   .hchart { display:flex; align-items:flex-end; gap:8px; min-height:140px; padding:10px 0; overflow-x:auto; }
   .hbar-wrap { width:34px; flex:0 0 34px; text-align:center; }
-  .hbar-stack { display:flex; flex-direction:column; justify-content:flex-end; width:100%; border-radius:4px 4px 0 0; overflow:hidden; background:#eef1f4; }
+  .hbar-stack { display:flex; flex-direction:column; justify-content:flex-end; width:100%; border-radius:4px 4px 0 0; overflow:hidden; background:var(--bar-bg); }
   .hbar-seg { width:100%; }
   .hbar-seg.pass { background:var(--pass); }
   .hbar-seg.fail { background:var(--fail); }
@@ -377,9 +392,9 @@ const html = `<!doctype html>
   .legend { display:flex; gap:16px; font-size:13px; color:var(--muted); margin-top:6px; }
   .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
   .dot.pass{background:var(--pass)} .dot.fail{background:var(--fail)} .dot.skip{background:var(--skip)}
-  .note { font-size:13px; color:var(--muted); background:#fbfcfd; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .note { font-size:13px; color:var(--muted); background:var(--note-bg); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
   .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
-  code { background:#f3f4f6; padding:1px 5px; border-radius:4px; font-size:0.92em; }
+  code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:0.92em; }
   pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .matrix td, .matrix th { text-align:center; font-size:12px; padding:6px; }
   .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; }
@@ -388,10 +403,18 @@ const html = `<!doctype html>
 </head>
 <body>
 <div class="wrap">
-  <h1>${esc(manifest.title || 'Turtle test dashboard')}</h1>
-  <p class="sub">${esc(manifest.subtitle || '')}</p>
+  <div class="header">
+    <div class="brand">
+      <img src="./logo-icon.svg" alt="Turtle logo" class="brand-logo">
+      <div>
+        <h1>${esc(manifest.title || 'Turtle - Test Dashboard')}</h1>
+        <p class="sub">${esc(manifest.subtitle || '')}</p>
+      </div>
+    </div>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Theme: System</button>
+  </div>
   <div class="meta">
-    <span>Last run: <strong>${esc(summary.generatedAt)}</strong></span>
+    <span>Last run: <strong><time data-iso="${esc(summary.generatedAt)}">${esc(summary.generatedAt)}</time></strong></span>
     ${summary.ref ? `<span>Branch: <strong>${esc(summary.ref)}</strong></span>` : ''}
     ${summary.sha ? `<span>Commit: <code>${esc(summary.sha)}</code></span>` : ''}
     ${summary.commitMessage ? `<span>Message: <strong>${esc(summary.commitMessage)}</strong></span>` : ''}
@@ -602,7 +625,7 @@ const html = `<!doctype html>
   <p class="section-lead">History is kept by the dashboard generator (last ${maxHistory} runs).</p>
   ${renderHistoryChart(history)}
   <table style="margin-top:14px;">
-    <thead><tr><th>When (UTC)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
+    <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       ${history.slice().reverse().map(r => {
         const pr = r.playwright || {};
@@ -612,7 +635,7 @@ const html = `<!doctype html>
         const uText = u ? `${u.tests - u.failures - u.errors - u.skipped}/${u.tests} passed` : '—';
         const cText = c ? fmtPct(c.linesPct) : '—';
         return `<tr>
-          <td>${esc(r.generatedAt || '')}</td>
+          <td><time data-iso="${esc(r.generatedAt || '')}">${esc(r.generatedAt || '')}</time></td>
           <td><code>${esc((r.sha || r.runNumber || '—').toString())}</code></td>
           <td>${esc(pText)}</td>
           <td>${esc(uText)}</td>
@@ -633,6 +656,38 @@ const html = `<!doctype html>
     </ul>
   </div>
 </div>
+<script>
+(function(){
+  const root = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  const key = 'turtle-dashboard-theme';
+  function apply(mode){
+    if(mode === 'light' || mode === 'dark') root.setAttribute('data-theme', mode);
+    else root.removeAttribute('data-theme');
+    if(btn) btn.textContent = 'Theme: ' + (mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'System');
+  }
+  let mode = 'system';
+  try { mode = localStorage.getItem(key) || 'system'; } catch(e) {}
+  if(!['light','dark','system'].includes(mode)) mode = 'system';
+  apply(mode);
+  if(btn) btn.addEventListener('click', function(){
+    mode = mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system';
+    try { localStorage.setItem(key, mode); } catch(e) {}
+    apply(mode);
+  });
+
+  // Render timestamps in viewer's local timezone.
+  const fmt = new Intl.DateTimeFormat(undefined, { dateStyle:'medium', timeStyle:'long' });
+  document.querySelectorAll('time[data-iso]').forEach(function(el){
+    const iso = el.getAttribute('data-iso');
+    if(!iso) return;
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return;
+    el.textContent = fmt.format(d);
+    el.title = iso + ' (UTC)';
+  });
+})();
+</script>
 </body>
 </html>`;
 
