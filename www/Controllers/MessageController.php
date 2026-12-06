@@ -310,13 +310,7 @@ class MessageController
         $recipientRole = highest_role($recipientUser) ?? (string)($recipient['role'] ?? '');
         if (!$this->isOnline($recipientId)) {
             $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
-            if (shouldNotifyInApp('new_message', $recipientRole)) {
-                Database::execute(
-                    "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
-                    [$recipientId, $sender['name'] . ': ' . $snippet]
-                );
-                log_activity('notifications.sent', "Message notification sent to user #{$recipientId}");
-            }
+            notifyInApp($recipientId, 'new_message', $sender['name'] . ': ' . $snippet, 'message');
             if (!empty($recipient['email']) && \shouldNotifyEmail('new_message', $recipientRole)) {
                 Mailer::sendTemplate(
                     (string)$recipient['email'],
@@ -530,12 +524,7 @@ class MessageController
             $recipientId = (int)$recipient['id'];
             $recipientRole = \highest_role($recipient) ?? (string)($recipient['role'] ?? '');
             if (!$this->isOnline($recipientId)) {
-                if (\shouldNotifyInApp('new_message', $recipientRole)) {
-                    Database::execute(
-                        "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, 'message', ?, NOW())",
-                        [$recipientId, $actor['name'] . ' (' . $groupName . '): ' . $snippet]
-                    );
-                }
+                notifyInApp($recipientId, 'new_message', $actor['name'] . ' (' . $groupName . '): ' . $snippet, 'message');
                 if (!empty($recipient['email']) && \shouldNotifyEmail('new_message', $recipientRole)) {
                     Mailer::sendTemplate(
                         (string)$recipient['email'],
