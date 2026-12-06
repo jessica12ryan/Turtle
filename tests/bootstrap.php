@@ -13,6 +13,11 @@ require_once dirname(__DIR__) . '/www/functions.php';
 
 // Shared test database helper (no PHPUnit dependency).
 require_once __DIR__ . '/Support/database.php';
+require_once __DIR__ . '/Support/RedirectException.php';
+
+if (!defined('TURTLE_TESTING')) {
+    define('TURTLE_TESTING', true);
+}
 
 // PHPUnit base classes. The legacy standalone smoke test (view_test.php) also
 // boots this file without Composer's autoloader, so only load these when

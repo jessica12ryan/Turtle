@@ -243,7 +243,7 @@ class AuthController
         }
 
         $user = Database::fetch(
-            "SELECT id, name, must_change_password FROM users WHERE email = ? AND role = 'tenant' AND archived_at IS NULL",
+            "SELECT id, name, email, must_change_password FROM users WHERE email = ? AND role = 'tenant' AND archived_at IS NULL",
             [$_POST['email']]
         );
 
@@ -251,28 +251,42 @@ class AuthController
             // Do not disclose whether an account exists or has already been
             // onboarded. Only a matching, not-yet-onboarded tenant triggers an
             // email with a fresh temporary password.
+            \App\Core\Logger::info('Onboarding email skipped: no pending tenant invitation for submitted address.');
             flash('success', __('If an invitation is pending, a welcome email has been sent.'));
             redirect('/login');
         }
 
         $password = bin2hex(random_bytes(6));
+        $loginUrl = \site_url() . '/login';
+
+        try {
+            $sent = Mailer::sendTemplate(
+                $user['email'],
+                'Welcome to Turtle - Complete Your Onboarding',
+                'Hello ' . h($user['name']) . ',',
+                'Your landlord has invited you to the Turtle Tenant Management Portal.<br><br><strong>Your temporary password is: ' . $password . '</strong><br><br>Please log in with your email and this temporary password. You will be prompted to set a new password.',
+                $loginUrl,
+                'Log In'
+            );
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('Onboarding email failed for user #' . $user['id'] . ': ' . $e->getMessage());
+            $sent = false;
+        }
+
+        if (!$sent) {
+            \App\Core\Logger::error('Onboarding email not sent for user #' . $user['id'] . ' (SMTP/config failure).');
+            flash('error', __('We could not send the onboarding email right now. Please try again later or contact your administrator.'));
+            redirect('/onboarding');
+        }
+
         Database::execute(
             "UPDATE users SET password = ?, must_change_password = 1 WHERE id = ?",
             [password_hash($password, PASSWORD_DEFAULT), $user['id']]
         );
 
-        $loginUrl = \site_url() . '/login';
-        Mailer::sendTemplate(
-            $_POST['email'],
-            'Welcome to Turtle - Complete Your Onboarding',
-            'Hello ' . h($user['name']) . ',',
-            'Your landlord has invited you to the Turtle Tenant Management Portal.<br><br><strong>Your temporary password is: ' . $password . '</strong><br><br>Please log in with your email and this temporary password. You will be prompted to set a new password.',
-            $loginUrl,
-            'Log In'
-        );
         notifyInApp((int)$user['id'], 'onboarding', 'Your Turtle account is ready. Please log in to complete onboarding.');
 
-        log_activity('auth.welcome_sent', "Welcome email sent to '{$_POST['email']}'");
+        log_activity('auth.welcome_sent', "Welcome email sent to '{$user['email']}'");
         // Same message as the no-invitation branch: the endpoint must not
         // disclose whether an account exists.
         flash('success', __('If an invitation is pending, a welcome email has been sent.'));
