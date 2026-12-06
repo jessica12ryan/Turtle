@@ -43,7 +43,7 @@ run_phpunit() {
     if [ -n "$suite" ]; then
         cmd="composer install --no-interaction --no-progress && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/www vendor/bin/phpunit --testsuite ${suite} ${junit} ${cov}"
     fi
-    docker compose -f docker-compose.test.yml run --rm test bash -c "$cmd"
+    docker compose -f docker-compose.test.yml run --rm --build test bash -c "$cmd"
 }
 
 run_e2e() {

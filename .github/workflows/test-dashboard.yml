@@ -34,7 +34,7 @@ jobs:
       - name: Run PHPUnit (with coverage)
         run: |
           mkdir -p test-results coverage
-          docker compose -f docker-compose.test.yml run --rm test bash -c "composer install --no-interaction --no-progress && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/www vendor/bin/phpunit --log-junit test-results/phpunit-junit.xml --coverage-clover coverage/clover.xml --coverage-html coverage/html"
+          docker compose -f docker-compose.test.yml run --rm --build test bash -c "composer install --no-interaction --no-progress && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/www vendor/bin/phpunit --log-junit test-results/phpunit-junit.xml --coverage-clover coverage/clover.xml --coverage-html coverage/html"
         continue-on-error: true
 
       - name: Run Playwright E2E

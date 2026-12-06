@@ -87,7 +87,7 @@
     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Theme: System</button>
   </div>
   <div class="meta">
-    <span>Last run: <strong><time data-iso="2026-12-06T09:59:38.271Z">2026-12-06T09:59:38.271Z</time></strong></span>
+    <span>Last run: <strong><time data-iso="2026-12-06T10:10:28.552Z">2026-12-06T10:10:28.552Z</time></strong></span>
     
     
     
@@ -112,7 +112,8 @@
     </div>
     <div class="card">
       <h3>PHPUnit</h3>
-      <div class="big muted">—</div><div class="small">No PHPUnit report loaded for this run.</div>
+      <div class="big"><span class="kpi-pass">229</span> / 229 passed</div>
+      <div class="small">0 failures · 0 errors · 0 skipped</div>
     </div>
     <div class="card">
       <h3>PHP code coverage</h3>
@@ -125,8 +126,8 @@
     </div>
     <div class="card">
       <h3>Stability (last 10 runs)</h3>
-      <div class="big"><span class="kpi-pass">4</span> / 10</div>
-      <div class="small">6 failed runs · Last green: 2026-12-06T09:59:38.271Z</div>
+      <div class="big"><span class="kpi-pass">5</span> / 10</div>
+      <div class="small">5 failed runs · Last green: 2026-12-06T10:10:28.552Z</div>
     </div>
   </div>
 
@@ -232,7 +233,11 @@
   <table>
     <thead><tr><th>Suite</th><th>Tests</th><th>Failures</th><th>Errors</th><th>Skipped</th><th>Assertions</th></tr></thead>
     <tbody>
-      <tr><td colspan="6" class="muted">No PHPUnit suite breakdown available.</td></tr>
+      <tr>
+        <td>Unit</td><td>146</td><td>0</td><td>0</td><td>0</td><td>455</td>
+      </tr><tr>
+        <td>Integration</td><td>83</td><td>0</td><td>0</td><td>0</td><td>380</td>
+      </tr>
     </tbody>
   </table>
 
@@ -1069,14 +1074,7 @@
 
   <h2>Recent runs</h2>
   <p class="section-lead">History is kept by the dashboard generator (last 30 runs).</p>
-  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T07:08:18.334Z — 0/0 passed">
-      <div class="hbar-stack" style="height:120px">
-        <div class="hbar-seg fail" style="height:0px"></div>
-        <div class="hbar-seg skip" style="height:0px"></div>
-        <div class="hbar-seg pass" style="height:0px"></div>
-      </div>
-      <div class="hbar-label">?</div>
-    </div><div class="hbar-wrap" title="2026-12-06T07:22:07.528Z — 51/52 passed">
+  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T07:22:07.528Z — 51/52 passed">
       <div class="hbar-stack" style="height:120px">
         <div class="hbar-seg fail" style="height:2px"></div>
         <div class="hbar-seg skip" style="height:0px"></div>
@@ -1209,12 +1207,26 @@
         <div class="hbar-seg pass" style="height:120px"></div>
       </div>
       <div class="hbar-label">?</div>
+    </div><div class="hbar-wrap" title="2026-12-06T10:10:28.552Z — 63/63 passed">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:0px"></div>
+        <div class="hbar-seg skip" style="height:0px"></div>
+        <div class="hbar-seg pass" style="height:120px"></div>
+      </div>
+      <div class="hbar-label">?</div>
     </div></div>
   <div class="legend"><span><i class="dot pass"></i>Passed</span><span><i class="dot fail"></i>Failed</span><span><i class="dot skip"></i>Skipped</span></div>
   <table style="margin-top:14px;">
     <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       <tr>
+          <td><time data-iso="2026-12-06T10:10:28.552Z">2026-12-06T10:10:28.552Z</time></td>
+          <td><code>—</code></td>
+          <td>63/63 passed</td>
+          <td>229/229 passed</td>
+          <td>—</td>
+          <td><span class="badge b-pass">PASS</span></td>
+        </tr><tr>
           <td><time data-iso="2026-12-06T09:59:38.271Z">2026-12-06T09:59:38.271Z</time></td>
           <td><code>—</code></td>
           <td>63/63 passed</td>
