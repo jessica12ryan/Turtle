@@ -52,4 +52,20 @@ test.describe('Administrator "View As" (impersonation)', () => {
     await stopForm.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/home$/);
   });
+
+  test('admin can view as maintenance and landlord then stop', async ({ page }) => {
+    await loginAsAdmin(page);
+    for (const [id, name] of [['3', 'Bob Maintenance'], ['6', 'Alice Landlord']]) {
+      await page.goto('/view-as');
+      const form = page.locator(`form[action="/view-as/start/${id}"]:visible`);
+      await expect(form).toBeVisible();
+      await form.locator('button[type="submit"]').click();
+      await expect(page).toHaveURL(/\/home$/);
+      await expect(page.locator('body')).toContainText(new RegExp(`Viewing as|${name}`));
+      const stopForm = page.locator('form[action="/view-as/stop"]:visible');
+      await expect(stopForm).toBeVisible();
+      await stopForm.locator('button[type="submit"]').click();
+      await expect(page).toHaveURL(/\/home$/);
+    }
+  });
 });

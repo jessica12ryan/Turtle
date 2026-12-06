@@ -9,7 +9,7 @@ test.describe('Profile', () => {
 
     const name = page.locator('input[name="name"]');
     await name.fill('Tom Tenant Updated');
-    await page.getByRole('button', { name: /Save|Update/i }).click();
+    await page.getByRole('button', { name: 'Update Profile', exact: true }).click();
     await expect(page.locator('body')).toContainText(/saved|updated|success/i);
 
     await page.goto('/profile');
@@ -17,7 +17,7 @@ test.describe('Profile', () => {
 
     // Restore name
     await page.locator('input[name="name"]').fill(seeded.tenant.name);
-    await page.getByRole('button', { name: /Save|Update/i }).click();
+    await page.getByRole('button', { name: 'Update Profile', exact: true }).click();
     await expect(page.locator('body')).toContainText(/saved|updated|success/i);
   });
 });

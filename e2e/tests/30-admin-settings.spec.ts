@@ -32,6 +32,26 @@ test.describe('Admin settings and system (safe checks)', () => {
     // may return 200 or 404 if no log file yet, but should not be 500
     expect([200, 404]).toContain(res.status());
   });
+
+  test('admin can save general settings (round trip)', async () => {
+    await page.goto('/settings?tab=general');
+    const csrf = await page.locator('input[name="_csrf"]').first().inputValue();
+    const siteName = page.locator('input[name="site_name"]');
+    if (await siteName.count()) {
+      const original = await siteName.inputValue();
+      await siteName.fill('Turtle E2E Updated');
+      await page.getByRole('button', { name: /Save|Update/i }).first().click();
+      await expect(page.locator('body')).toContainText(/saved|updated|success/i);
+      await page.goto('/settings?tab=general');
+      await expect(page.locator('input[name="site_name"]')).toHaveValue('Turtle E2E Updated');
+      // restore
+      await page.locator('input[name="site_name"]').fill(original || 'Turtle E2E');
+      await page.getByRole('button', { name: /Save|Update/i }).first().click();
+      await expect(page.locator('body')).toContainText(/saved|updated|success/i);
+    } else {
+      expect(csrf).toBeTruthy();
+    }
+  });
 });
 
 async function getCsrf(page: import('@playwright/test').Page): Promise<string> {

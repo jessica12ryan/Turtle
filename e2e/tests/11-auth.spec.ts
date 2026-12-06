@@ -57,4 +57,16 @@ test.describe('Sign in and account access', () => {
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/(home|password\/change|login)$/);
   });
+
+  test('invalid reset token is rejected safely', async ({ page }) => {
+    await page.goto('/reset-password/not-a-real-token');
+    await expect(page.locator('body')).toContainText(/invalid|expired|reset/i);
+  });
+
+  test('change-password requires authentication', async ({ page }) => {
+    await page.context().clearCookies();
+    const res = await page.goto('/password/change');
+    const url = page.url();
+    expect(/\/login$/.test(url) || res?.status() === 403).toBeTruthy();
+  });
 });

@@ -27,7 +27,7 @@ test.describe('Access control boundaries', () => {
 
   test('public cannot access authenticated API endpoints', async ({ page }) => {
     await page.context().clearCookies();
-    const res = await page.request.get('/messages/unread');
+    const res = await page.request.get('/messages/unread', { maxRedirects: 0 });
     expect([302, 401, 403]).toContain(res.status());
   });
 });
