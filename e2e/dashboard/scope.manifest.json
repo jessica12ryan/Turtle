@@ -20,7 +20,8 @@
       "specs": [
         "00-smoke.spec.ts",
         "10-public.spec.ts",
-        "11-auth.spec.ts"
+        "11-auth.spec.ts",
+        "14-responsive.spec.ts"
       ]
     },
     {
@@ -108,7 +109,8 @@
         "31-admin-management.spec.ts",
         "13-messages-notifications.spec.ts",
         "33-admin-lifecycle.spec.ts",
-        "34-access-control.spec.ts"
+        "34-access-control.spec.ts",
+        "35-lifecycle-crud.spec.ts"
       ]
     },
     {
@@ -146,7 +148,8 @@
       "label": "Public listings & guest conversations",
       "specs": [
         "00-smoke.spec.ts",
-        "10-public.spec.ts"
+        "10-public.spec.ts",
+        "14-responsive.spec.ts"
       ]
     },
     {
@@ -154,7 +157,8 @@
       "label": "Rental applications",
       "specs": [
         "00-smoke.spec.ts",
-        "31-admin-management.spec.ts"
+        "31-admin-management.spec.ts",
+        "35-lifecycle-crud.spec.ts"
       ]
     },
     {
@@ -173,7 +177,8 @@
       "label": "Properties & photos",
       "specs": [
         "00-smoke.spec.ts",
-        "31-admin-management.spec.ts"
+        "31-admin-management.spec.ts",
+        "35-lifecycle-crud.spec.ts"
       ]
     },
     {
@@ -181,7 +186,8 @@
       "label": "Tenants",
       "specs": [
         "00-smoke.spec.ts",
-        "31-admin-management.spec.ts"
+        "31-admin-management.spec.ts",
+        "35-lifecycle-crud.spec.ts"
       ]
     },
     {
@@ -247,7 +253,8 @@
       "specs": [
         "00-smoke.spec.ts",
         "31-admin-management.spec.ts",
-        "33-admin-lifecycle.spec.ts"
+        "33-admin-lifecycle.spec.ts",
+        "35-lifecycle-crud.spec.ts"
       ]
     },
     {

@@ -125,17 +125,38 @@ function readPhpCoverage(summary) {
 function parseClover(xml) {
   if (!xml) return null;
   const m = xml.match(/<metrics[^>]*\blines-covered="(\d+)"[^>]*\bstatements="(\d+)"[^>]*\bmethods="(\d+)"[^>]*\bcoveredmethods="(\d+)"/);
+  let total = null;
   if (m) {
     const linesCovered = +m[1], linesTotal = +m[2], functionsTotal = +m[3], functionsCovered = +m[4];
-    return { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
+    total = { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
+  } else {
+    const m2 = xml.match(/<metrics[^>]*\bstatements="(\d+)"[^>]*\bcoveredstatements="(\d+)"[^>]*\bmethods="(\d+)"[^>]*\bcoveredmethods="(\d+)"/);
+    if (m2) {
+      const linesTotal=+m2[1], linesCovered=+m2[2], functionsTotal=+m2[3], functionsCovered=+m2[4];
+      total = { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
+    }
   }
-  // alternative attribute order
-  const m2 = xml.match(/<metrics[^>]*\bstatements="(\d+)"[^>]*\bcoveredstatements="(\d+)"[^>]*\bmethods="(\d+)"[^>]*\bcoveredmethods="(\d+)"/);
-  if (m2) {
-    const linesTotal=+m2[1], linesCovered=+m2[2], functionsTotal=+m2[3], functionsCovered=+m2[4];
-    return { linesPct: linesTotal ? (linesCovered/linesTotal*100) : null, linesCovered, linesTotal, functionsPct: functionsTotal ? (functionsCovered/functionsTotal*100) : null, functionsCovered, functionsTotal };
+  if (!total) return null;
+  // collect top uncovered files
+  const files = [];
+  const fileRe = /<file[^>]*name="([^"]+)"[^>]*>[\s\S]*?<metrics([^>]*)\/>/g;
+  let fm;
+  while ((fm = fileRe.exec(xml))) {
+    const name = fm[1].replace(/\\/g,'/');
+    const attrs = fm[2];
+    const get = (k) => { const mm = attrs.match(new RegExp(`\\b${k}="(\\d+)"`)); return mm ? +mm[1] : null; };
+    const statements = get('statements') ?? get('lines-valid');
+    const covered = get('coveredstatements') ?? get('lines-covered');
+    const methods = get('methods');
+    const coveredmethods = get('coveredmethods');
+    if (statements == null || covered == null) continue;
+    const uncovered = Math.max(0, statements - covered);
+    const pct = statements ? (covered / statements * 100) : 100;
+    files.push({ name: name.split('/www/').pop() ? 'www/' + name.split('/www/').pop() : path.basename(name), uncovered, statements, covered, pct, methods, coveredmethods });
   }
-  return null;
+  files.sort((a,b)=> b.uncovered - a.uncovered || a.pct - b.pct);
+  total.topUncovered = files.filter(f=>f.uncovered>0).slice(0,15);
+  return total;
 }
 
 function fmtPct(v) { return v == null || Number.isNaN(v) ? '—' : `${Number(v).toFixed(1)}%`; }
@@ -200,7 +221,7 @@ const summary = {
   overallStatus,
   playwright: playwright.stats,
   phpunit,
-  phpCoverage,
+  phpCoverage: phpCoverage ? { linesPct: phpCoverage.linesPct, linesCovered: phpCoverage.linesCovered, linesTotal: phpCoverage.linesTotal, functionsPct: phpCoverage.functionsPct, functionsCovered: phpCoverage.functionsCovered, functionsTotal: phpCoverage.functionsTotal } : null,
 };
 
 fs.mkdirSync(outDir, { recursive: true });
@@ -215,6 +236,11 @@ if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEn
   if (history.length > maxHistory) history = history.slice(-maxHistory);
   fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
 }
+const lastGreen = [...history].reverse().find(r => r.overallStatus === 'passed');
+const recent = history.slice(-10);
+const stability = { recentRuns: recent.length, passedRuns: recent.filter(r=>r.overallStatus==='passed').length, failedRuns: recent.filter(r=>r.overallStatus==='failed').length };
+summary.lastGreenAt = lastGreen?.generatedAt || null;
+summary.stability = stability;
 fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(summary, null, 2));
 
 const areaRows = (manifest.areas || []).map(area => {
@@ -253,6 +279,23 @@ function renderHistoryChart(history) {
   }).join('');
   return `<div class="hchart">${bars}</div>
   <div class="legend"><span><i class="dot pass"></i>Passed</span><span><i class="dot fail"></i>Failed</span><span><i class="dot skip"></i>Skipped</span></div>`;
+}
+
+function renderCoverageChart(history) {
+  const rows = history.slice(-20).filter(r => r.phpCoverage && r.phpCoverage.linesPct != null);
+  if (!rows.length) return '<p class="muted">No coverage history yet.</p>';
+  const bars = rows.map(r => {
+    const pct = Number(r.phpCoverage.linesPct || 0);
+    const h = Math.round((pct / 100) * 120);
+    const label = (r.sha || r.runNumber || '?').toString().slice(0,7);
+    return `<div class="hbar-wrap" title="${esc(r.generatedAt + ' — ' + pct.toFixed(1) + '% lines')}">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg pass" style="height:${h}px"></div>
+      </div>
+      <div class="hbar-label">${esc(label)}</div>
+    </div>`;
+  }).join('');
+  return `<div class="hchart">${bars}</div><div class="legend"><span><i class="dot pass"></i>Line coverage %</span></div>`;
 }
 
 const html = `<!doctype html>
@@ -355,6 +398,11 @@ const html = `<!doctype html>
       <div class="big">${coveredAreas} / ${totalAreas}</div>
       <div class="small">${fmtPct(functionalPct)} of listed app areas verified by passing E2E checks</div>
     </div>
+    <div class="card">
+      <h3>Stability (last ${stability.recentRuns} runs)</h3>
+      <div class="big"><span class="kpi-pass">${stability.passedRuns}</span> / ${stability.recentRuns}</div>
+      <div class="small">${stability.failedRuns} failed runs · Last green: ${esc(summary.lastGreenAt || '—')}</div>
+    </div>
   </div>
 
   <h2>Verified user scope (plain language)</h2>
@@ -439,6 +487,24 @@ const html = `<!doctype html>
     </tbody>
   </table>
 
+  <h2>Top uncovered PHP files (from coverage)</h2>
+  <p class="section-lead">Highest-value files to cover next (from PHPUnit/clover coverage when available).</p>
+  <table>
+    <thead><tr><th>File</th><th>Line coverage</th><th>Lines covered</th><th>Uncovered lines</th></tr></thead>
+    <tbody>
+      ${(phpCoverage && phpCoverage.topUncovered && phpCoverage.topUncovered.length) ? phpCoverage.topUncovered.map(f => `<tr>
+        <td><code>${esc(f.name)}</code></td>
+        <td>${fmtPct(f.pct)}</td>
+        <td>${f.covered} / ${f.statements}</td>
+        <td>${f.uncovered}</td>
+      </tr>`).join('') : `<tr><td colspan="4" class="muted">No coverage report loaded (run PHPUnit with coverage to populate this table).</td></tr>`}
+    </tbody>
+  </table>
+
+  <h2>Coverage trend</h2>
+  <p class="section-lead">PHP line coverage % over recent runs (when coverage data is recorded).</p>
+  ${renderCoverageChart(history)}
+
   <h2>Known gaps / safe test doubles</h2>
   <div class="note">
     <ul style="margin:0; padding-left:18px;">
@@ -446,7 +512,7 @@ const html = `<!doctype html>
       <li><strong>Real self-update:</strong> update apply is never executed; only safe progress/check UI behavior is verified.</li>
       <li><strong>Real AI provider calls:</strong> AI assistant is checked for UI/config flow; provider responses are not depended on from real external APIs.</li>
       <li><strong>Email delivery:</strong> verified via local Mailpit, not a real external SMTP provider.</li>
-      <li><strong>Browser coverage:</strong> current E2E runs use Chromium (Desktop Chrome) only.</li>
+      <li><strong>Browser coverage:</strong> primarily Chromium desktop; includes a mobile viewport smoke check.</li>
     </ul>
   </div>
 

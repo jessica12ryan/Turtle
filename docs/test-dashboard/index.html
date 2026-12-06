@@ -63,7 +63,7 @@
   <h1>Turtle test dashboard</h1>
   <p class="sub">Automated checks that show what was tested, who it was tested for, and how the latest run went.</p>
   <div class="meta">
-    <span>Last run: <strong>2026-12-06T06:35:22.148Z</strong></span>
+    <span>Last run: <strong>2026-12-06T06:40:31.612Z</strong></span>
     
     
     
@@ -93,6 +93,11 @@
       <h3>Functional coverage (app areas)</h3>
       <div class="big">0 / 20</div>
       <div class="small">0.0% of listed app areas verified by passing E2E checks</div>
+    </div>
+    <div class="card">
+      <h3>Stability (last 2 runs)</h3>
+      <div class="big"><span class="kpi-pass">0</span> / 2</div>
+      <div class="small">0 failed runs · Last green: —</div>
     </div>
   </div>
 
@@ -368,6 +373,19 @@
     </tbody>
   </table>
 
+  <h2>Top uncovered PHP files (from coverage)</h2>
+  <p class="section-lead">Highest-value files to cover next (from PHPUnit/clover coverage when available).</p>
+  <table>
+    <thead><tr><th>File</th><th>Line coverage</th><th>Lines covered</th><th>Uncovered lines</th></tr></thead>
+    <tbody>
+      <tr><td colspan="4" class="muted">No coverage report loaded (run PHPUnit with coverage to populate this table).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Coverage trend</h2>
+  <p class="section-lead">PHP line coverage % over recent runs (when coverage data is recorded).</p>
+  <p class="muted">No coverage history yet.</p>
+
   <h2>Known gaps / safe test doubles</h2>
   <div class="note">
     <ul style="margin:0; padding-left:18px;">
@@ -375,7 +393,7 @@
       <li><strong>Real self-update:</strong> update apply is never executed; only safe progress/check UI behavior is verified.</li>
       <li><strong>Real AI provider calls:</strong> AI assistant is checked for UI/config flow; provider responses are not depended on from real external APIs.</li>
       <li><strong>Email delivery:</strong> verified via local Mailpit, not a real external SMTP provider.</li>
-      <li><strong>Browser coverage:</strong> current E2E runs use Chromium (Desktop Chrome) only.</li>
+      <li><strong>Browser coverage:</strong> primarily Chromium desktop; includes a mobile viewport smoke check.</li>
     </ul>
   </div>
 
@@ -388,7 +406,7 @@
         <div class="hbar-seg pass" style="height:0px"></div>
       </div>
       <div class="hbar-label">?</div>
-    </div><div class="hbar-wrap" title="2026-12-06T06:35:22.148Z — 0/0 passed">
+    </div><div class="hbar-wrap" title="2026-12-06T06:40:31.612Z — 0/0 passed">
       <div class="hbar-stack" style="height:120px">
         <div class="hbar-seg fail" style="height:0px"></div>
         <div class="hbar-seg skip" style="height:0px"></div>
@@ -401,7 +419,7 @@
     <thead><tr><th>When (UTC)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       <tr>
-          <td>2026-12-06T06:35:22.148Z</td>
+          <td>2026-12-06T06:40:31.612Z</td>
           <td><code>—</code></td>
           <td>0/0 passed</td>
           <td>—</td>

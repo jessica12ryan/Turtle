@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T06:35:22.148Z",
+  "generatedAt": "2026-12-06T06:40:31.612Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
@@ -14,5 +14,11 @@
     "durationMs": 0
   },
   "phpunit": null,
-  "phpCoverage": null
+  "phpCoverage": null,
+  "lastGreenAt": null,
+  "stability": {
+    "recentRuns": 2,
+    "passedRuns": 0,
+    "failedRuns": 0
+  }
 }
