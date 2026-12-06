@@ -89,7 +89,6 @@ function navActive(string $prefix, string $currentUri): string
             ?>
             <a href="<?= $href ?>"
                data-tooltip="<?= h($label) ?>"
-               aria-label="<?= h($label) ?>"
                @click="sidebarOpen = false"
                class="flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition <?= navActive($href, $currentUri) ?>">
                 <span class="relative flex-shrink-0">

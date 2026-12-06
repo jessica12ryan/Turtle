@@ -234,7 +234,7 @@ $themePref = $themeUser['theme'] ?? 'system';
         <?= $content ?>
     </main>
     </div>
-<div id="tooltip-el" role="tooltip"><span class="tooltip-arrow"></span><span id="tooltip-text"></span></div>
+<div id="tooltip-el" role="tooltip" aria-hidden="true"><span class="tooltip-arrow"></span><span id="tooltip-text"></span></div>
 <?php if (messaging_enabled()): ?>
 <?php require base_path('www/Views/partials/messenger.php'); ?>
 <?php endif; ?>
@@ -257,6 +257,7 @@ $themePref = $themeUser['theme'] ?? 'system';
         showTimer = setTimeout(function() {
             ttp.classList.remove('hiding');
             ttp.classList.add('show');
+            ttp.setAttribute('aria-hidden', 'false');
             showTimer = null;
         }, 1500);
     }
@@ -267,6 +268,7 @@ $themePref = $themeUser['theme'] ?? 'system';
         ttp.classList.add('hiding');
         hideTimer = setTimeout(function() {
             ttp.classList.remove('show', 'hiding');
+            ttp.setAttribute('aria-hidden', 'true');
             activeEl = null;
             hideTimer = null;
         }, 120);

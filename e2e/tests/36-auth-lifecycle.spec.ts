@@ -14,16 +14,12 @@ test.describe('Auth lifecycle edges', () => {
     const detail = await request.get(`${mailpitUrl}/api/v1/message/${encodeURIComponent(String(welcome.ID))}`);
     expect(detail.ok()).toBeTruthy();
     const text = await detail.text();
-    const match = text.match(/https?:\/\/[^"'\s]+\/(onboarding|reset-password)\/[A-Za-z0-9._~-]+/);
-    if (!match) {
-      // Some flows include only a path
-      const pathMatch = text.match(/\/(onboarding|reset-password)\/[A-Za-z0-9._~-]+/);
-      expect(pathMatch, 'welcome email should contain onboarding/reset link').toBeTruthy();
-      await page.goto(pathMatch![0]);
-    } else {
-      const url = new URL(match[0]);
-      await page.goto(url.pathname);
-    }
-    await expect(page.locator('body')).toContainText(/password|welcome|set/i);
+    // Staff welcome currently links to /login with a temporary password.
+    const match = text.match(/https?:\/\/[^"'\s]+\/(?:login|onboarding|reset-password)[^"'\s]*/);
+    const pathMatch = text.match(/\/(?:login|onboarding|reset-password)(?:\/[A-Za-z0-9._~-]+)?/);
+    const target = match ? new URL(match[0]).pathname : (pathMatch ? pathMatch[0] : null);
+    expect(target, 'welcome email should contain a login/onboarding link').toBeTruthy();
+    await page.goto(target!);
+    await expect(page.locator('body')).toContainText(/sign in|password|welcome|set|log in/i);
   });
 });

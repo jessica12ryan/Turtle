@@ -49,6 +49,8 @@ test.describe('Lifecycle CRUD flows', () => {
     await page.locator('input[name="phone"]').fill('(416) 555-9999');
     await page.locator('select[name="property_id"]').selectOption('1');
     await page.locator('input[name="lease_start"]').fill('2026-01-01');
+    const leaseType = page.locator('select[name="lease_type"]');
+    if (await leaseType.count()) await leaseType.selectOption('fixed_term');
     await page.getByRole('button', { name: /Create|Save|Add|Invite/i }).click();
     await expect(page.locator('body')).toContainText('E2E Tenant');
   });
