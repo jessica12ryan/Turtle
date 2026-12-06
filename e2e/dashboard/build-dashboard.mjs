@@ -90,18 +90,33 @@ function collectPlaywright(report) {
 
 function parsePhpunitJunit(xml) {
   if (!xml) return null;
-  // very small parse: read testsuite/tests/testcases attributes
   const suiteMatch = xml.match(/<testsuites?[^>]*\btests="(\d+)"[^>]*\bassertions="(\d+)"[^>]*\bfailures="(\d+)"[^>]*\berrors="(\d+)"[^>]*\bskipped="(\d+)"/);
+  let total = null;
   if (suiteMatch) {
-    return { tests: +suiteMatch[1], assertions: +suiteMatch[2], failures: +suiteMatch[3], errors: +suiteMatch[4], skipped: +suiteMatch[5] };
+    total = { tests: +suiteMatch[1], assertions: +suiteMatch[2], failures: +suiteMatch[3], errors: +suiteMatch[4], skipped: +suiteMatch[5] };
+  } else {
+    const tests = (xml.match(/<testcase\b/g) || []).length;
+    const failures = (xml.match(/<failure\b/g) || []).length;
+    const errors = (xml.match(/<error\b/g) || []).length;
+    const skipped = (xml.match(/<skipped\b/g) || []).length;
+    if (!tests && !failures && !errors) return null;
+    total = { tests, assertions: null, failures, errors, skipped };
   }
-  // fallback: sum testcase
-  const tests = (xml.match(/<testcase\b/g) || []).length;
-  const failures = (xml.match(/<failure\b/g) || []).length;
-  const errors = (xml.match(/<error\b/g) || []).length;
-  const skipped = (xml.match(/<skipped\b/g) || []).length;
-  if (!tests && !failures && !errors) return null;
-  return { tests, assertions: null, failures, errors, skipped };
+  // suite breakdown (Unit/Integration)
+  const suites = [];
+  const suiteRe = /<testsuite\b([^>]*)>/g;
+  let sm;
+  while ((sm = suiteRe.exec(xml))) {
+    const attrs = sm[1];
+    const get = (k) => { const m = attrs.match(new RegExp(`\\b${k}="([^"]*)"`)); return m ? m[1] : null; };
+    const name = get('name');
+    const tests = get('tests');
+    if (!name || tests == null) continue;
+    if (!['Unit','Integration'].includes(name)) continue;
+    suites.push({ name, tests:+tests, assertions: +(get('assertions')||0), failures:+(get('failures')||0), errors:+(get('errors')||0), skipped:+(get('skipped')||0) });
+  }
+  total.suites = suites;
+  return total;
 }
 
 function readPhpCoverage(summary) {
@@ -156,6 +171,15 @@ function parseClover(xml) {
   }
   files.sort((a,b)=> b.uncovered - a.uncovered || a.pct - b.pct);
   total.topUncovered = files.filter(f=>f.uncovered>0).slice(0,15);
+  const byDir = new Map();
+  for (const f of files) {
+    const dir = f.name.includes('/') ? f.name.split('/').slice(0,2).join('/') : '(root)';
+    const d = byDir.get(dir) || { dir, statements:0, covered:0, uncovered:0, methods:0, coveredmethods:0 };
+    d.statements += f.statements; d.covered += f.covered; d.uncovered += f.uncovered;
+    d.methods += (f.methods||0); d.coveredmethods += (f.coveredmethods||0);
+    byDir.set(dir,d);
+  }
+  total.directories = [...byDir.values()].map(d => ({ ...d, pct: d.statements ? d.covered/d.statements*100 : 100 })).sort((a,b)=> b.uncovered - a.uncovered);
   return total;
 }
 
@@ -368,6 +392,8 @@ const html = `<!doctype html>
     ${summary.sha ? `<span>Commit: <code>${esc(summary.sha)}</code></span>` : ''}
     ${summary.runId && repo ? `<span><a href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a></span>` : ''}
     ${repo ? `<span><a href="${esc(repo)}">Repository</a></span>` : ''}
+    <span><a href="./playwright/index.html">Playwright report</a></span>
+    <span><a href="./coverage-report/index.html">PHP coverage report</a></span>
   </div>
 
   <div class="grid">
@@ -379,7 +405,7 @@ const html = `<!doctype html>
     <div class="card">
       <h3>Playwright E2E</h3>
       <div class="big"><span class="kpi-pass">${playwright.stats.passed}</span> / ${playwright.stats.total} passed</div>
-      <div class="small">${playwright.stats.failed} failed · ${playwright.stats.skipped} skipped · ${fmtDur(playwright.stats.durationMs)}</div>
+      <div class="small">${playwright.stats.failed} failed · ${playwright.stats.skipped} skipped · ${playwright.stats.flaky || 0} flaky · ${fmtDur(playwright.stats.durationMs)}</div>
     </div>
     <div class="card">
       <h3>PHPUnit</h3>
@@ -423,6 +449,28 @@ const html = `<!doctype html>
       <div class="counts">${p.total ? `${p.passed}/${p.total} checks passed · ${p.failed} failed · ${p.skipped} skipped` : 'No automated checks mapped yet for this person.'}</div>
     </div>`).join('')}
   </div>
+
+  <h2>PHPUnit breakdown</h2>
+  <p class="section-lead">Unit vs Integration suite results (from JUnit).</p>
+  <table>
+    <thead><tr><th>Suite</th><th>Tests</th><th>Failures</th><th>Errors</th><th>Skipped</th><th>Assertions</th></tr></thead>
+    <tbody>
+      ${(phpunit && phpunit.suites && phpunit.suites.length) ? phpunit.suites.map(su => `<tr>
+        <td>${esc(su.name)}</td><td>${su.tests}</td><td>${su.failures}</td><td>${su.errors}</td><td>${su.skipped}</td><td>${su.assertions || '—'}</td>
+      </tr>`).join('') : `<tr><td colspan="6" class="muted">No PHPUnit suite breakdown available.</td></tr>`}
+    </tbody>
+  </table>
+
+  <h2>PHP coverage by directory</h2>
+  <p class="section-lead">Where PHP code coverage is strongest/weakest (from clover).</p>
+  <table>
+    <thead><tr><th>Directory</th><th>Line coverage</th><th>Lines covered</th><th>Uncovered lines</th></tr></thead>
+    <tbody>
+      ${(phpCoverage && phpCoverage.directories && phpCoverage.directories.length) ? phpCoverage.directories.map(d => `<tr>
+        <td><code>${esc(d.dir)}</code></td><td>${fmtPct(d.pct)}</td><td>${d.covered} / ${d.statements}</td><td>${d.uncovered}</td>
+      </tr>`).join('') : `<tr><td colspan="4" class="muted">No coverage report loaded.</td></tr>`}
+    </tbody>
+  </table>
 
   <h2>App area coverage</h2>
   <p class="section-lead">Each area of the app we intend to cover, and whether the latest run verified it.</p>

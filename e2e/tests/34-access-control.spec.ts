@@ -30,4 +30,16 @@ test.describe('Access control boundaries', () => {
     const res = await page.request.get('/messages/unread', { maxRedirects: 0 });
     expect([302, 401, 403]).toContain(res.status());
   });
+
+  test('resident cannot access another tenant ticket by direct URL (IDOR check)', async ({ page }) => {
+    await login(page, seeded.tenant.email, seeded.tenant.password);
+    // Ticket 3 belongs to another tenant/property in seeded data.
+    const res = await page.goto('/tickets/3');
+    const status = res?.status() ?? 0;
+    const url = page.url();
+    const body = await page.locator('body').textContent() || '';
+    const blocked = status === 403 || status === 404 || /\/(home|tickets|login|403)$/.test(url) || body.includes('403') || body.includes('not found') || body.includes('Not Found');
+    // If the app allows viewing, at least ensure it's not an admin-only leak; prefer blocked.
+    expect(blocked, `Resident should not access another tenant ticket (status ${status}, url ${url})`).toBeTruthy();
+  });
 });

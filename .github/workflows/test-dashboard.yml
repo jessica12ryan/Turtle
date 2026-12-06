@@ -64,6 +64,13 @@ jobs:
             --php-clover coverage/clover.xml \
             --out docs/test-dashboard
 
+      - name: Publish evidence into dashboard
+        if: always()
+        run: |
+          mkdir -p docs/test-dashboard/playwright docs/test-dashboard/coverage-report
+          if [ -d e2e/playwright-report ]; then cp -r e2e/playwright-report/* docs/test-dashboard/playwright/ || true; fi
+          if [ -d coverage/html ]; then cp -r coverage/html/* docs/test-dashboard/coverage-report/ || true; fi
+
       - name: Save dashboard history
         if: always()
         uses: actions/cache/save@v4

@@ -21,7 +21,9 @@
         "00-smoke.spec.ts",
         "10-public.spec.ts",
         "11-auth.spec.ts",
-        "14-responsive.spec.ts"
+        "14-responsive.spec.ts",
+        "15-accessibility.spec.ts",
+        "36-auth-lifecycle.spec.ts"
       ]
     },
     {
@@ -110,7 +112,8 @@
         "13-messages-notifications.spec.ts",
         "33-admin-lifecycle.spec.ts",
         "34-access-control.spec.ts",
-        "35-lifecycle-crud.spec.ts"
+        "35-lifecycle-crud.spec.ts",
+        "15-accessibility.spec.ts"
       ]
     },
     {
@@ -140,7 +143,8 @@
       "label": "Sign in, sign out & password recovery",
       "specs": [
         "00-smoke.spec.ts",
-        "11-auth.spec.ts"
+        "11-auth.spec.ts",
+        "36-auth-lifecycle.spec.ts"
       ]
     },
     {
@@ -296,6 +300,13 @@
         "22-role-manager.spec.ts",
         "23-role-landlord.spec.ts",
         "34-access-control.spec.ts"
+      ]
+    },
+    {
+      "id": "accessibility",
+      "label": "Accessibility smoke (key pages)",
+      "specs": [
+        "15-accessibility.spec.ts"
       ]
     }
   ]

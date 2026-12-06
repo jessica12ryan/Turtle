@@ -9,6 +9,7 @@
     "dashboard": "node dashboard/build-dashboard.mjs --manifest dashboard/scope.manifest.json --playwright test-results/results.json --out ../docs/test-dashboard"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0"
+    "@playwright/test": "1.65.0",
+    "@axe-core/playwright": "^4.10.2"
   }
 }
