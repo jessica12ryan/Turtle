@@ -89,7 +89,7 @@ $messengerStrings = [
                         <img x-show="selected.avatar_url" :src="assetUrl(selected.avatar_url)" :alt="selected.name" class="w-7 h-7 rounded-full object-cover flex-shrink-0">
                         <div x-show="!selected.avatar_url" class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-medium flex-shrink-0" x-text="selected.initials"></div>
                         <span x-show="!selected.kind" class="w-2 h-2 rounded-full" :class="selected.online ? 'bg-green-500' : 'bg-gray-400'"></span>
-                        <span class="text-sm font-medium text-gray-800 dark:text-white break-words min-w-0" x-text="selected.name" :title="selected.name"></span>
+                        <span class="text-sm font-medium text-gray-800 dark:text-white break-words min-w-0" x-text="threadTitle(selected)" :title="threadTitle(selected)"></span>
                     </div>
 
                     <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2" x-ref="thread">
@@ -313,6 +313,13 @@ function messenger(strings) {
         },
         isGroup(item) {
             return !!(item && item.kind === 'group');
+        },
+        threadTitle(item) {
+            if (!item) return '';
+            if (this.isGroup(item) && Array.isArray(item.members) && item.members.length > 0) {
+                return item.name + ' (' + item.members.join(', ') + ')';
+            }
+            return item.name || '';
         },
         lastMineMessageId() {
             for (let i = this.messages.length - 1; i >= 0; i--) {

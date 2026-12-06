@@ -565,11 +565,33 @@ class MessageController
     private function staffGroupEntry(int $userId): array
     {
         $unread = $this->groupUnreadCount('staff', $userId);
+        $members = [];
+        try {
+            $rows = Database::fetchAll(
+                "SELECT name, role, secondary_roles FROM users WHERE archived_at IS NULL ORDER BY name"
+            );
+            foreach ($rows as $row) {
+                $user = [
+                    'role' => (string)($row['role'] ?? ''),
+                    'secondary_roles' => $row['secondary_roles'] ?? '',
+                ];
+                if (\is_staff_access_user($user)) {
+                    $name = trim((string)($row['name'] ?? ''));
+                    if ($name !== '') {
+                        $members[] = $name;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $members = [];
+        }
+
         return [
             'kind' => 'group',
             'group_key' => 'staff',
             'id' => 'group:staff',
             'name' => __('Staff'),
+            'members' => $members,
             'role_key' => '_group',
             'role' => __('Groups'),
             'avatar_url' => '',
