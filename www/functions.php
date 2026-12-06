@@ -1938,6 +1938,14 @@ function propertyNotificationEvents(): array
     return ['new_application', 'new_guest_chat', 'guest_chat_reply'];
 }
 
+function notification_setting_hidden(string $event, string $role): bool
+{
+    return ($event === 'staff_welcome' && $role === 'tenant')
+        || ($event === 'tenant_welcome' && in_array($role, ['admin', 'landlord', 'property_manager', 'maintenance'], true))
+        || ($role === 'tenant' && in_array($event, propertyNotificationEvents(), true))
+        || ($role === 'tenant' && $event === 'preventive_maintenance_scheduled');
+}
+
 function notificationEventLabels(): array
 {
     return [

@@ -1,10 +1,5 @@
 <?php
-$hideNotifCell = function (string $event, string $role): bool {
-    return ($event === 'staff_welcome' && $role === 'tenant')
-        || ($event === 'tenant_welcome' && in_array($role, ['admin', 'landlord', 'property_manager', 'maintenance'], true))
-        || ($role === 'tenant' && in_array($event, propertyNotificationEvents(), true))
-        || ($role === 'tenant' && $event === 'preventive_maintenance_scheduled');
-};
+$hideNotifCell = static fn(string $event, string $role): bool => notification_setting_hidden($event, $role);
 ?>
 <div class="bg-white rounded-lg shadow p-6">
     <h2 class="text-lg font-semibold mb-4"><?= __('Email Notifications') ?></h2>
