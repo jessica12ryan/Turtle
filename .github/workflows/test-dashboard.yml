@@ -56,6 +56,7 @@ jobs:
         env:
           GIT_SHA: ${{ github.sha }}
           GIT_BRANCH: ${{ github.ref_name }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.workflow_run.head_commit.message || '' }}
         run: |
           node e2e/dashboard/build-dashboard.mjs \
             --manifest e2e/dashboard/scope.manifest.json \

@@ -233,6 +233,7 @@ const runId = process.env.GITHUB_RUN_ID || null;
 const runNumber = process.env.GITHUB_RUN_NUMBER || null;
 const sha = process.env.GITHUB_SHA ? process.env.GITHUB_SHA.slice(0, 12) : (process.env.GIT_SHA || null);
 const ref = process.env.GITHUB_REF_NAME || process.env.GIT_BRANCH || null;
+const commitMessage = process.env.GITHUB_COMMIT_MESSAGE || process.env.COMMIT_MESSAGE || null;
 const repo = process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : (manifest.repo || '');
 
 const overallStatus = playwright.stats.total === 0 ? 'not_run'
@@ -241,7 +242,7 @@ const overallStatus = playwright.stats.total === 0 ? 'not_run'
 
 const summary = {
   generatedAt: now.toISOString(),
-  runId, runNumber, sha, ref,
+  runId, runNumber, sha, ref, commitMessage,
   overallStatus,
   playwright: playwright.stats,
   phpunit,
@@ -390,6 +391,7 @@ const html = `<!doctype html>
     <span>Last run: <strong>${esc(summary.generatedAt)}</strong></span>
     ${summary.ref ? `<span>Branch: <strong>${esc(summary.ref)}</strong></span>` : ''}
     ${summary.sha ? `<span>Commit: <code>${esc(summary.sha)}</code></span>` : ''}
+    ${summary.commitMessage ? `<span>Message: <strong>${esc(summary.commitMessage)}</strong></span>` : ''}
     ${summary.runId && repo ? `<span><a href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a></span>` : ''}
     ${repo ? `<span><a href="${esc(repo)}">Repository</a></span>` : ''}
     <span><a href="./playwright/index.html">Playwright report</a></span>

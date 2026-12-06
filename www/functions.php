@@ -571,6 +571,9 @@ function flash(string $key, ?string $value = null): ?string
  */
 function auth_rate_limit(string $key, int $max, int $windowSeconds): bool
 {
+    if (getenv('TURTLE_E2E_NO_RATE_LIMIT') === '1') {
+        return true;
+    }
     // The table is created by database/schema.sql and database/migrate.sh.
     // Creating it here required elevated DB privileges at request time and
     // failed silently on restricted installations.

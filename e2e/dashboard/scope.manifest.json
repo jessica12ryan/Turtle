@@ -23,7 +23,8 @@
         "11-auth.spec.ts",
         "14-responsive.spec.ts",
         "15-accessibility.spec.ts",
-        "36-auth-lifecycle.spec.ts"
+        "36-auth-lifecycle.spec.ts",
+        "16-ui-modes.spec.ts"
       ]
     },
     {
@@ -113,7 +114,10 @@
         "33-admin-lifecycle.spec.ts",
         "34-access-control.spec.ts",
         "35-lifecycle-crud.spec.ts",
-        "15-accessibility.spec.ts"
+        "15-accessibility.spec.ts",
+        "37-security-csrf.spec.ts",
+        "16-ui-modes.spec.ts",
+        "38-crud-edges.spec.ts"
       ]
     },
     {
@@ -162,7 +166,8 @@
       "specs": [
         "00-smoke.spec.ts",
         "31-admin-management.spec.ts",
-        "35-lifecycle-crud.spec.ts"
+        "35-lifecycle-crud.spec.ts",
+        "38-crud-edges.spec.ts"
       ]
     },
     {
@@ -258,7 +263,8 @@
         "00-smoke.spec.ts",
         "31-admin-management.spec.ts",
         "33-admin-lifecycle.spec.ts",
-        "35-lifecycle-crud.spec.ts"
+        "35-lifecycle-crud.spec.ts",
+        "38-crud-edges.spec.ts"
       ]
     },
     {
@@ -307,6 +313,14 @@
       "label": "Accessibility smoke (key pages)",
       "specs": [
         "15-accessibility.spec.ts"
+      ]
+    },
+    {
+      "id": "security",
+      "label": "Security (CSRF / auth guards)",
+      "specs": [
+        "37-security-csrf.spec.ts",
+        "34-access-control.spec.ts"
       ]
     }
   ]

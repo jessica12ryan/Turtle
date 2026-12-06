@@ -106,5 +106,62 @@
     },
     "phpunit": null,
     "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T08:17:54.164Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 51,
+      "failed": 3,
+      "skipped": 3,
+      "flaky": 0,
+      "total": 57,
+      "durationMs": 150059.731
+    },
+    "phpunit": null,
+    "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T08:21:32.968Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "failed",
+    "playwright": {
+      "passed": 55,
+      "failed": 1,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 57,
+      "durationMs": 106041.992
+    },
+    "phpunit": null,
+    "phpCoverage": null
+  },
+  {
+    "generatedAt": "2026-12-06T08:24:50.106Z",
+    "runId": null,
+    "runNumber": null,
+    "sha": null,
+    "ref": null,
+    "commitMessage": null,
+    "overallStatus": "passed",
+    "playwright": {
+      "passed": 56,
+      "failed": 0,
+      "skipped": 1,
+      "flaky": 0,
+      "total": 57,
+      "durationMs": 104951.674
+    },
+    "phpunit": null,
+    "phpCoverage": null
   }
 ]

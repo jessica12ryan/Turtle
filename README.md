@@ -2,6 +2,8 @@
 
 A web application for managing rental properties, tenants, leases, maintenance tickets, rent payments, and tenancy applications. Designed for Docker and as a Home Assistant app.
 
+**Test dashboard:** [Playwright + coverage results](https://jessica12ryan.github.io/Turtle/) (GitHub Pages).
+
 ## Quick Start
 
 ### Docker

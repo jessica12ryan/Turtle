@@ -51,9 +51,13 @@ class AuthController
 
             $clientIp = $_SERVER['REMOTE_ADDR'] ?? '';
             $rateKey = 'login:' . $clientIp . ':' . strtolower(trim($_POST['email']));
+            $skipRateLimit = getenv('TURTLE_E2E_NO_RATE_LIMIT') === '1';
             if (
-                !auth_rate_limit('login:ip:' . $clientIp, 30, 300)
-                || !auth_rate_limit($rateKey, 8, 300)
+                !$skipRateLimit
+                && (
+                    !auth_rate_limit('login:ip:' . $clientIp, 30, 300)
+                    || !auth_rate_limit($rateKey, 8, 300)
+                )
             ) {
                 flash('error', __('Too many login attempts. Please wait a few minutes.'));
                 redirect('/login');
