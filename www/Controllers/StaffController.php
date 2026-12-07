@@ -95,7 +95,9 @@ class StaffController
             $secondaryRoleMap[$r] = $this->validSecondaryRoles($r);
         }
         $oldSecondary = old_raw('secondary_roles');
-        $staffSecondaryRoles = is_array($oldSecondary) ? $oldSecondary : (strlen($oldSecondary) ? [$oldSecondary] : []);
+        $staffSecondaryRoles = is_array($oldSecondary)
+            ? $oldSecondary
+            : (is_string($oldSecondary) && $oldSecondary !== '' ? [$oldSecondary] : []);
 
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Invite Staff']);

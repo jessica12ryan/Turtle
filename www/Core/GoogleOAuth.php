@@ -185,8 +185,7 @@ class GoogleOAuth
             $response = curl_exec($ch);
             $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $error = curl_error($ch);
-            curl_close($ch);
-
+    
             if ($response === false) {
                 Logger::error('Google OAuth token request failed: ' . $error);
                 return [];

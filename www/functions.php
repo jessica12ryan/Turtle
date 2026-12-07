@@ -829,7 +829,6 @@ function httpGet(string $url, int $timeout = 5, int $redirects = 3): ?string
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $location = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
         $curlError = curl_error($ch);
-        curl_close($ch);
 
         $next = httpRedirectTarget($url, $httpCode, $location, $redirects);
         if ($next !== null) {
@@ -901,7 +900,6 @@ function httpGetWithHeaders(string $url, int $timeout = 5, int $redirects = 3): 
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $headerSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
         $location = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
-        curl_close($ch);
         if ($response === false) {
             return null;
         }
@@ -983,7 +981,6 @@ function httpPostJson(string $url, string $jsonBody, array $headers = [], int $t
         ]);
         $body = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         if ($body === false) {
             return null;
         }

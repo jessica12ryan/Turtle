@@ -65,7 +65,6 @@ final class OnboardingEmailTest extends IntegrationTestCase
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 2);
         curl_exec($ch);
-        curl_close($ch);
     }
 
     private function mailpitMessages(): array
@@ -77,7 +76,6 @@ final class OnboardingEmailTest extends IntegrationTestCase
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 2);
         $body = curl_exec($ch);
-        curl_close($ch);
         if (!is_string($body) || $body === '') {
             return [];
         }

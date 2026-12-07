@@ -403,7 +403,6 @@ final class AiProviders
         $response = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = (string)curl_error($ch);
-        curl_close($ch);
 
         return ['status' => $status, 'body' => (string)$response, 'error' => $error];
     }
