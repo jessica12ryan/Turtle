@@ -1,13 +1,13 @@
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-    <h1 class="text-2xl font-bold text-black dark:text-white"><?= __('Staff') ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Staff') ?></h1>
     <div class="flex flex-wrap items-center gap-3">
         <?php if (can('staff.archive') || can('staff.restore')): ?>
-            <a href="/staff?show_archived=<?= $showArchived ? '0' : '1' ?>" data-tooltip="<?= __('Show or hide archived') ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition">
+            <a href="/staff?show_archived=<?= $showArchived ? '0' : '1' ?>" data-tooltip="<?= __('Show or hide archived') ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition">
                 <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
             </a>
         <?php endif; ?>
         <?php if (can('staff.create')): ?>
-            <a href="/staff/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm font-medium"><?= __('Add Staff') ?></a>
+            <a href="/staff/create" data-tooltip="<?= __('Add new') ?>" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium"><?= __('Add Staff') ?></a>
         <?php endif; ?>
     </div>
 </div>
@@ -55,26 +55,26 @@
                             <?php if ($canManageRow && can('staff.archive')): ?>
                                 <form method="POST" action="/staff/<?= $s['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this staff member and is not reversible. They will no longer be able to log in. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
                                 </form>
                             <?php endif; ?>
                             <?php if ($canManageRow && can('staff.delete')): ?>
                                 <form method="POST" action="/staff/<?= $s['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this staff member. This action cannot be undone. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php else: ?>
                             <?php if ($canManageRow && can('staff.restore')): ?>
                                 <form method="POST" action="/staff/<?= $s['id'] ?>/restore" class="inline">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-600 hover:underline text-sm"><?= __('Restore') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
                                 </form>
                             <?php endif; ?>
                             <?php if ($canManageRow && can('staff.delete')): ?>
                                 <form method="POST" action="/staff/<?= $s['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this staff member. This action cannot be undone. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -130,26 +130,26 @@
                                 <?php if ($canManageRow && can('staff.archive')): ?>
                                     <form method="POST" action="/staff/<?= $s['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this staff member and is not reversible. They will no longer be able to log in. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if ($canManageRow && can('staff.delete')): ?>
                                     <form method="POST" action="/staff/<?= $s['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this staff member. This action cannot be undone. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <?php if ($canManageRow && can('staff.restore')): ?>
                                     <form method="POST" action="/staff/<?= $s['id'] ?>/restore" class="inline">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-600 hover:underline text-sm"><?= __('Restore') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if ($canManageRow && can('staff.delete')): ?>
                                     <form method="POST" action="/staff/<?= $s['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this staff member. This action cannot be undone. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php endif; ?>

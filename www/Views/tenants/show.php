@@ -1,6 +1,6 @@
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-gray-800"><?= h($tenant['name']) ?></h1>
+        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= h($tenant['name']) ?></h1>
         <p class="text-gray-500"><?= h($tenant['email']) ?></p>
     </div>
     <div class="flex space-x-3">

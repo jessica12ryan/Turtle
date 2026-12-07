@@ -2,7 +2,7 @@
 $editor = \App\Core\Auth::instance()->user();
 $canEditEmail = $editor !== null && (is_admin_user($editor) || has_role($editor, 'landlord'));
 ?>
-<h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Edit Tenant') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Edit Tenant') ?></h1>
 <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
     <form method="POST" action="/tenants/<?= $tenant['id'] ?>/update">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">

@@ -1,4 +1,4 @@
-<h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Reset Password') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Reset Password') ?></h1>
 <form method="POST" action="/reset-password">
     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
     <input type="hidden" name="token" value="<?= h($token) ?>">

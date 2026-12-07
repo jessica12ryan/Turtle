@@ -1,5 +1,5 @@
 <div class="mb-8">
-    <h1 class="text-2xl font-bold text-black dark:text-white"><?= __('Home') ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Home') ?></h1>
     <p class="text-gray-500 dark:text-gray-400 mt-1"><?= __('Welcome back') ?>, <?= h(\App\Core\Auth::instance()->user()['name']) ?></p>
 </div>
 
@@ -49,37 +49,37 @@
 
 <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
     <?php if (isset($stats['properties'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-blue-600"><?= $stats['properties'] ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Properties') ?></p>
         </div>
     <?php endif; ?>
     <?php if (isset($stats['occupied']) && isset($stats['total_units'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-teal-600"><?= $stats['occupied'] ?>/<?= $stats['total_units'] ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Occupancy') ?></p>
         </div>
     <?php endif; ?>
     <?php if (isset($stats['tenants'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-green-600"><?= $stats['tenants'] ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Tenants') ?></p>
         </div>
     <?php endif; ?>
     <?php if (isset($stats['leases'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-purple-600"><?= $stats['leases'] ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Documents') ?></p>
         </div>
     <?php endif; ?>
     <?php if (isset($stats['open_tickets'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-orange-600"><?= $stats['open_tickets'] ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Open Tickets') ?></p>
         </div>
     <?php endif; ?>
     <?php if (isset($stats['applications'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-indigo-600"><?= $stats['applications'] ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Applications') ?></p>
         </div>
@@ -87,15 +87,15 @@
 </div>
 
 <?php if (isset($recentTickets) && !empty($recentTickets)): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
-        <div class="px-6 py-4 border-b dark:border-gray-700 flex justify-between items-center">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow">
+        <div class="px-6 py-4 border-b dark:border-slate-700 flex justify-between items-center">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Recent Tickets') ?></h2>
             <a href="/tickets" class="text-sm text-blue-600 dark:text-blue-400 hover:underline" data-tooltip="<?= __('View all') ?>"><?= __('View all') ?></a>
         </div>
         <div class="p-6">
             <div class="space-y-3">
                 <?php foreach ($recentTickets as $ticket): ?>
-                    <a href="/tickets/<?= $ticket['id'] ?>" class="block p-4 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <a href="/tickets/<?= $ticket['id'] ?>" class="block p-4 border dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
                         <div class="flex justify-between items-start">
                             <div>
                                 <p class="font-medium text-gray-800 dark:text-gray-200"><?= h($ticket['subject']) ?></p>
@@ -111,13 +111,13 @@
 <?php endif; ?>
 
 <?php if (!empty($rentInfo)): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6">
-        <div class="px-6 py-4 border-b dark:border-gray-700">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow mt-6">
+        <div class="px-6 py-4 border-b dark:border-slate-700">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('My Rent') ?></h2>
         </div>
         <div class="p-6 space-y-3">
             <?php foreach ($rentInfo as $r): ?>
-                <div class="flex items-center justify-between p-4 border dark:border-gray-700 rounded-lg">
+                <div class="flex items-center justify-between p-4 border dark:border-slate-700 rounded-lg">
                     <div>
                         <p class="font-medium text-gray-800 dark:text-gray-200"><?= h($r['name']) ?></p>
                         <?php if ($r['rent_amount'] > 0): ?>
@@ -149,13 +149,13 @@
 <?php endif; ?>
 
 <?php if (!empty($properties)): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6">
-        <div class="px-6 py-4 border-b dark:border-gray-700">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow mt-6">
+        <div class="px-6 py-4 border-b dark:border-slate-700">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('My Properties') ?></h2>
         </div>
         <div class="p-6 space-y-3">
             <?php foreach ($properties as $property): ?>
-                <a href="/properties/<?= $property['id'] ?>" class="block p-4 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+                <a href="/properties/<?= $property['id'] ?>" class="block p-4 border dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
                     <p class="font-medium text-gray-800 dark:text-gray-200"><?= h($property['name']) ?></p>
                     <p class="text-sm text-gray-500 dark:text-gray-400"><?= h($property['landlord_name']) ?></p>
                 </a>
@@ -165,14 +165,14 @@
 <?php endif; ?>
 
 <?php if (!empty($openTickets)): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6">
-        <div class="px-6 py-4 border-b dark:border-gray-700 flex justify-between items-center">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow mt-6">
+        <div class="px-6 py-4 border-b dark:border-slate-700 flex justify-between items-center">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Open Tickets') ?></h2>
             <a href="/tickets" class="text-sm text-blue-600 dark:text-blue-400 hover:underline" data-tooltip="<?= __('View all') ?>"><?= __('View all') ?></a>
         </div>
         <div class="p-6 space-y-3">
             <?php foreach ($openTickets as $ticket): ?>
-                <a href="/tickets/<?= $ticket['id'] ?>" class="block p-4 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+                <a href="/tickets/<?= $ticket['id'] ?>" class="block p-4 border dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
                     <div class="flex justify-between items-start">
                         <div>
                             <p class="font-medium text-gray-800 dark:text-gray-200"><?= h($ticket['subject']) ?></p>

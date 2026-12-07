@@ -1,5 +1,5 @@
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-    <h1 class="text-2xl font-bold text-black dark:text-white"><?= __('Applications') ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Applications') ?></h1>
     <div class="flex flex-wrap items-center gap-2">
         <?php if (can('applications.view')): ?>
             <?php
@@ -18,19 +18,19 @@
                 $approvedUrl = '/applications' . ($approvedParams ? '?' . http_build_query($approvedParams) : '');
                 $rejectedUrl = '/applications' . ($rejectedParams ? '?' . http_build_query($rejectedParams) : '');
             ?>
-            <a href="<?= h($archivedUrl) ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide archived') ?>">
+            <a href="<?= h($archivedUrl) ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide archived') ?>">
                 <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
             </a>
-            <a href="<?= h($approvedUrl) ?>" class="text-sm <?= $showApproved ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide approved') ?>">
+            <a href="<?= h($approvedUrl) ?>" class="text-sm <?= $showApproved ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide approved') ?>">
                 <?= $showApproved ? __('Showing approved') : __('Show approved') ?>
             </a>
-            <a href="<?= h($rejectedUrl) ?>" class="text-sm <?= $showRejected ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide rejected') ?>">
+            <a href="<?= h($rejectedUrl) ?>" class="text-sm <?= $showRejected ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide rejected') ?>">
                 <?= $showRejected ? __('Showing rejected') : __('Show rejected') ?>
             </a>
         <?php endif; ?>
     </div>
 </div>
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow overflow-hidden">
     <?php if (empty($applications)): ?>
         <div class="p-6 text-center text-gray-500 dark:text-gray-400"><?= __('No applications found.') ?></div>
     <?php else: ?>
@@ -72,21 +72,21 @@
                             <?php if (can('applications.archive')): ?>
                                 <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-orange-600 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
+                                    <button type="submit" class="text-orange-700 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php else: ?>
                             <?php if (can('applications.restore')): ?>
                                 <form method="POST" action="/applications/<?= $app['id'] ?>/restore" class="inline">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-green-600 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
+                                    <button type="submit" class="text-green-700 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php endif; ?>
                         <?php if (is_admin_user($user ?? \App\Core\Auth::instance()->user())): ?>
                             <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
                                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                <button type="submit" class="text-red-700 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
                             </form>
                         <?php endif; ?>
                     </div>
@@ -144,21 +144,21 @@
                                 <?php if (can('applications.archive')): ?>
                                     <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-orange-600 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
+                                        <button type="submit" class="text-orange-700 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <?php if (can('applications.restore')): ?>
                                     <form method="POST" action="/applications/<?= $app['id'] ?>/restore" class="inline">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-green-600 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
+                                        <button type="submit" class="text-green-700 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php endif; ?>
                             <?php if (is_admin_user($user ?? \App\Core\Auth::instance()->user())): ?>
                                 <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                    <button type="submit" class="text-red-700 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         </td>

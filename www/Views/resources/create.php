@@ -1,4 +1,4 @@
-<h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Add Resource') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Add Resource') ?></h1>
 <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
     <form method="POST" action="/resources" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -30,7 +30,7 @@
             <textarea name="description" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="<?= __('Optional description of this resource') ?>"><?= old('description') ?></textarea>
         </div>
         <div class="flex space-x-3">
-            <button type="submit" class="bg-yellow-800 text-white px-6 py-2 rounded-lg hover:bg-yellow-900 font-medium"><?= __('Add Resource') ?></button>
+            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 font-medium"><?= __('Add Resource') ?></button>
             <a href="/resources" class="text-gray-600 px-6 py-2 rounded-lg border hover:bg-gray-50"><?= __('Cancel') ?></a>
         </div>
     </form>

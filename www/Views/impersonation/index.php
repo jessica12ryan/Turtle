@@ -1,6 +1,6 @@
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
     <div class="min-w-0">
-        <h1 class="text-2xl font-bold text-gray-800 dark:text-white"><?= __('View As') ?></h1>
+        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('View As') ?></h1>
         <p class="text-gray-500 dark:text-gray-400 mt-1"><?= __('Choose an active staff or tenant account to view the app as. Only administrators can use this tool.') ?></p>
     </div>
 </div>

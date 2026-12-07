@@ -1,4 +1,4 @@
-<h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Upload Document') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Upload Document') ?></h1>
 <div class="bg-white rounded-lg shadow p-6 max-w-2xl">
     <?php if (empty($properties)): ?>
         <div class="p-6 text-center text-gray-500">
@@ -117,7 +117,7 @@
                 </label>
             </div>
             <div class="flex space-x-3">
-                <button type="submit" class="bg-yellow-800 text-white px-6 py-2 rounded-lg hover:bg-yellow-900 font-medium disabled:opacity-50 disabled:cursor-not-allowed" x-bind:disabled="(selectedProperty && !mainTenantName) || (documentType === 'government_issued_photo_id' && !selectedIdTenant)"><?= __('Upload Document') ?></button>
+                <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed" x-bind:disabled="(selectedProperty && !mainTenantName) || (documentType === 'government_issued_photo_id' && !selectedIdTenant)"><?= __('Upload Document') ?></button>
                 <a href="/leases" class="text-gray-600 px-6 py-2 rounded-lg border hover:bg-gray-50"><?= __('Cancel') ?></a>
             </div>
         </form>

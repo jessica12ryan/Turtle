@@ -1,4 +1,4 @@
-<h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Calendar') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Calendar') ?></h1>
 
 <div class="bg-white rounded-lg shadow p-6" x-data='calendar()'>
     <div class="flex items-center justify-between mb-6">

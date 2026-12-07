@@ -62,7 +62,7 @@
                                         <input type="hidden" name="q" value="<?= h($messageSearch ?? '') ?>">
                                         <input type="hidden" name="conversation" value="<?= h($selectedConversation ?? '') ?>">
                                         <input type="hidden" name="source" value="<?= h($message['source'] ?? 'dm') ?>">
-                                        <button type="submit" class="text-xs text-red-600 hover:text-red-800"><?= __('Delete') ?></button>
+                                        <button type="submit" class="text-xs text-red-700 hover:text-red-800"><?= __('Delete') ?></button>
                                     </form>
                                 </div>
                             </div>

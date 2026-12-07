@@ -1,5 +1,5 @@
 <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><?= __('Convert Application') ?> #<?= $application['id'] ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Convert Application') ?> #<?= $application['id'] ?></h1>
     <a href="/applications/<?= $application['id'] ?>" class="text-sm text-gray-600 dark:text-gray-400 hover:underline">&larr; <?= __('Back') ?></a>
 </div>
 
@@ -23,7 +23,7 @@ $otherTenants = $data['other_tenants'] ?? [];
     <div class="space-y-6">
 
         <!-- Applicant info -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Applicant Information') ?></h2>
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div class="sm:col-span-2">
@@ -69,7 +69,7 @@ $otherTenants = $data['other_tenants'] ?? [];
         <!-- Current Address -->
         <?php $addr = $applicant['current_address'] ?? []; ?>
         <?php if (!empty($addr['street'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Current Address') ?></h2>
             <p class="text-sm text-gray-900 dark:text-gray-100">
                 <?= h($addr['street']) ?><?= !empty($addr['apt_suite']) ? ', ' . h($addr['apt_suite']) : '' ?>
@@ -87,7 +87,7 @@ $otherTenants = $data['other_tenants'] ?? [];
         <!-- Employment -->
         <?php $emp = $applicant['employment'] ?? []; ?>
         <?php if (!empty($emp['occupation']) || !empty($emp['employer'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Employment & Income Information') ?></h2>
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                 <div><dt class="text-gray-500 dark:text-gray-400"><?= __('Occupation') ?></dt><dd class="text-gray-900 dark:text-gray-100"><?= h($emp['occupation'] ?: '—') ?></dd></div>
@@ -101,7 +101,7 @@ $otherTenants = $data['other_tenants'] ?? [];
         <!-- Emergency Contact -->
         <?php $ec = $applicant['emergency_contact'] ?? []; ?>
         <?php if (!empty($ec['first_name']) || !empty($ec['last_name'])): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Emergency Contact') ?></h2>
             <p class="text-sm text-gray-900 dark:text-gray-100"><?= h($ec['first_name'] ?? '') ?> <?= h($ec['last_name'] ?? '') ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= h($ec['relationship'] ?? '') ?> <?= !empty($ec['phone']) ? '— ' . h($ec['phone']) : '' ?></p>
@@ -110,11 +110,11 @@ $otherTenants = $data['other_tenants'] ?? [];
 
         <!-- Other Tenants -->
         <?php if (!empty($otherTenants)): ?>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Other Tenants (18 and older)') ?></h2>
             <div class="space-y-4">
                 <?php foreach ($otherTenants as $i => $ot): ?>
-                <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                <div class="border border-gray-200 dark:border-slate-700 rounded-lg p-4">
                     <p class="font-medium text-gray-900 dark:text-gray-100"><?= h($ot['first_name'] ?? '') ?> <?= !empty($ot['middle_names']) ? h($ot['middle_names']) . ' ' : '' ?><?= h($ot['last_name'] ?? '') ?></p>
                     <dl class="grid grid-cols-2 gap-1 text-sm mt-1">
                         <dt class="text-gray-500 dark:text-gray-400"><?= __('Email') ?></dt><dd class="text-gray-900 dark:text-gray-100 break-all"><?= h($ot['email'] ?? '') ?: '—' ?></dd>
@@ -138,7 +138,7 @@ $otherTenants = $data['other_tenants'] ?? [];
 
     <!-- Right column: conversion form -->
     <div>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Create Tenant') ?></h2>
             <form method="POST" action="/applications/<?= $application['id'] ?>/convert">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -215,7 +215,7 @@ $otherTenants = $data['other_tenants'] ?? [];
                 </div>
 
                 <?php if (!empty($otherTenants)): ?>
-                <div class="border-t border-gray-200 dark:border-gray-700 pt-6 mt-6 mb-6">
+                <div class="border-t border-gray-200 dark:border-slate-700 pt-6 mt-6 mb-6">
                     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Other Tenants (18 and older)') ?></h2>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><?= __('These tenants will be added as secondary tenants.') ?></p>
                     <div id="secondary-tenants-container">
@@ -231,7 +231,7 @@ $otherTenants = $data['other_tenants'] ?? [];
                         $oldSecPhone = $_SESSION['_old']['secondary_phone'][$i] ?? ($ot['phone'] ?? '');
                         $oldSecRel = $_SESSION['_old']['secondary_relationship'][$i] ?? ($ot['relationship'] ?? '');
                         ?>
-                        <div class="secondary-tenant-entry border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-4">
+                        <div class="secondary-tenant-entry border border-gray-200 dark:border-slate-700 rounded-lg p-4 mb-4">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Full Name') ?> <span class="text-red-500">*</span></label>

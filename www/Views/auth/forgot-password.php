@@ -1,4 +1,4 @@
-<h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Forgot Password') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Forgot Password') ?></h1>
 <form method="POST" action="/forgot-password">
     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
     <p class="text-gray-600 mb-6 text-sm"><?= __("Enter your email address and we'll send you a link to reset your password.") ?></p>

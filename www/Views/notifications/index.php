@@ -1,7 +1,7 @@
 <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-gray-800 dark:text-white"><?= __('Notifications') ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Notifications') ?></h1>
     <div class="flex items-center space-x-3">
-        <a href="/notifications?show_archived=<?= $showArchived ? '0' : '1' ?>" data-tooltip="<?= __('Show or hide read notifications') ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white' ?> px-3 py-1.5 rounded-lg border dark:border-slate-600 transition">
+        <a href="/notifications?show_archived=<?= $showArchived ? '0' : '1' ?>" data-tooltip="<?= __('Show or hide read notifications') ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200' : 'text-gray-600 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white' ?> px-3 py-1.5 rounded-lg border dark:border-slate-600 transition">
             <?= $showArchived ? __('Showing read') : __('Show read') ?>
         </a>
         <form method="POST" action="/notifications/read-all">

@@ -1,6 +1,6 @@
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-gray-800">
+        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
             <?= h($lease['title']) ?>
             <?php if ($lease['archived_at']): ?>
                 <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded ml-1 align-middle"><?= __('Archived') ?></span>
@@ -30,13 +30,13 @@
             <?php if ($canManageLease && can('leases.restore')): ?>
                 <form method="POST" action="/leases/<?= $lease['id'] ?>/restore" class="inline">
                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-600 hover:underline text-sm"><?= __('Restore') ?></button>
+                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
                 </form>
             <?php endif; ?>
         <?php elseif ($canManageLease && can('leases.archive')): ?>
             <form method="POST" action="/leases/<?= $lease['id'] ?>/delete" class="inline" data-confirm="<?= __('Archive this lease?') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
+                <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
             </form>
         <?php endif; ?>
         <?php if ($canManageLease && can('leases.delete')): ?>
@@ -55,7 +55,7 @@
     <div class="px-6 py-4 border-b flex items-center justify-between">
         <h2 class="text-lg font-semibold text-gray-800"><?= __('Documents') ?> (<?= count($documents) ?>)</h2>
         <?php if (can('leases.restore')): ?>
-            <a href="/leases/<?= $lease['id'] ?>?show_archived=<?= $showArchived ? '0' : '1' ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition">
+            <a href="/leases/<?= $lease['id'] ?>?show_archived=<?= $showArchived ? '0' : '1' ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition">
                 <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
             </a>
         <?php endif; ?>

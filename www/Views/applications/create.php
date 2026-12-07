@@ -1,5 +1,5 @@
 <div class="max-w-4xl mx-auto">
-    <h1 class="text-2xl font-bold text-gray-800 mb-2"><?= __('Tenancy Application') ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2"><?= __('Tenancy Application') ?></h1>
     <p class="text-gray-500 mb-6"><?= __('Please fill out this form to apply for tenancy. All fields marked with * are required unless noted otherwise.') ?></p>
 
     <?php if ($notes): ?>
@@ -234,7 +234,7 @@
                 <div class="p-4 border border-gray-200 rounded-lg mb-4">
                     <div class="flex justify-between items-center mb-3">
                         <h3 class="font-medium text-gray-700" x-text="'<?= __('Tenant') ?> #' + (i + 2)"></h3>
-                        <button type="button" class="text-red-600 hover:text-red-800 text-sm" x-on:click="removeOtherTenant(i)"><?= __('Remove') ?></button>
+                        <button type="button" class="text-red-700 hover:text-red-800 text-sm" x-on:click="removeOtherTenant(i)"><?= __('Remove') ?></button>
                     </div>
                     <div class="grid grid-cols-2 gap-3 mb-3">
                         <div>
@@ -405,7 +405,7 @@
                 <div class="p-4 border border-gray-200 rounded-lg mb-4">
                     <div class="flex justify-between items-center mb-3">
                         <h3 class="font-medium text-gray-700" x-text="'<?= __('Occupant') ?> #' + (i + 1)"></h3>
-                        <button type="button" class="text-red-600 hover:text-red-800 text-sm" x-on:click="removeOtherOccupant(i)"><?= __('Remove') ?></button>
+                        <button type="button" class="text-red-700 hover:text-red-800 text-sm" x-on:click="removeOtherOccupant(i)"><?= __('Remove') ?></button>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -437,7 +437,7 @@
                 <div class="p-4 border border-gray-200 rounded-lg mb-4">
                     <div class="flex justify-between items-center mb-3">
                         <h3 class="font-medium text-gray-700" x-text="'<?= __('Reference') ?> #' + (i + 1)"></h3>
-                        <button type="button" class="text-red-600 hover:text-red-800 text-sm" x-on:click="removeReference(i)"><?= __('Remove') ?></button>
+                        <button type="button" class="text-red-700 hover:text-red-800 text-sm" x-on:click="removeReference(i)"><?= __('Remove') ?></button>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -469,7 +469,7 @@
         </div>
 
         <div class="flex justify-end">
-            <button type="submit" class="bg-yellow-800 text-white px-8 py-3 rounded-lg hover:bg-yellow-900 font-medium text-lg"><?= __('Submit Application') ?></button>
+            <button type="submit" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-medium text-lg"><?= __('Submit Application') ?></button>
         </div>
     </form>
 </div>

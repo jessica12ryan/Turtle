@@ -24,11 +24,11 @@
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
     <div class="bg-white rounded-lg shadow p-6">
         <p class="text-sm text-gray-500 mb-1"><?= __('Current Version') ?></p>
-        <p class="text-2xl font-bold text-gray-800" id="current-version"><?= h($currentVersion) ?></p>
+        <p class="text-2xl font-bold text-gray-800 dark:text-gray-100" id="current-version"><?= h($currentVersion) ?></p>
     </div>
     <div class="bg-white rounded-lg shadow p-6">
         <p class="text-sm text-gray-500 mb-1"><?= __('Latest Available') ?></p>
-        <p class="text-2xl font-bold text-gray-800" id="latest-version"><?= h($latestVersion ?: '—') ?></p>
+        <p class="text-2xl font-bold text-gray-800 dark:text-gray-100" id="latest-version"><?= h($latestVersion ?: '—') ?></p>
     </div>
     <div class="bg-white rounded-lg shadow p-6">
         <p class="text-sm text-gray-500 mb-1"><?= __('Last Checked') ?></p>

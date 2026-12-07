@@ -3,7 +3,7 @@ $user = $user ?? \App\Core\Auth::instance()->user();
 $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_role($user, 'landlord'));
 ?>
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-    <h1 class="text-2xl font-bold text-gray-800"><?= __('Do Not Rent List') ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Do Not Rent List') ?></h1>
     <?php if (can('resources.create')): ?>
         <a href="/do-not-rent/create" data-tooltip="<?= __('Add to Do Not Rent List') ?>" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm font-medium w-fit"><?= __('Add Entry') ?></a>
     <?php endif; ?>
@@ -47,7 +47,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                             <?php if (can('resources.delete')): ?>
                                 <form method="POST" action="/do-not-rent/<?= (int)$entry['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this Do Not Rent entry?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                    <button type="submit" class="text-red-700 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -103,7 +103,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                                     <?php if (can('resources.delete')): ?>
                                         <form method="POST" action="/do-not-rent/<?= (int)$entry['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this Do Not Rent entry?') ?>">
                                             <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                            <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                            <button type="submit" class="text-red-700 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
                                         </form>
                                     <?php endif; ?>
                                 <?php endif; ?>

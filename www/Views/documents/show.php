@@ -1,6 +1,6 @@
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-6">
     <div class="min-w-0">
-        <h1 class="text-2xl font-bold text-gray-800 break-words">
+        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 break-words">
             <?= h($document['original_name']) ?>
             <?php if ($document['archived_at']): ?>
                 <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded ml-1 align-middle"><?= __('Archived') ?></span>

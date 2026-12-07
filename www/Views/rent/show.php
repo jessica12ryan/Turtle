@@ -7,15 +7,15 @@
 </div>
 
 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Monthly Rent') ?></p>
         <p class="text-2xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format($property['rent_amount'] ?? 0, 2) ?></p>
     </div>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Due Day') ?></p>
         <p class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= h($property['rent_due_day'] ?? '—') ?></p>
     </div>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('This Period') ?></p>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-1"><?= h($status['label']) ?></p>
         <?php if ($status['status'] === 'paid'): ?>
@@ -38,19 +38,19 @@
             <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-0.5 rounded"><?= __('Not Set') ?></span>
         <?php endif; ?>
     </div>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Tenants') ?></p>
         <p class="text-2xl font-bold text-blue-600"><?= count($tenants) ?></p>
     </div>
 </div>
 
 <?php if (!$hasActiveTenant): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 mb-6 text-sm text-gray-600 dark:text-gray-300">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 mb-6 text-sm text-gray-600 dark:text-gray-300">
         <?= __('No rent is expected while this property has no tenant. Payment history is kept below.') ?>
     </div>
 <?php endif; ?>
 <?php if ($canManageRent && can('rents.payments.create') && $hasActiveTenant): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Record Payment') ?></h2>
         <form method="POST" action="/properties/<?= $property['id'] ?>/rent">
             <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -108,8 +108,8 @@
     </div>
 <?php endif; ?>
 
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-    <div class="px-6 py-4 border-b dark:border-gray-700">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow overflow-hidden">
+    <div class="px-6 py-4 border-b dark:border-slate-700">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Payment History') ?></h2>
     </div>
     <?php if (empty($payments)): ?>
@@ -175,15 +175,15 @@
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                     <div>
                                         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Amount') ?></label>
-                                        <input type="number" name="amount" step="0.01" min="0.01" value="<?= h($pym['amount']) ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
+                                        <input type="number" name="amount" step="0.01" min="0.01" value="<?= h($pym['amount']) ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Date') ?></label>
-                                        <input type="date" name="payment_date" value="<?= h($pym['payment_date']) ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
+                                        <input type="date" name="payment_date" value="<?= h($pym['payment_date']) ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Method') ?></label>
-                                        <select name="payment_method" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
+                                        <select name="payment_method" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
                                             <option value="">—</option>
                                             <option value="cash" <?= $pym['payment_method'] === 'cash' ? 'selected' : '' ?>><?= __('Cash') ?></option>
                                             <option value="e-transfer" <?= $pym['payment_method'] === 'e-transfer' ? 'selected' : '' ?>><?= __('E-Transfer') ?></option>
@@ -195,7 +195,7 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Pay Period') ?></label>
-                                        <select name="period_start" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
+                                        <select name="period_start" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
                                             <?php foreach ($periods as $period): ?>
                                                 <?php $selected = ($pym['period_start'] ?? '') === $period['start']; ?>
                                                 <option value="<?= h($period['start']) ?>" <?= $selected ? 'selected' : '' ?>><?= h($period['label']) ?></option>
@@ -204,11 +204,11 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Reference') ?></label>
-                                        <input type="text" name="reference" value="<?= h($pym['reference'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
+                                        <input type="text" name="reference" value="<?= h($pym['reference'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
                                     </div>
                                     <div class="sm:col-span-2">
                                         <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Notes') ?></label>
-                                        <input type="text" name="notes" value="<?= h($pym['notes'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
+                                        <input type="text" name="notes" value="<?= h($pym['notes'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-gray-200 rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500">
                                     </div>
                                     <div class="flex items-end space-x-2">
                                         <button type="submit" class="bg-blue-600 text-white px-3 py-1.5 rounded text-sm hover:bg-blue-700"><?= __('Save') ?></button>
@@ -224,8 +224,8 @@
     <?php endif; ?>
 </div>
 
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden mt-6">
-    <div class="px-6 py-4 border-b dark:border-gray-700">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow overflow-hidden mt-6">
+    <div class="px-6 py-4 border-b dark:border-slate-700">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Pay Periods') ?></h2>
         <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Rent periods with recorded activity, plus occupied periods. Vacant periods keep their history but do not expect a payment.') ?></p>
     </div>

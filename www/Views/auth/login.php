@@ -1,4 +1,4 @@
-<h1 class="text-2xl font-bold text-gray-800 mb-6"><?= __('Sign In') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Sign In') ?></h1>
 <form method="POST" action="/login">
     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
     <div class="mb-4">

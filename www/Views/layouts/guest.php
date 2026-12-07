@@ -72,7 +72,7 @@
             <?= $content ?>
         </main>
         <?php
-        $footerClass = 'mt-6 text-center text-xs text-gray-500 pb-2';
+        $footerClass = 'mt-6 text-center text-xs text-gray-600 pb-2';
         $linkClass = 'text-blue-600 hover:underline';
         $sepClass = 'mx-2 text-gray-400';
         require base_path('www/Views/partials/site_footer.php');

@@ -8,7 +8,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             <img src="/properties/<?= $property['id'] ?>/photos/<?= $mainPhotoId ?>" alt="Main photo" class="w-16 h-16 rounded-lg object-cover flex-shrink-0">
         <?php endif; ?>
         <div>
-            <h1 class="text-2xl font-bold text-gray-800"><?= h($property['name']) ?></h1>
+            <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= h($property['name']) ?></h1>
             <p class="text-gray-500"><?= h($property['address']) ?><?= !empty($property['apt_suite']) ? ', ' . h($property['apt_suite']) : '' ?>, <?= h($property['city']) ?>, <?= h($property['province']) ?><?= !empty($property['postal_code']) ? ', ' . h($property['postal_code']) : '' ?><?= ($property['country'] ?? 'CA') !== 'CA' ? ', ' . h($property['country']) : '' ?></p>
         </div>
     </div>
@@ -23,10 +23,10 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             </form>
         <?php endif; ?>
         <?php if ($canManageProperty && can('leases.create')): ?>
-            <a href="/leases/create?property_id=<?= $property['id'] ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm" data-tooltip="<?= __('Upload and manage documents') ?>"><?= __('Upload Document') ?></a>
+            <a href="/leases/create?property_id=<?= $property['id'] ?>" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm" data-tooltip="<?= __('Upload and manage documents') ?>"><?= __('Upload Document') ?></a>
         <?php endif; ?>
         <?php if (can('tickets.create')): ?>
-            <a href="/tickets/create?property_id=<?= $property['id'] ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm" data-tooltip="<?= __('View maintenance tickets') ?>"><?= __('New Ticket') ?></a>
+            <a href="/tickets/create?property_id=<?= $property['id'] ?>" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm" data-tooltip="<?= __('View maintenance tickets') ?>"><?= __('New Ticket') ?></a>
         <?php endif; ?>
         <?php if ($canManageProperty && can('properties.archive')): ?>
             <form method="POST" action="/properties/<?= $property['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this property and all its associated tenants, leases, and tickets. This is not reversible. Continue?') ?>">
@@ -36,8 +36,8 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
         <?php endif; ?>
     </div>
 </div>
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
-    <div class="px-6 py-4 border-b dark:border-gray-700">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow mb-6">
+    <div class="px-6 py-4 border-b dark:border-slate-700">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Property Details') ?></h2>
     </div>
     <div class="p-6">
@@ -69,8 +69,8 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
 </div>
 
 <?php if (can('rents.access') && ($property['rent_amount'] ?? 0) > 0): ?>
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
-    <div class="px-6 py-4 border-b dark:border-gray-700 flex justify-between items-center">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow mb-6">
+    <div class="px-6 py-4 border-b dark:border-slate-700 flex justify-between items-center">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Rent') ?></h2>
         <a href="/properties/<?= $property['id'] ?>/rent" class="text-sm text-blue-600 dark:text-blue-400 hover:underline"><?= __('View Details') ?></a>
     </div>
@@ -116,7 +116,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                 <div class="mt-3 overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
-                            <tr class="border-b dark:border-gray-700 text-left">
+                            <tr class="border-b dark:border-slate-700 text-left">
                                 <th class="py-2 pr-3 font-medium text-gray-500 dark:text-gray-400"><?= __('Pay Period') ?></th>
                                 <th class="py-2 pr-3 font-medium text-gray-500 dark:text-gray-400"><?= __('Date') ?></th>
                                 <th class="py-2 pr-3 font-medium text-gray-500 dark:text-gray-400"><?= __('Tenant') ?></th>
@@ -128,7 +128,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                         </thead>
                         <tbody>
                             <?php foreach (array_slice($payments, 0, 10) as $pym): ?>
-                                <tr class="border-b border-gray-100 dark:border-gray-700">
+                                <tr class="border-b border-gray-100 dark:border-slate-700">
                                     <td class="py-2 pr-3 text-gray-600 dark:text-gray-300"><?= h(!empty($pym['period_start']) ? $pym['period_start'] : \App\Core\RentPeriod::forDate($pym['payment_date'], $dueDay)) ?></td>
                                     <td class="py-2 pr-3 text-gray-900 dark:text-gray-200"><?= h($pym['payment_date']) ?><?php if (!empty($pym['archived_at'])): ?> <span class="text-xs text-orange-600"><?= __('Archived') ?></span><?php endif; ?></td>
                                     <td class="py-2 pr-3 text-gray-900 dark:text-gray-200"><?= h($pym['tenant_name']) ?></td>
@@ -144,7 +144,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             </details>
         <?php endif; ?>
         <?php if ($canManageProperty && can('rents.payments.create') && $hasActiveTenant): ?>
-            <form method="POST" action="/properties/<?= $property['id'] ?>/rent" class="mt-4 p-4 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800">
+            <form method="POST" action="/properties/<?= $property['id'] ?>/rent" class="mt-4 p-4 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-slate-800">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                 <h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3"><?= __('Record Payment') ?></h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -204,8 +204,8 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
     <div class="lg:col-span-2 space-y-6">
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
-            <div class="px-6 py-4 border-b dark:border-gray-700 flex justify-between items-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow">
+            <div class="px-6 py-4 border-b dark:border-slate-700 flex justify-between items-center">
                 <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Tenants') ?></h2>
                 <?php if ($canManageProperty && can('tenants.create')): ?>
                     <a href="/tenants/create?property_id=<?= $property['id'] ?>" class="text-sm text-blue-600 dark:text-blue-400 hover:underline"><?= __('Add Tenant') ?></a>
@@ -233,8 +233,8 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                 <?php endif; ?>
             </div>
         </div>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
-            <div class="px-6 py-4 border-b dark:border-gray-700">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow">
+            <div class="px-6 py-4 border-b dark:border-slate-700">
                 <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Documents') ?></h2>
             </div>
             <div class="p-6">
@@ -250,8 +250,8 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             </div>
         </div>
     </div>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
-        <div class="px-6 py-4 border-b dark:border-gray-700">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow">
+        <div class="px-6 py-4 border-b dark:border-slate-700">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Recent Tickets') ?></h2>
         </div>
         <div class="p-6">
@@ -272,20 +272,20 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
 </div>
 
 <?php if ($canManageProperty && !empty($photos)): ?>
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
-    <div class="px-6 py-4 border-b dark:border-gray-700">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow mb-6">
+    <div class="px-6 py-4 border-b dark:border-slate-700">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Photos') ?></h2>
     </div>
     <div class="p-6">
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             <?php foreach ($photos as $ph): ?>
-                <div class="relative group border dark:border-gray-700 rounded-lg overflow-hidden <?= $ph['is_main'] ? 'ring-2 ring-blue-500' : '' ?>">
+                <div class="relative group border dark:border-slate-700 rounded-lg overflow-hidden <?= $ph['is_main'] ? 'ring-2 ring-blue-500' : '' ?>">
                     <img src="/properties/<?= $property['id'] ?>/photos/<?= $ph['id'] ?>" alt="<?= h($ph['original_name']) ?>" class="w-full h-32 object-cover">
                     <?php if ($ph['is_main']): ?>
                         <span class="absolute top-1 left-1 bg-blue-600 text-white text-xs px-2 py-0.5 rounded"><?= __('Main') ?></span>
                     <?php endif; ?>
                     <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center space-x-2">
-                        <a href="/properties/<?= $property['id'] ?>/photos/<?= $ph['id'] ?>/download" class="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700" title="<?= __('Download') ?>">
+                        <a href="/properties/<?= $property['id'] ?>/photos/<?= $ph['id'] ?>/download" class="bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700" title="<?= __('Download') ?>">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         </a>
                     </div>

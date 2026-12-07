@@ -15,20 +15,20 @@ $dnrSummary = application_dnr_match_summary($dnrMatches);
 $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 ?>
 <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><?= __('Application') ?> #<?= $application['id'] ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Application') ?> #<?= $application['id'] ?></h1>
     <div class="flex items-center space-x-3">
         <a href="/applications" class="text-sm text-gray-600 dark:text-gray-400 hover:underline">&larr; <?= __('Back to Applications') ?></a>
         <?php if (is_admin_user(\App\Core\Auth::instance()->user() ?? [])): ?>
             <form method="POST" action="/applications/<?= $application['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                <button type="submit" class="text-sm text-red-600 hover:text-red-800 hover:underline" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                <button type="submit" class="text-sm text-red-700 hover:text-red-800 hover:underline" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
             </form>
         <?php endif; ?>
     </div>
 </div>
 
 <!-- Status & Meta -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
     <div class="flex items-center justify-between mb-4">
         <div>
             <span class="px-3 py-1 text-sm rounded-full <?= $application['status'] === 'new' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' : ($application['status'] === 'in_progress' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' : ($application['status'] === 'accepted' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' : ($application['status'] === 'rejected' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'))) ?>" data-tooltip="<?= __('Application status') . ': ' . h(ucfirst(str_replace('_', ' ', $application['status']))) ?>">
@@ -61,7 +61,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 
 <!-- Notes -->
 <?php if (can('applications.edit')): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Internal Notes') ?></h2>
         <form method="POST" action="/applications/<?= $application['id'] ?>/notes">
             <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -94,7 +94,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 <?php endif; ?>
 
 <!-- Primary Applicant -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Applicant Information') ?></h2>
     <?php $p = $data['primary_applicant']; ?>
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -143,7 +143,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 </div>
 
 <!-- Current Address -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Current Address') ?></h2>
     <?php $addr = $p['current_address']; ?>
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -163,7 +163,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 </div>
 
 <!-- Employment -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Employment & Income Information') ?></h2>
     <?php $emp = $p['employment']; ?>
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -201,7 +201,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 </div>
 
 <!-- Emergency Contact -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Emergency Contact') ?></h2>
     <?php $ec = $p['emergency_contact']; ?>
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -221,7 +221,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 </div>
 
 <!-- Background Information -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Background Information') ?></h2>
     <?php $bg = $p['background']; ?>
     <div class="space-y-3">
@@ -248,7 +248,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 
 <!-- Other Information -->
 <?php if (!empty($p['other_info'])): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Other Information') ?></h2>
         <p class="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap"><?= nl2br(h($p['other_info'])) ?></p>
     </div>
@@ -256,7 +256,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 
 <!-- Other Tenants -->
 <?php if (!empty($data['other_tenants'])): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Other Tenants (18 and older)') ?></h2>
         <?php foreach ($data['other_tenants'] as $i => $t): ?>
             <?php
@@ -268,7 +268,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
                 $otherSeverity = application_dnr_highest_severity($otherMatches);
                 $otherTooltip = application_dnr_match_summary($otherMatches);
             ?>
-            <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg mb-4">
+            <div class="p-4 border border-gray-200 dark:border-slate-700 rounded-lg mb-4">
                 <h3 class="font-medium text-gray-800 dark:text-gray-200 mb-3">
                     <span class="inline-flex items-center gap-1.5">
                         <span><?= __('Tenant') ?> #<?= $i + 2 ?>: <?= h($t['first_name']) ?> <?= h($t['last_name']) ?></span>
@@ -326,11 +326,11 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 
 <!-- Other Occupants -->
 <?php if (!empty($data['other_occupants'])): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Other Occupants (Under 18)') ?></h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <?php foreach ($data['other_occupants'] as $occ): ?>
-                <div class="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                <div class="p-3 border border-gray-200 dark:border-slate-700 rounded-lg">
                     <p class="font-medium text-gray-800 dark:text-gray-200"><?= h($occ['first_name']) ?> <?= h($occ['last_name']) ?></p>
                     <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Age') ?>: <?= h($occ['age']) ?> — <?= __('Relationship') ?>: <?= h($occ['relationship']) ?></p>
                 </div>
@@ -341,11 +341,11 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
 
 <!-- References -->
 <?php if (!empty($data['references'])): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4"><?= __('Personal References') ?></h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <?php foreach ($data['references'] as $ref): ?>
-                <div class="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                <div class="p-3 border border-gray-200 dark:border-slate-700 rounded-lg">
                     <p class="font-medium text-gray-800 dark:text-gray-200"><?= h($ref['first_name']) ?> <?= h($ref['last_name']) ?></p>
                     <p class="text-sm text-gray-500 dark:text-gray-400"><?= h($ref['relationship']) ?> — <?= h($ref['phone']) ?></p>
                 </div>

@@ -11,7 +11,7 @@ foreach ($files ?? [] as $f) {
 <div class="mb-6">
     <div class="flex justify-between items-start">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
                 <?= h($ticket['subject']) ?>
                 <?php if ($ticket['archived_at']): ?>
                     <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded ml-1 align-middle"><?= __('Archived') ?></span>
@@ -26,13 +26,13 @@ foreach ($files ?? [] as $f) {
                 <?php if (can('tickets.restore')): ?>
                     <form method="POST" action="/tickets/<?= $ticket['id'] ?>/restore" class="inline">
                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                        <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-600 hover:underline text-sm"><?= __('Restore') ?></button>
+                        <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
                     </form>
                 <?php endif; ?>
                 <?php if (can('tickets.delete')): ?>
                     <form method="POST" action="/tickets/<?= $ticket['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this ticket and all associated data. This action cannot be undone. Continue?') ?>">
                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
                     </form>
                 <?php endif; ?>
             <?php endif; ?>

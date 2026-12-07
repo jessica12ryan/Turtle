@@ -1,6 +1,6 @@
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-gray-800">
+        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
             <?= h($staff['name']) ?>
             <?php if ($staff['archived_at']): ?>
                 <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded ml-1 align-middle"><?= __('Archived') ?></span>

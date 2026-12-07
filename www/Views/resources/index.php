@@ -1,8 +1,8 @@
 <?php $user = \App\Core\Auth::instance()->user(); ?>
 <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-gray-800"><?= __('Resources') ?></h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Resources') ?></h1>
     <?php if (can('resources.create')): ?>
-        <a href="/resources/create" data-tooltip="<?= __('Add new') ?>" class="bg-yellow-800 text-white px-4 py-2 rounded-lg hover:bg-yellow-900 text-sm font-medium"><?= __('Add Resource') ?></a>
+        <a href="/resources/create" data-tooltip="<?= __('Add new') ?>" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium"><?= __('Add Resource') ?></a>
     <?php endif; ?>
 </div>
 
@@ -46,7 +46,7 @@
                             <?php if (can('resources.delete')): ?>
                                 <form method="POST" action="/resources/<?= $link['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this resource?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         </div>
@@ -93,7 +93,7 @@
                             <?php if (can('resources.delete')): ?>
                                 <form method="POST" action="/resources/<?= $link['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this resource?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-600 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         </div>

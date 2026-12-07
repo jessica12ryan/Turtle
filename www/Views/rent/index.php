@@ -1,31 +1,31 @@
-<h1 class="text-2xl font-bold text-black dark:text-white mb-6"><?= __('Rent Dashboard') ?></h1>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Rent Dashboard') ?></h1>
 
 <?php if (empty($rentData)): ?>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-center">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-6 text-center">
         <p class="text-gray-500 dark:text-gray-400"><?= __('No properties with rent configured. Set a rent amount on a property to get started.') ?></p>
     </div>
 <?php else: ?>
     <!-- Totals -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-blue-600">$<?= number_format((float)($totalExpected ?? 0), 2) ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Total Expected') ?></p>
         </div>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-green-600">$<?= number_format((float)($totalCollected ?? 0), 2) ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Total Collected') ?></p>
         </div>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-<?= $totalCollected >= $totalExpected ? 'green' : 'orange' ?>-600"><?= count($rentData) ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Properties') ?></p>
         </div>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
             <p class="text-2xl font-bold text-purple-600"><?= count(array_filter($rentData, fn($p) => $p['rent_status'] === 'paid')) ?>/<?= count($rentData) ?></p>
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Paid This Period') ?></p>
         </div>
     </div>
 
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow overflow-hidden">
         <div class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
             <?php foreach ($rentData as $prop): ?>
                 <div class="p-4 space-y-2">
