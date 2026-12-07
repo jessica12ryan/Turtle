@@ -29,8 +29,11 @@ final class AiProvidersAndMailerTest extends TestCase
         self::assertStringContainsString('https://', $base);
         $validated = AiProviders::validateBaseUrl('openai', 'https://api.openai.com/v1');
         self::assertNotSame('', (string) $validated);
-        $bad = AiProviders::validateBaseUrl('openai', 'http://example.com');
-        self::assertNull($bad);
+        // Cloud providers upgrade http to https, then require a public host.
+        $upgraded = AiProviders::validateBaseUrl('openai', 'http://8.8.8.8/v1');
+        self::assertSame('https://8.8.8.8/v1', $upgraded);
+        $private = AiProviders::validateBaseUrl('openai', 'http://127.0.0.1');
+        self::assertNull($private);
 
         $models = AiProviders::modelsUrl('openai', 'https://api.openai.com/v1');
         self::assertStringContainsString('/models', $models);
