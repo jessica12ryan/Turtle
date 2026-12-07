@@ -77,27 +77,6 @@ jobs:
           python3 - <<'PY'
           import os, re
 
-          dashboard_index = 'docs/test-dashboard/index.html'
-
-          def add_back_link(path):
-              if not os.path.isfile(path):
-                  return
-              html = open(path, encoding='utf-8').read()
-              if 'Back to Test Dashboard' in html:
-                  return
-              href = os.path.relpath(dashboard_index, os.path.dirname(path)).replace(os.sep, '/')
-              banner = (
-                  '<div style="position:sticky;top:0;z-index:99999;background:#1f6feb;color:#fff;'
-                  'padding:10px 16px;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;'
-                  'text-align:center"><a href="' + href + '" style="color:#fff;text-decoration:underline">&larr; Back to Test Dashboard</a></div>'
-              )
-              m = re.search(r'<body[^>]*>', html, re.IGNORECASE)
-              if not m:
-                  return
-              html = html[:m.end()] + banner + html[m.end():]
-              open(path, 'w', encoding='utf-8').write(html)
-              print(f'Injected back link: {path}')
-
           def external_links_new_window(path):
               if not os.path.isfile(path):
                   return
@@ -132,18 +111,13 @@ jobs:
                   open(path, 'w', encoding='utf-8').write(new_html)
                   print(f'Updated external links: {path}')
 
-          # Playwright report (index only)
-          add_back_link('docs/test-dashboard/playwright/index.html')
-
-          # PHP coverage report (all pages)
+          # PHP coverage report (all pages): normalize external links only.
           coverage_root = 'docs/test-dashboard/coverage-report'
           for root, _, files in os.walk(coverage_root):
               for name in sorted(files):
                   if not name.endswith('.html'):
                       continue
-                  path = os.path.join(root, name)
-                  add_back_link(path)
-                  external_links_new_window(path)
+                  external_links_new_window(os.path.join(root, name))
           PY
 
       - name: Save dashboard history

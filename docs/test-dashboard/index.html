@@ -90,8 +90,8 @@
   .verify-failed { color:var(--fail); font-weight:700; font-size:12px; }
   .verify-not_run, .verify-skipped { color:var(--muted); font-weight:700; font-size:12px; }
   .report-frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .report-frame { width:100%; height:calc(100vh - 210px); min-height:900px; border:0; display:block; background:var(--card); }
-  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:70vh; height:70vh;} .tab{padding:10px 12px;} }
+  .report-frame { width:100%; min-height:600px; height:900px; border:0; display:block; background:var(--card); overflow:hidden; }
+  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:500px;} .tab{padding:10px 12px;} }
 </style>
 </head>
 <body>
@@ -107,7 +107,7 @@
     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Theme: System</button>
   </div>
   <div class="meta">
-    <span>Last run: <strong><time data-iso="2026-12-07T07:00:47.552Z">2026-12-07T07:00:47.552Z</time></strong></span>
+    <span>Last run: <strong><time data-iso="2026-12-07T07:15:27.848Z">2026-12-07T07:15:27.848Z</time></strong></span>
     
     
     
@@ -154,7 +154,7 @@
     <div class="card">
       <h3>Stability (last 10 runs)</h3>
       <div class="big"><span class="kpi-pass">10</span> / 10</div>
-      <div class="small">0 failed runs · Last green: 2026-12-07T07:00:47.552Z</div>
+      <div class="small">0 failed runs · Last green: 2026-12-07T07:15:27.848Z</div>
     </div>
   </div>
 
@@ -1181,6 +1181,11 @@
         <div class="hbar-seg pass" style="height:81px"></div>
       </div>
       <div class="hbar-label">?</div>
+    </div><div class="hbar-wrap" title="2026-12-07T07:15:27.848Z — 67.7% lines">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg pass" style="height:81px"></div>
+      </div>
+      <div class="hbar-label">?</div>
     </div></div><div class="legend"><span><i class="dot pass"></i>Line coverage %</span></div>
 
   <h2>A11y warnings (non-blocking)</h2>
@@ -1268,14 +1273,7 @@
 
   <h2>Recent runs</h2>
   <p class="section-lead">History is kept by the dashboard generator (last 30 runs). Only pass/fail runs are shown.</p>
-  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T09:13:04.398Z — 58/63 passed">
-      <div class="hbar-stack" style="height:120px">
-        <div class="hbar-seg fail" style="height:6px"></div>
-        <div class="hbar-seg skip" style="height:2px"></div>
-        <div class="hbar-seg pass" style="height:87px"></div>
-      </div>
-      <div class="hbar-label">?</div>
-    </div><div class="hbar-wrap" title="2026-12-06T09:13:07.227Z — 58/63 passed">
+  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T09:13:07.227Z — 58/63 passed">
       <div class="hbar-stack" style="height:120px">
         <div class="hbar-seg fail" style="height:6px"></div>
         <div class="hbar-seg skip" style="height:2px"></div>
@@ -1408,6 +1406,13 @@
         <div class="hbar-seg pass" style="height:120px"></div>
       </div>
       <div class="hbar-label">?</div>
+    </div><div class="hbar-wrap" title="2026-12-07T07:15:27.848Z — 80/80 passed">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:0px"></div>
+        <div class="hbar-seg skip" style="height:0px"></div>
+        <div class="hbar-seg pass" style="height:120px"></div>
+      </div>
+      <div class="hbar-label">?</div>
     </div></div>
   <div class="legend"><span><i class="dot pass"></i>Passed</span><span><i class="dot fail"></i>Failed</span><span><i class="dot skip"></i>Skipped</span></div>
   <div class="table-scroll" style="margin-top:14px;">
@@ -1415,6 +1420,13 @@
     <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       <tr>
+          <td><time data-iso="2026-12-07T07:15:27.848Z">2026-12-07T07:15:27.848Z</time></td>
+          <td><code>—</code></td>
+          <td>80/80 passed</td>
+          <td>343/343 passed</td>
+          <td>67.7%</td>
+          <td><span class="badge b-pass">PASS</span></td>
+        </tr><tr>
           <td><time data-iso="2026-12-07T07:00:47.552Z">2026-12-07T07:00:47.552Z</time></td>
           <td><code>—</code></td>
           <td>80/80 passed</td>
@@ -1654,57 +1666,57 @@
           <td>A tenant submits a new maintenance ticket.</td>
           <td>Property manager, or landlord fallback when no manager is assigned; company maintenance staff; admins (when role is enabled).</td>
           <td>Scoped to the ticket&#39;s property/company. Actor is excluded. Tenant candidates are evaluated by the helper but the default role policy excludes tenants for this event.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTicketFallbackUsesActualRecipientRoleForCustomPrefs</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTicketFallbackUsesActualRecipientRoleForCustomPrefs</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Ticket assigned</strong><div><code>ticket_assigned</code></div></td>
           <td>A staff user assigns or reassigns a ticket.</td>
           <td>The assigned user only.</td>
           <td>Only the assignee receives it. The assignee&#39;s role must be enabled for the event (custom prefs) or allowed by default.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testTicketAssignedNotificationTargetsOnlyAssignee</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNotifyInAppRespectsDefaultAndCustomPreferences</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testTicketAssignedNotificationTargetsOnlyAssignee</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNotifyInAppRespectsDefaultAndCustomPreferences</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Ticket comment</strong><div><code>ticket_comment</code></div></td>
           <td>A user posts a comment on a maintenance ticket (public or internal).</td>
           <td>Property manager or landlord fallback, company maintenance staff, admins, and active property tenants for public comments.</td>
           <td>Scoped to the ticket&#39;s property/company. Actor is excluded. Internal comments never notify tenants. Tenants must be active on the ticket property.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTicketCommentNotificationsAreScopedToTicketProperty</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTicketCommentFallsBackToLandlordAndRespectsCustomPrefs</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testInternalTicketCommentDoesNotNotifyTenants</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTicketCommentNotificationsAreScopedToTicketProperty</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTicketCommentFallsBackToLandlordAndRespectsCustomPrefs</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testInternalTicketCommentDoesNotNotifyTenants</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Ticket status updated</strong><div><code>ticket_status_updated</code></div></td>
           <td>A ticket&#39;s status is changed.</td>
           <td>The ticket&#39;s tenant (ticket owner).</td>
           <td>Only the tenant on the ticket receives it. Requires tenant role to be enabled for this event.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testTicketStatusUpdatedNotificationTargetsOnlyTicketTenant</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNotifyInAppRespectsDefaultAndCustomPreferences</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testTicketStatusUpdatedNotificationTargetsOnlyTicketTenant</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNotifyInAppRespectsDefaultAndCustomPreferences</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>New message</strong><div><code>new_message</code></div></td>
           <td>A direct message or group message is sent.</td>
           <td>Direct message: the other participant. Group message: all group members except the sender.</td>
           <td>Conversation participants only. Each recipient is checked against role/event notification preferences.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNewMessageNotificationTargetsRecipientOnly</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNewMessageNotificationTargetsRecipientOnly</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Lease document uploaded</strong><div><code>document_uploaded</code></div></td>
           <td>A lease document is uploaded for a property lease.</td>
           <td>Active tenants on the property.</td>
           <td>Only active (not moved out) property tenants. Each tenant is checked against role/event notification preferences.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Staff welcome</strong><div><code>staff_welcome</code></div></td>
           <td>An admin/staff manager creates a new staff account.</td>
           <td>The newly created staff user.</td>
           <td>Only the new user. In-app notification is created for the created account.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testWelcomeNotificationsTargetCreatedUserOnly</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testWelcomeNotificationsTargetCreatedUserOnly</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Tenant welcome</strong><div><code>tenant_welcome</code></div></td>
           <td>A tenant account is created directly or when an application is accepted.</td>
           <td>The newly created tenant user.</td>
           <td>Only the new tenant user. In-app notification is created for the created account.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testWelcomeNotificationsTargetCreatedUserOnly</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testWelcomeNotificationsTargetCreatedUserOnly</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Password reset requested</strong><div><code>password_reset</code></div></td>
           <td>A user submits the forgot-password form.</td>
@@ -1717,22 +1729,22 @@
           <td>A pending tenant (must change password) logs in and the onboarding flow is triggered.</td>
           <td>The pending tenant user.</td>
           <td>Only the eligible pending tenant account. No password rotation or sent log on failed delivery/non-eligible users.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testIneligibleTenantDoesNotRotatePasswordOrLogSent</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testUnknownEmailDoesNotLeakOrSend</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testFailedSendDoesNotRotatePasswordOrClaimSuccess</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testIneligibleTenantDoesNotRotatePasswordOrLogSent</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testUnknownEmailDoesNotLeakOrSend</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testFailedSendDoesNotRotatePasswordOrClaimSuccess</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>New rental application</strong><div><code>new_application</code></div></td>
           <td>A visitor submits a public rental application.</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped. Tenant accounts are excluded. The actual recipient role (PM or landlord fallback) must be enabled for the event.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testPropertyNotificationUsesActualRecipientRoleForCustomPrefs</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testPropertyNotificationUsesActualRecipientRoleForCustomPrefs</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>New guest chat</strong><div><code>new_guest_chat</code></div></td>
           <td>A visitor starts a new property conversation (first message).</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped. Admins are not notified by design. Tenant accounts excluded. Actual recipient role must be enabled.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
-          <td><span class="badge b-warn">PARTIAL</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Guest chat follow-up reply</strong><div><code>guest_chat_reply</code></div></td>
           <td>A visitor sends a follow-up message on an existing guest conversation.</td>
@@ -1745,8 +1757,8 @@
           <td>Scheduled reminder check runs and a PM item is due in 14, 7, or 0 days.</td>
           <td>Property managers and maintenance staff with property access (per role/event preferences).</td>
           <td>Property access required; tenant-only users excluded. Deduped by item/user/channel/offset/due date log so reminders are not resent.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr>
     </tbody>
   </table></div>
@@ -1783,8 +1795,8 @@
           <td>Pending tenant login triggers onboarding/welcome completion email.</td>
           <td>Pending tenant email address.</td>
           <td>Only eligible pending tenant receives it. Password is rotated only after successful send; failures do not claim success.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testIneligibleTenantDoesNotRotatePasswordOrLogSent</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testUnknownEmailDoesNotLeakOrSend</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testFailedSendDoesNotRotatePasswordOrClaimSuccess</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testIneligibleTenantDoesNotRotatePasswordOrLogSent</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testUnknownEmailDoesNotLeakOrSend</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testFailedSendDoesNotRotatePasswordOrClaimSuccess</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\OnboardingEmailTest::testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Settings test email</strong><div><code>settings_test_email</code></div></td>
           <td>Admin sends a test email from Settings.</td>
@@ -1818,22 +1830,22 @@
           <td>A public rental application is submitted.</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped recipient resolution. Tenant accounts excluded. Actual recipient role checked for email pref.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testPropertyNotificationUsesActualRecipientRoleForCustomPrefs</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPropertyEmailRecipientsUseActualRecipientRoleAndFallback</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testPropertyNotificationUsesActualRecipientRoleForCustomPrefs</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPropertyEmailRecipientsUseActualRecipientRoleAndFallback</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Guest chat staff notification email (new chat)</strong><div><code>new_guest_chat_staff</code></div></td>
           <td>A visitor starts a new property conversation.</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped. Admins not notified by design. Uses new_guest_chat preference key.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Guest chat staff notification email (visitor follow-up)</strong><div><code>guest_chat_reply_staff</code></div></td>
           <td>A visitor sends a follow-up message on an existing guest chat.</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped. Admins not notified by design. Uses guest_chat_reply preference key.</td>
-          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
-          <td><span class="badge b-warn">PARTIAL</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr><tr>
           <td><strong>Guest conversation link email</strong><div><code>guest_chat_link</code></div></td>
           <td>Visitor starts a guest chat and provides an email address.</td>
@@ -1867,8 +1879,8 @@
           <td>Scheduled PM reminder check finds an item due in 14, 7, or 0 days.</td>
           <td>PM/maintenance users with property access and valid email.</td>
           <td>Property access required; tenant-only excluded. Deduped by item/user/channel/offset/due date log.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware</code></li></ul></td>
-          <td><span class="badge b-skip">NOT RUN</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware</code></li></ul></td>
+          <td><span class="badge b-pass">PASS</span></td>
         </tr>
     </tbody>
   </table></div>
@@ -1898,6 +1910,40 @@
   }
   function resolvedTheme(mode){
     return (mode === 'light' || mode === 'dark') ? mode : systemTheme();
+  }
+
+  function resizeFrame(frame){
+    try {
+      const doc = frame.contentDocument;
+      if(!doc) return;
+      const body = doc.body;
+      const html = doc.documentElement;
+      if(!body || !html) return;
+      const h = Math.max(
+        body.scrollHeight, body.offsetHeight, body.clientHeight,
+        html.scrollHeight, html.offsetHeight, html.clientHeight
+      );
+      const minH = window.innerWidth <= 700 ? 500 : 600;
+      frame.style.height = Math.max(minH, h + 24) + 'px';
+      frame.style.overflow = 'hidden';
+      frame.setAttribute('scrolling', 'no');
+    } catch (e) {
+      // Cross-origin or inaccessible frame; ignore.
+    }
+  }
+
+  function observeFrameResize(frame){
+    try {
+      const doc = frame.contentDocument;
+      if(!doc || !doc.body || !window.ResizeObserver) return;
+      if(frame.__turtleResizeObserver) frame.__turtleResizeObserver.disconnect();
+      const ro = new ResizeObserver(() => resizeFrame(frame));
+      ro.observe(doc.body);
+      if(doc.documentElement) ro.observe(doc.documentElement);
+      frame.__turtleResizeObserver = ro;
+    } catch (e) {
+      // ignore
+    }
   }
 
   function syncFrameTheme(frame){
@@ -1931,6 +1977,8 @@
       } else {
         style.textContent = ':root { color-scheme: light !important; } html, body { background:#ffffff !important; color:#1f2937 !important; } a { color:#2563eb; }';
       }
+      resizeFrame(frame);
+      observeFrameResize(frame);
     } catch (e) {
       // Cross-origin or inaccessible frame; ignore.
     }
@@ -1974,6 +2022,7 @@
       frame.setAttribute('src', frame.getAttribute('data-frame-src'));
     } else if(frame) {
       syncFrameTheme(frame);
+      setTimeout(() => resizeFrame(frame), 50);
     }
   }
 
@@ -2047,6 +2096,11 @@
 
   document.querySelectorAll('iframe.report-frame').forEach(frame => {
     frame.addEventListener('load', () => syncFrameTheme(frame));
+  });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('iframe.report-frame').forEach(frame => {
+      if(frame.getAttribute('src')) resizeFrame(frame);
+    });
   });
 
   const hash = (location.hash || '').replace(/^#/, '');

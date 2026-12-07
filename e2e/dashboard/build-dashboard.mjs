@@ -131,24 +131,36 @@ function parsePhpunitTestcases(xml) {
     const body = m[2] || '';
     const get = (k) => { const mm = attrs.match(new RegExp(`\\b${k}="([^"]*)"`, 'i')); return mm ? mm[1] : ''; };
     const name = get('name');
-    const classname = get('classname');
+    const classname = get('classname') || get('class');
+    const classAttr = get('class');
     if (!name) continue;
     const status = /\b<failure\b/.test(body) ? 'failed'
       : /\b<error\b/.test(body) ? 'failed'
       : /\b<skipped\b/.test(body) ? 'skipped'
       : 'passed';
-    cases.push({ name, classname, status });
+    cases.push({ name, classname, classAttr, status });
   }
   return cases;
+}
+
+function normClass(v) {
+  return String(v || '').replace(/[.\\\/]+/g, '\\').replace(/^\\+|\\+$/g, '').toLowerCase();
 }
 
 function verificationStatus(v, phpunit, playwright) {
   if (!v || typeof v !== 'object') return { status: 'not_run', detail: 'No verification mapped.' };
   if (v.type === 'phpunit') {
     const cases = (phpunit && phpunit.cases) || [];
-    const match = cases.find(c => c.name === v.name && (!v.class || c.classname === v.class || c.classname.endsWith(v.class) || v.class.endsWith(c.classname)));
+    const want = normClass(v.class);
+    const match = cases.find(c => {
+      if (c.name !== v.name) return false;
+      if (!v.class) return true;
+      const gotA = normClass(c.classname);
+      const gotB = normClass(c.classAttr);
+      return [gotA, gotB].some(got => got && (got === want || got.endsWith('\\' + want) || want.endsWith('\\' + got)));
+    });
     if (!match) return { status: 'not_run', detail: `PHPUnit: ${v.class ? v.class + '::' : ''}${v.name}` };
-    return { status: match.status === 'passed' ? 'passed' : match.status === 'skipped' ? 'skipped' : 'failed', detail: `PHPUnit: ${match.classname}::${match.name}` };
+    return { status: match.status === 'passed' ? 'passed' : match.status === 'skipped' ? 'skipped' : 'failed', detail: `PHPUnit: ${(match.classname || match.classAttr || '').replace(/\./g, '\\')}::${match.name}` };
   }
   if (v.type === 'playwright') {
     const tests = (playwright && playwright.tests) || [];
@@ -514,8 +526,8 @@ const html = `<!doctype html>
   .verify-failed { color:var(--fail); font-weight:700; font-size:12px; }
   .verify-not_run, .verify-skipped { color:var(--muted); font-weight:700; font-size:12px; }
   .report-frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .report-frame { width:100%; height:calc(100vh - 210px); min-height:900px; border:0; display:block; background:var(--card); }
-  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:70vh; height:70vh;} .tab{padding:10px 12px;} }
+  .report-frame { width:100%; min-height:600px; height:900px; border:0; display:block; background:var(--card); overflow:hidden; }
+  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:500px;} .tab{padding:10px 12px;} }
 </style>
 </head>
 <body>
@@ -849,6 +861,40 @@ const html = `<!doctype html>
     return (mode === 'light' || mode === 'dark') ? mode : systemTheme();
   }
 
+  function resizeFrame(frame){
+    try {
+      const doc = frame.contentDocument;
+      if(!doc) return;
+      const body = doc.body;
+      const html = doc.documentElement;
+      if(!body || !html) return;
+      const h = Math.max(
+        body.scrollHeight, body.offsetHeight, body.clientHeight,
+        html.scrollHeight, html.offsetHeight, html.clientHeight
+      );
+      const minH = window.innerWidth <= 700 ? 500 : 600;
+      frame.style.height = Math.max(minH, h + 24) + 'px';
+      frame.style.overflow = 'hidden';
+      frame.setAttribute('scrolling', 'no');
+    } catch (e) {
+      // Cross-origin or inaccessible frame; ignore.
+    }
+  }
+
+  function observeFrameResize(frame){
+    try {
+      const doc = frame.contentDocument;
+      if(!doc || !doc.body || !window.ResizeObserver) return;
+      if(frame.__turtleResizeObserver) frame.__turtleResizeObserver.disconnect();
+      const ro = new ResizeObserver(() => resizeFrame(frame));
+      ro.observe(doc.body);
+      if(doc.documentElement) ro.observe(doc.documentElement);
+      frame.__turtleResizeObserver = ro;
+    } catch (e) {
+      // ignore
+    }
+  }
+
   function syncFrameTheme(frame){
     try {
       const doc = frame.contentDocument;
@@ -880,6 +926,8 @@ const html = `<!doctype html>
       } else {
         style.textContent = ':root { color-scheme: light !important; } html, body { background:#ffffff !important; color:#1f2937 !important; } a { color:#2563eb; }';
       }
+      resizeFrame(frame);
+      observeFrameResize(frame);
     } catch (e) {
       // Cross-origin or inaccessible frame; ignore.
     }
@@ -923,6 +971,7 @@ const html = `<!doctype html>
       frame.setAttribute('src', frame.getAttribute('data-frame-src'));
     } else if(frame) {
       syncFrameTheme(frame);
+      setTimeout(() => resizeFrame(frame), 50);
     }
   }
 
@@ -996,6 +1045,11 @@ const html = `<!doctype html>
 
   document.querySelectorAll('iframe.report-frame').forEach(frame => {
     frame.addEventListener('load', () => syncFrameTheme(frame));
+  });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('iframe.report-frame').forEach(frame => {
+      if(frame.getAttribute('src')) resizeFrame(frame);
+    });
   });
 
   const hash = (location.hash || '').replace(/^#/, '');
