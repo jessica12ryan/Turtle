@@ -63,3 +63,74 @@ export async function linkFromMailpit(request: APIRequestContext, subject: strin
 export async function ensureLoggedOut(page: Page): Promise<void> {
   await page.context().clearCookies();
 }
+
+export async function getCsrf(page: Page, path = '/settings'): Promise<string> {
+  await page.goto(path);
+  return await page.locator('input[name="_csrf"]').first().inputValue();
+}
+
+export async function mailpitMessages(request: APIRequestContext): Promise<any[]> {
+  const res = await request.get(`${mailpitUrl}/api/v1/messages`);
+  if (!res.ok()) return [];
+  const data = await res.json();
+  return Array.isArray(data.messages) ? data.messages : [];
+}
+
+export async function mailpitMessageDetail(request: APIRequestContext, id: string): Promise<any | null> {
+  const res = await request.get(`${mailpitUrl}/api/v1/message/${encodeURIComponent(id)}`);
+  if (!res.ok()) return null;
+  return await res.json();
+}
+
+export async function waitForMail(
+  request: APIRequestContext,
+  predicate: (msg: any, detail?: any) => boolean | Promise<boolean>,
+  options: { subjectIncludes?: string; timeoutMessage?: string; timeoutMs?: number } = {},
+): Promise<{ message: any; detail: any; text: string } | null> {
+  const timeout = options.timeoutMs ?? 15_000;
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const messages = await mailpitMessages(request);
+    for (const msg of messages) {
+      if (options.subjectIncludes && !String(msg.Subject ?? '').includes(options.subjectIncludes)) continue;
+      const detail = await mailpitMessageDetail(request, String(msg.ID));
+      const text = String(detail?.Text ?? detail?.HTML ?? '');
+      if (await predicate(msg, detail)) return { message: msg, detail, text };
+    }
+    await new Promise(r => setTimeout(r, 500));
+  }
+  return null;
+}
+
+export async function waitForMailTo(
+  request: APIRequestContext,
+  toIncludes: string,
+  subjectIncludes: string,
+): Promise<{ message: any; detail: any; text: string } | null> {
+  return await waitForMail(request, (msg) => {
+    const tos = Array.isArray(msg.To) ? msg.To : [];
+    return String(msg.Subject ?? '').includes(subjectIncludes)
+      && tos.some((t: any) => String(t.Address ?? t?.address ?? '').toLowerCase().includes(toIncludes.toLowerCase()));
+  }, { subjectIncludes, timeoutMessage: `mail to ${toIncludes} with subject ${subjectIncludes}` });
+}
+
+export async function clearMailpit(request: APIRequestContext): Promise<void> {
+  await request.delete(`${mailpitUrl}/api/v1/messages`).catch(() => null);
+}
+
+export async function notificationsList(page: Page): Promise<any[]> {
+  const res = await page.request.get('/notifications/list');
+  expect(res.status(), 'notifications list should load').toBe(200);
+  const data = await res.json();
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data.notifications)) return data.notifications;
+  if (Array.isArray(data.items)) return data.items;
+  return [];
+}
+
+export async function unreadNotificationCount(page: Page): Promise<number> {
+  const res = await page.request.get('/notifications/unread');
+  expect(res.status()).toBe(200);
+  const data = await res.json();
+  return Number(data.count ?? data.unread ?? 0);
+}

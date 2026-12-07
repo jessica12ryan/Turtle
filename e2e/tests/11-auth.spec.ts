@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { admin, login, mailpitUrl, seeded } from './helpers';
+import { admin, login, mailpitUrl, notificationsList, seeded } from './helpers';
 
 test.describe('Sign in and account access', () => {
   test('rejects wrong password and accepts correct login', async ({ page }) => {
@@ -56,6 +56,13 @@ test.describe('Sign in and account access', () => {
     await page.locator('#password_confirmation').fill(admin.password);
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/(home|password\/change|login)$/);
+
+    // In-app: forgot-password flow also creates a password_reset notification.
+    if (!page.url().includes('/home')) {
+      await login(page, admin.email, admin.password);
+    }
+    const notifs = await notificationsList(page);
+    expect(notifs.some((n: any) => String(n.type ?? n.event ?? '').includes('password_reset') || JSON.stringify(n).includes('password reset'))).toBeTruthy();
   });
 
   test('invalid reset token is rejected safely', async ({ page }) => {

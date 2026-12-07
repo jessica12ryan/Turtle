@@ -500,6 +500,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testTicketFallbackUsesActualRecipientRoleForCustomPrefs"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket created sends in-app notification to scoped staff"
           }
         ]
       },
@@ -519,6 +524,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testNotifyInAppRespectsDefaultAndCustomPreferences"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket assignment sends in-app + email to assignee"
           }
         ]
       },
@@ -543,6 +553,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testInternalTicketCommentDoesNotNotifyTenants"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket comment sends in-app notification to scoped recipients"
           }
         ]
       },
@@ -562,6 +577,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testNotifyInAppRespectsDefaultAndCustomPreferences"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket status update sends in-app + email to tenant"
           }
         ]
       },
@@ -576,6 +596,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testNewMessageNotificationTargetsRecipientOnly"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "new message sends in-app + email to recipient"
           }
         ]
       },
@@ -590,6 +615,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "document upload sends in-app + email to active property tenant"
           }
         ]
       },
@@ -604,6 +634,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testWelcomeNotificationsTargetCreatedUserOnly"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "staff welcome creates in-app notification and welcome email"
           }
         ]
       },
@@ -618,6 +653,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testWelcomeNotificationsTargetCreatedUserOnly"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "tenant welcome creates in-app notification and welcome email"
           }
         ]
       },
@@ -661,6 +701,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
             "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated"
+          },
+          {
+            "type": "playwright",
+            "file": "61-notifications-extra.spec.ts",
+            "title": "onboarding in-app + email triggers when pending tenant logs in"
           }
         ]
       },
@@ -680,6 +725,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "new application sends in-app + email to scoped property recipient"
           }
         ]
       },
@@ -704,6 +754,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+          },
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
         ]
       },
@@ -714,6 +769,11 @@
         "receivers": "Property manager, or landlord fallback when no manager is assigned.",
         "scope": "Property-scoped. Admins are not notified by design. Same recipient resolution as new guest chat; event key differs for preference control.",
         "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          },
           {
             "type": "playwright",
             "file": "00-smoke.spec.ts",
@@ -732,6 +792,25 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware"
+          },
+          {
+            "type": "playwright",
+            "file": "61-notifications-extra.spec.ts",
+            "title": "preventive maintenance scheduled reminder creates in-app + email"
+          }
+        ]
+      },
+      {
+        "event": "scope_boundary",
+        "label": "Scope boundary (no out-of-scope delivery)",
+        "trigger": "A notification-triggering action is performed (e.g. direct message to a specific recipient).",
+        "receivers": "Only the intended recipient(s).",
+        "scope": "Out-of-scope users (unrelated tenant/user) and the actor must not receive the in-app notification.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "62-notification-scope.spec.ts",
+            "title": "in-app notifications do not leak outside intended scope"
           }
         ]
       }
@@ -748,6 +827,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "staff welcome creates in-app notification and welcome email"
           }
         ]
       },
@@ -762,6 +846,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "tenant welcome creates in-app notification and welcome email"
           }
         ]
       },
@@ -805,6 +894,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
             "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated"
+          },
+          {
+            "type": "playwright",
+            "file": "61-notifications-extra.spec.ts",
+            "title": "onboarding in-app + email triggers when pending tenant logs in"
           }
         ]
       },
@@ -833,6 +927,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testTicketAssignedEmailPreferenceRespectsRoleDefaultsAndCustomSettings"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket assignment sends in-app + email to assignee"
           }
         ]
       },
@@ -847,6 +946,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testTicketStatusUpdatedEmailPreferenceUsesTenantRole"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket status update sends in-app + email to tenant"
           }
         ]
       },
@@ -861,6 +965,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testNewMessageEmailPreferenceAllowsRecipientRole"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "new message sends in-app + email to recipient"
           }
         ]
       },
@@ -885,6 +994,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testPropertyEmailRecipientsUseActualRecipientRoleAndFallback"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "new application sends in-app + email to scoped property recipient"
           }
         ]
       },
@@ -904,6 +1018,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+          },
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
         ]
       },
@@ -923,6 +1042,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+          },
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
         ]
       },
@@ -979,6 +1103,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testDocumentUploadedEmailRecipientsAreActivePropertyTenants"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "document upload sends in-app + email to active property tenant"
           }
         ]
       },
@@ -993,6 +1122,25 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
             "name": "testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware"
+          },
+          {
+            "type": "playwright",
+            "file": "61-notifications-extra.spec.ts",
+            "title": "preventive maintenance scheduled reminder creates in-app + email"
+          }
+        ]
+      },
+      {
+        "event": "scope_boundary",
+        "label": "Scope boundary (no out-of-scope delivery)",
+        "trigger": "An email-triggering action is performed (e.g. direct message to a specific recipient).",
+        "receivers": "Only the intended recipient(s).",
+        "scope": "Out-of-scope users must not receive the email; intended recipient receives it.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "62-notification-scope.spec.ts",
+            "title": "email notifications do not leak outside intended scope"
           }
         ]
       }

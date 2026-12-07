@@ -255,12 +255,21 @@ try {
     $lastPmCheck = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'last_pm_reminder_check'");
     $lastPmTs = $lastPmCheck['value'] ?? '';
     $pmNow = date('Y-m-d H:i:s');
-    if (!$lastPmTs || (strtotime($pmNow) - strtotime($lastPmTs)) > 3600) {
-        \App\Core\Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('last_pm_reminder_check', ?) ON DUPLICATE KEY UPDATE `value` = IF(TIMESTAMPDIFF(SECOND, `value`, ?) > 3600 OR `value` = '', ?, `value`)",
-            [$pmNow, $pmNow, $pmNow]
-        );
-        $currentPm = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'last_pm_reminder_check'");
+    $skipPmThrottle = getenv('TURTLE_E2E_NO_RATE_LIMIT') === '1';
+    if ($skipPmThrottle || !$lastPmTs || (strtotime($pmNow) - strtotime($lastPmTs)) > 3600) {
+        if ($skipPmThrottle) {
+            \App\Core\Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('last_pm_reminder_check', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+                [$pmNow, $pmNow]
+            );
+            $currentPm = ['value' => $pmNow];
+        } else {
+            \App\Core\Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('last_pm_reminder_check', ?) ON DUPLICATE KEY UPDATE `value` = IF(TIMESTAMPDIFF(SECOND, `value`, ?) > 3600 OR `value` = '', ?, `value`)",
+                [$pmNow, $pmNow, $pmNow]
+            );
+            $currentPm = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'last_pm_reminder_check'");
+        }
         if (($currentPm['value'] ?? '') === $pmNow) {
             $today = new \DateTime('today');
             $items = \App\Core\Database::fetchAll(
