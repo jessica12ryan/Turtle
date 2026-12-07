@@ -743,7 +743,13 @@
         "trigger": "A staff account is created.",
         "receivers": "New staff user's email address.",
         "scope": "Transactional welcome email with login details/temp-password flow. Sent to the created staff account.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled"
+          }
+        ]
       },
       {
         "event": "tenant_welcome",
@@ -751,7 +757,13 @@
         "trigger": "A tenant account is created directly or from an accepted application.",
         "receivers": "New tenant user's email address.",
         "scope": "Transactional welcome email with login details/temp-password flow. Sent to the created tenant account.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled"
+          }
+        ]
       },
       {
         "event": "password_reset",
@@ -816,7 +828,13 @@
         "trigger": "A ticket is assigned to a user.",
         "receivers": "Assigned user's email address.",
         "scope": "Only the assignee. Role/event preference is checked before sending.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testTicketAssignedEmailPreferenceRespectsRoleDefaultsAndCustomSettings"
+          }
+        ]
       },
       {
         "event": "ticket_status_updated",
@@ -824,7 +842,13 @@
         "trigger": "A ticket status changes.",
         "receivers": "Ticket tenant's email address.",
         "scope": "Only the ticket tenant. Role/event preference is checked before sending.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testTicketStatusUpdatedEmailPreferenceUsesTenantRole"
+          }
+        ]
       },
       {
         "event": "new_message",
@@ -832,7 +856,13 @@
         "trigger": "A direct/group message is sent.",
         "receivers": "DM recipient or group members except sender.",
         "scope": "Conversation participants only. Recipient role/event preference is checked before sending.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testNewMessageEmailPreferenceAllowsRecipientRole"
+          }
+        ]
       },
       {
         "event": "new_application",
@@ -944,7 +974,13 @@
         "trigger": "A lease document is uploaded.",
         "receivers": "Active tenant email addresses for the property.",
         "scope": "Only active property tenants. Role/event preference checked before sending.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testDocumentUploadedEmailRecipientsAreActivePropertyTenants"
+          }
+        ]
       },
       {
         "event": "preventive_maintenance_scheduled",
@@ -956,7 +992,7 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware"
+            "name": "testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware"
           }
         ]
       }

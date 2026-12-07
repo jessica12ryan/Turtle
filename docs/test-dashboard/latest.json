@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T07:15:27.848Z",
+  "generatedAt": "2026-12-07T07:51:24.638Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
@@ -12,10 +12,10 @@
     "skipped": 0,
     "flaky": 0,
     "total": 80,
-    "durationMs": 154087.291
+    "durationMs": 165807.092
   },
   "phpunit": {
-    "tests": 343,
+    "tests": 349,
     "assertions": null,
     "failures": 0,
     "errors": 0,
@@ -31,8 +31,8 @@
       },
       {
         "name": "Integration",
-        "tests": 139,
-        "assertions": 613,
+        "tests": 145,
+        "assertions": 645,
         "failures": 0,
         "errors": 0,
         "skipped": 0
@@ -1726,6 +1726,42 @@
         "status": "passed"
       },
       {
+        "name": "testTicketAssignedEmailPreferenceRespectsRoleDefaultsAndCustomSettings",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testTicketStatusUpdatedEmailPreferenceUsesTenantRole",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testDocumentUploadedEmailRecipientsAreActivePropertyTenants",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testNewMessageEmailPreferenceAllowsRecipientRole",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
         "name": "testIneligibleTenantDoesNotRotatePasswordOrLogSent",
         "classname": "Tests.Integration.OnboardingEmailTest",
         "classAttr": "Tests\\Integration\\OnboardingEmailTest",
@@ -2100,15 +2136,15 @@
     ]
   },
   "phpCoverage": {
-    "linesPct": 67.66975308641975,
-    "linesCovered": 2631,
+    "linesPct": 67.6954732510288,
+    "linesCovered": 2632,
     "linesTotal": 3888,
     "functionsPct": 53.47826086956522,
     "functionsCovered": 123,
     "functionsTotal": 230
   },
   "a11yWarnings": 0,
-  "lastGreenAt": "2026-12-07T07:15:27.848Z",
+  "lastGreenAt": "2026-12-07T07:51:24.638Z",
   "stability": {
     "recentRuns": 10,
     "passedRuns": 10,

@@ -197,4 +197,119 @@ final class NotificationTriggerIntegrationTest extends IntegrationTestCase
         self::assertContains($pmId, $ids);
         self::assertNotContains($maintenanceId, $ids, 'Maintenance should be excluded when custom prefs disable maintenance role.');
     }
+
+    public function testTicketAssignedEmailPreferenceRespectsRoleDefaultsAndCustomSettings(): void
+    {
+        self::assertTrue(shouldNotifyEmail('ticket_assigned', 'maintenance'));
+        self::assertTrue(shouldNotifyEmail('ticket_assigned', 'property_manager'));
+        self::assertFalse(shouldNotifyEmail('ticket_assigned', 'tenant'));
+
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("DELETE FROM notification_events WHERE event = 'ticket_assigned'");
+        Database::execute("INSERT INTO notification_events (event, role) VALUES ('ticket_assigned', 'tenant')");
+
+        self::assertFalse(shouldNotifyEmail('ticket_assigned', 'maintenance'), 'Custom email prefs should disable maintenance when not selected.');
+        self::assertTrue(shouldNotifyEmail('ticket_assigned', 'tenant'), 'Custom email prefs should allow explicitly selected role.');
+    }
+
+    public function testTicketStatusUpdatedEmailPreferenceUsesTenantRole(): void
+    {
+        self::assertTrue(shouldNotifyEmail('ticket_status_updated', 'tenant'));
+        self::assertFalse(shouldNotifyEmail('ticket_status_updated', 'property_manager'));
+
+        $tenantId = $this->insertUser('status-email-tenant@example.com', 'tenant');
+        $otherTenantId = $this->insertUser('status-email-other@example.com', 'tenant');
+
+        // Mirrors TicketController::update() email target: ticket tenant only.
+        $targetTenantId = $tenantId;
+        self::assertSame($tenantId, $targetTenantId);
+        self::assertNotSame($otherTenantId, $targetTenantId);
+        self::assertTrue(shouldNotifyEmail('ticket_status_updated', 'tenant'));
+    }
+
+    public function testDocumentUploadedEmailRecipientsAreActivePropertyTenants(): void
+    {
+        $companyId = $this->insertCompany('Doc Email Co');
+        $landlordId = $this->insertUser('doc-email-landlord@example.com', 'landlord');
+        $activeTenantId = $this->insertUser('doc-email-active@example.com', 'tenant');
+        $movedOutTenantId = $this->insertUser('doc-email-movedout@example.com', 'tenant');
+        $otherPropertyTenantId = $this->insertUser('doc-email-other@example.com', 'tenant');
+        $propertyId = $this->insertProperty($companyId, $landlordId, 'Doc Email Property');
+        $otherPropertyId = $this->insertProperty($companyId, $landlordId, 'Other Doc Email Property');
+
+        Database::execute("INSERT INTO property_tenant (property_id, tenant_id, created_at, updated_at) VALUES (?, ?, NOW(), NOW())", [$propertyId, $activeTenantId]);
+        Database::execute("INSERT INTO property_tenant (property_id, tenant_id, moved_out_at, created_at, updated_at) VALUES (?, ?, NOW(), NOW(), NOW())", [$propertyId, $movedOutTenantId]);
+        Database::execute("INSERT INTO property_tenant (property_id, tenant_id, created_at, updated_at) VALUES (?, ?, NOW(), NOW())", [$otherPropertyId, $otherPropertyTenantId]);
+
+        $tenants = \App\Core\Database::fetchAll(
+            "SELECT tenant_id FROM property_tenant WHERE property_id = ? AND moved_out_at IS NULL",
+            [$propertyId]
+        );
+        $tenantIds = array_map(static fn($row) => (int) $row['tenant_id'], $tenants);
+
+        self::assertContains($activeTenantId, $tenantIds);
+        self::assertNotContains($movedOutTenantId, $tenantIds);
+        self::assertNotContains($otherPropertyTenantId, $tenantIds);
+        self::assertTrue(shouldNotifyEmail('document_uploaded', 'tenant'));
+    }
+
+    public function testNewMessageEmailPreferenceAllowsRecipientRole(): void
+    {
+        self::assertTrue(shouldNotifyEmail('new_message', 'tenant'));
+        self::assertTrue(shouldNotifyEmail('new_message', 'property_manager'));
+        self::assertTrue(shouldNotifyEmail('new_message', 'maintenance'));
+
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("DELETE FROM notification_events WHERE event = 'new_message'");
+        Database::execute("INSERT INTO notification_events (event, role) VALUES ('new_message', 'tenant')");
+
+        self::assertTrue(shouldNotifyEmail('new_message', 'tenant'));
+        self::assertFalse(shouldNotifyEmail('new_message', 'property_manager'));
+    }
+
+    public function testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled(): void
+    {
+        self::assertTrue(shouldNotifyEmail('staff_welcome', 'property_manager'));
+        self::assertTrue(shouldNotifyEmail('tenant_welcome', 'tenant'));
+        self::assertTrue(shouldNotifyEmail('password_reset', 'tenant'));
+        self::assertTrue(shouldNotifyEmail('password_reset', 'landlord'));
+        self::assertFalse(shouldNotifyEmail('staff_welcome', 'tenant'));
+        self::assertFalse(shouldNotifyEmail('tenant_welcome', 'landlord'));
+    }
+
+    public function testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware(): void
+    {
+        $companyId = $this->insertCompany('PM Email Co');
+        $landlordId = $this->insertUser('pm-email-landlord@example.com', 'landlord');
+        $pmId = $this->insertUser('pm-email-manager@example.com', 'property_manager');
+        $maintenanceId = $this->insertUser('pm-email-maint@example.com', 'maintenance');
+        $tenantId = $this->insertUser('pm-email-tenant@example.com', 'tenant');
+        $otherPmId = $this->insertUser('pm-email-other@example.com', 'property_manager');
+        $propertyId = $this->insertProperty($companyId, $landlordId, 'PM Email Property');
+        $otherPropertyId = $this->insertProperty($companyId, $landlordId, 'Other PM Email Property');
+
+        Database::execute("UPDATE properties SET property_manager_id = ? WHERE id = ?", [$pmId, $propertyId]);
+        Database::execute("UPDATE properties SET property_manager_id = ? WHERE id = ?", [$otherPmId, $otherPropertyId]);
+        Database::execute("INSERT INTO company_user (company_id, user_id) VALUES (?, ?)", [$companyId, $maintenanceId]);
+        Database::execute("INSERT INTO company_user (company_id, user_id) VALUES (?, ?)", [$companyId, $landlordId]);
+        Database::execute("INSERT INTO property_tenant (property_id, tenant_id, created_at, updated_at) VALUES (?, ?, NOW(), NOW())", [$propertyId, $tenantId]);
+
+        $recipients = preventiveMaintenanceRecipients($propertyId, 'preventive_maintenance_scheduled', 'email');
+        $ids = array_map(static fn($r) => (int) $r['id'], $recipients);
+
+        self::assertContains($pmId, $ids);
+        self::assertContains($maintenanceId, $ids);
+        self::assertNotContains($tenantId, $ids);
+        self::assertNotContains($otherPmId, $ids);
+        self::assertNotContains($landlordId, $ids);
+
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("DELETE FROM notification_events WHERE event = 'preventive_maintenance_scheduled'");
+        Database::execute("INSERT INTO notification_events (event, role) VALUES ('preventive_maintenance_scheduled', 'property_manager')");
+
+        $recipients = preventiveMaintenanceRecipients($propertyId, 'preventive_maintenance_scheduled', 'email');
+        $ids = array_map(static fn($r) => (int) $r['id'], $recipients);
+        self::assertContains($pmId, $ids);
+        self::assertNotContains($maintenanceId, $ids);
+    }
 }

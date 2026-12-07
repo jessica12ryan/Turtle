@@ -182,6 +182,19 @@ function rowVerification(row, phpunit, playwright) {
   return { status, checks: results };
 }
 
+function notificationStats(rows, phpunit, playwright) {
+  const list = Array.isArray(rows) ? rows : [];
+  let pass = 0, fail = 0, notRun = 0, notVerified = 0;
+  for (const r of list) {
+    const v = rowVerification(r, phpunit, playwright);
+    if (v.status === 'passed') pass++;
+    else if (v.status === 'failed') fail++;
+    else if (v.status === 'not_verified') notVerified++;
+    else notRun++;
+  }
+  return { total: list.length, pass, fail, notRun, notVerified };
+}
+
 function renderNotificationTable(rows, phpunit, playwright) {
   if (!Array.isArray(rows) || rows.length === 0) return '<p class="muted">No notification rows defined.</p>';
   return `<div class="table-scroll"><table>
@@ -388,6 +401,9 @@ const coveredAreas = areaRows.filter(a => a.status === 'passed').length;
 const totalAreas = areaRows.length;
 const functionalPct = totalAreas ? (coveredAreas / totalAreas * 100) : 0;
 
+const inAppNotifStats = notificationStats((manifest.notifications && manifest.notifications.inApp) || [], phpunit, playwright);
+const emailNotifStats = notificationStats((manifest.notifications && manifest.notifications.email) || [], phpunit, playwright);
+
 const personaCards = (manifest.personas || []).map(p => {
   const st = statusForFiles(p.specs || [], playwright.byFile);
   const agg = aggregateFiles(p.specs || [], playwright.byFile);
@@ -593,6 +609,21 @@ const html = `<!doctype html>
       <h3>Stability (last ${stability.recentRuns} runs)</h3>
       <div class="big"><span class="kpi-pass">${stability.passedRuns}</span> / ${stability.recentRuns}</div>
       <div class="small">${stability.failedRuns} failed runs · Last green: ${esc(summary.lastGreenAt || '—')}</div>
+    </div>
+    <div class="card">
+      <h3>A11y warnings</h3>
+      <div class="big">${Array.isArray(a11yWarnings) ? a11yWarnings.length : 0}</div>
+      <div class="small">Non-blocking serious/moderate findings (critical issues fail)</div>
+    </div>
+    <div class="card">
+      <h3>In-app notifications</h3>
+      <div class="big"><span class="kpi-pass">${inAppNotifStats.pass}</span> / ${inAppNotifStats.total}</div>
+      <div class="small">${inAppNotifStats.fail} failed · ${inAppNotifStats.notRun} not run · ${inAppNotifStats.notVerified} not verified</div>
+    </div>
+    <div class="card">
+      <h3>Email notifications</h3>
+      <div class="big"><span class="kpi-pass">${emailNotifStats.pass}</span> / ${emailNotifStats.total}</div>
+      <div class="small">${emailNotifStats.fail} failed · ${emailNotifStats.notRun} not run · ${emailNotifStats.notVerified} not verified</div>
     </div>
   </div>
 
@@ -838,13 +869,13 @@ const html = `<!doctype html>
 
   <section class="tab-panel" role="tabpanel" id="tab-playwright" aria-labelledby="tabbtn-playwright" data-tab-panel="playwright" hidden>
     <div class="report-frame-wrap">
-      <iframe class="report-frame" data-frame-src="./playwright/index.html" title="Playwright report" loading="lazy"></iframe>
+      <iframe class="report-frame" data-report="playwright" data-frame-src="./playwright/index.html" title="Playwright report" loading="lazy" scrolling="no"></iframe>
     </div>
   </section>
 
   <section class="tab-panel" role="tabpanel" id="tab-coverage" aria-labelledby="tabbtn-coverage" data-tab-panel="coverage" hidden>
     <div class="report-frame-wrap">
-      <iframe class="report-frame" data-frame-src="./coverage-report/index.html" title="PHP coverage report" loading="lazy"></iframe>
+      <iframe class="report-frame" data-report="coverage" data-frame-src="./coverage-report/index.html" title="PHP coverage report" loading="lazy" scrolling="no"></iframe>
     </div>
   </section>
 </div>
@@ -862,34 +893,61 @@ const html = `<!doctype html>
   }
 
   function resizeFrame(frame){
+    if(frame.__turtleResizing) return;
+    frame.__turtleResizing = true;
     try {
       const doc = frame.contentDocument;
-      if(!doc) return;
-      const body = doc.body;
+      if(!doc || !doc.documentElement) return;
       const html = doc.documentElement;
-      if(!body || !html) return;
+      const body = doc.body;
+      if(!body) return;
+      const prev = frame.style.height;
+      frame.style.height = '0px';
+      frame.style.minHeight = '0px';
       const h = Math.max(
-        body.scrollHeight, body.offsetHeight, body.clientHeight,
+        body.scrollHeight, body.offsetHeight,
         html.scrollHeight, html.offsetHeight, html.clientHeight
       );
-      const minH = window.innerWidth <= 700 ? 500 : 600;
-      frame.style.height = Math.max(minH, h + 24) + 'px';
-      frame.style.overflow = 'hidden';
+      const minH = window.innerWidth <= 700 ? 500 : 700;
+      const next = Math.max(minH, h + 12);
+      frame.style.minHeight = '';
+      if (Math.abs((parseInt(prev, 10) || 0) - next) <= 2) {
+        frame.style.height = next + 'px';
+      } else {
+        frame.style.height = next + 'px';
+      }
       frame.setAttribute('scrolling', 'no');
+      frame.style.overflow = 'hidden';
     } catch (e) {
       // Cross-origin or inaccessible frame; ignore.
+    } finally {
+      frame.__turtleResizing = false;
     }
+  }
+
+  function scheduleResize(frame){
+    try {
+      if(frame.__turtleResizePending) cancelAnimationFrame(frame.__turtleResizePending);
+      frame.__turtleResizePending = requestAnimationFrame(() => resizeFrame(frame));
+    } catch(e) { resizeFrame(frame); }
   }
 
   function observeFrameResize(frame){
     try {
       const doc = frame.contentDocument;
-      if(!doc || !doc.body || !window.ResizeObserver) return;
+      if(!doc || !doc.body) return;
       if(frame.__turtleResizeObserver) frame.__turtleResizeObserver.disconnect();
-      const ro = new ResizeObserver(() => resizeFrame(frame));
+      if(!window.ResizeObserver) return;
+      const ro = new ResizeObserver(() => scheduleResize(frame));
+      ro.observe(doc.documentElement || doc.body);
       ro.observe(doc.body);
-      if(doc.documentElement) ro.observe(doc.documentElement);
       frame.__turtleResizeObserver = ro;
+      if(frame.__turtleMutationObserver) frame.__turtleMutationObserver.disconnect();
+      if(window.MutationObserver){
+        const mo = new MutationObserver(() => scheduleResize(frame));
+        mo.observe(doc.body, {childList:true, subtree:true, attributes:true, characterData:true});
+        frame.__turtleMutationObserver = mo;
+      }
     } catch (e) {
       // ignore
     }
@@ -900,6 +958,10 @@ const html = `<!doctype html>
       const doc = frame.contentDocument;
       if(!doc || !doc.documentElement) return;
       const mode = resolvedTheme(window.__dashTheme || 'system');
+      const report = frame.getAttribute('data-report') || '';
+      const isPlaywright = report === 'playwright' || (doc.title || '').toLowerCase().includes('playwright');
+      const isCoverage = report === 'coverage' || /coverage/i.test(doc.title || '') || !!doc.querySelector('.breadcrumb, .table-bordered, .progress-bar');
+
       doc.documentElement.setAttribute('data-theme', mode);
       doc.documentElement.style.colorScheme = mode;
       if(doc.body) doc.body.style.colorScheme = mode;
@@ -910,24 +972,49 @@ const html = `<!doctype html>
         style.id = 'turtle-dashboard-theme-bridge';
         (doc.head || doc.documentElement).appendChild(style);
       }
-      if(mode === 'dark'){
-        style.textContent = ''
-          + ':root { color-scheme: dark !important; }'
-          + 'html, body { background:#0f1720 !important; color:#e5edf5 !important; }'
-          + '.breadcrumb, .container, .container-fluid, header, footer, .table, table, .card, .progress, .list-group-item, .bg-light { background-color:#17212b !important; color:#e5edf5 !important; border-color:#2a3642 !important; }'
-          + 'a { color:#7db7ff !important; }'
-          + 'table, th, td { border-color:#2a3642 !important; }'
-          + 'th { background:#1a2530 !important; color:#e5edf5 !important; }'
-          + 'tr, .covered-by-large-tests, .covered-by-small-tests, .covered-by-medium-tests { color:#e5edf5 !important; }'
-          + '.danger, .warning, .success, .table-danger, .table-warning, .table-success { color:#111 !important; }'
-          + '.popover, .tooltip, .dropdown-menu { background:#17212b !important; color:#e5edf5 !important; border-color:#2a3642 !important; }'
-          + 'body { --color-canvas-default:#0f1720; --color-canvas-subtle:#17212b; --color-fg-default:#e5edf5; --color-fg-muted:#9aa8b5; --color-border-default:#2a3642; --color-border-muted:#2a3642; }'
-          + 'input, select, textarea, button { color-scheme: dark; }';
+
+      if(isPlaywright){
+        doc.documentElement.classList.toggle('dark-mode', mode === 'dark');
+        doc.documentElement.classList.toggle('light-mode', mode === 'light');
+        if(doc.body){
+          doc.body.classList.toggle('dark-mode', mode === 'dark');
+          doc.body.classList.toggle('light-mode', mode === 'light');
+        }
+        style.textContent = ':root{color-scheme:' + mode + ' !important;} html,body{min-height:auto !important;}';
+      } else if(isCoverage){
+        if(mode === 'dark'){
+          style.textContent = ''
+            + ':root{color-scheme:dark !important;}'
+            + 'html,body{background:#0f1720 !important;color:#e5edf5 !important;}'
+            + '.container,.container-fluid,header,footer,.breadcrumb{background:#0f1720 !important;color:#e5edf5 !important;border-color:#2a3642 !important;}'
+            + '.breadcrumb-item,.breadcrumb-item.active{color:#e5edf5 !important;}'
+            + 'a{color:#7db7ff !important;}'
+            + '.table,.table-bordered,table{background:#17212b !important;color:#e5edf5 !important;border-color:#2a3642 !important;}'
+            + '.table td,.table th,table td,table th{border-color:#2a3642 !important;color:#e5edf5 !important;background-color:#17212b !important;}'
+            + 'thead th,thead td{background:#1a2530 !important;color:#e5edf5 !important;}'
+            + '.progress{background:#243240 !important;}'
+            + '.table-success,table td.success,table th.success,td.success,th.success{background:#163a2a !important;color:#b7f0d0 !important;}'
+            + '.table-warning,table td.warning,table th.warning,td.warning,th.warning{background:#5a4300 !important;color:#ffe9a8 !important;}'
+            + '.table-danger,table td.danger,table th.danger,td.danger,th.danger{background:#4a1f26 !important;color:#ffd0d6 !important;}'
+            + '.bg-success,.progress-bar.bg-success{background-color:#1f8a5b !important;color:#fff !important;}'
+            + '.bg-warning,.progress-bar.bg-warning{background-color:#d59e0b !important;color:#1f2937 !important;}'
+            + '.bg-danger,.progress-bar.bg-danger{background-color:#d83a3a !important;color:#fff !important;}'
+            + '.popover,.tooltip,.dropdown-menu{background:#17212b !important;color:#e5edf5 !important;border-color:#2a3642 !important;}'
+            + '.octicon{fill:currentColor !important;}'
+            + 'code,pre{background:#1f2b36 !important;color:#e5edf5 !important;}';
+        } else {
+          style.textContent = ':root{color-scheme:light !important;} html,body{background:#ffffff !important;color:#1f2937 !important;} a{color:#2563eb !important;}';
+        }
       } else {
-        style.textContent = ':root { color-scheme: light !important; } html, body { background:#ffffff !important; color:#1f2937 !important; } a { color:#2563eb; }';
+        style.textContent = mode === 'dark'
+          ? ':root{color-scheme:dark !important;} html,body{background:#0f1720 !important;color:#e5edf5 !important;} a{color:#7db7ff !important;}'
+          : ':root{color-scheme:light !important;} html,body{background:#ffffff !important;color:#1f2937 !important;} a{color:#2563eb !important;}';
       }
+
       resizeFrame(frame);
       observeFrameResize(frame);
+      setTimeout(() => resizeFrame(frame), 50);
+      setTimeout(() => resizeFrame(frame), 250);
     } catch (e) {
       // Cross-origin or inaccessible frame; ignore.
     }
@@ -968,7 +1055,15 @@ const html = `<!doctype html>
     const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
     if(frame && !frame.getAttribute('src')){
       frame.addEventListener('load', () => syncFrameTheme(frame));
-      frame.setAttribute('src', frame.getAttribute('data-frame-src'));
+      const rawSrc = frame.getAttribute('data-frame-src');
+      if(rawSrc){
+        try {
+          const parsed = new URL(rawSrc, location.href);
+          if((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === location.origin){
+            frame.setAttribute('src', parsed.toString());
+          }
+        } catch(e) {}
+      }
     } else if(frame) {
       syncFrameTheme(frame);
       setTimeout(() => resizeFrame(frame), 50);
