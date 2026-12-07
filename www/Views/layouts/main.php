@@ -232,6 +232,12 @@ $themePref = $themeUser['theme'] ?? 'system';
             <?php unset($_SESSION['_errors']); ?>
         <?php endif; ?>
         <?= $content ?>
+        <?php
+        $footerClass = 'mt-10 pb-2 text-center text-xs text-gray-500 dark:text-slate-400';
+        $linkClass = 'text-blue-600 hover:underline dark:text-blue-400';
+        $sepClass = 'mx-2 text-gray-400 dark:text-slate-500';
+        require base_path('www/Views/partials/site_footer.php');
+        ?>
     </main>
     </div>
 <div id="tooltip-el" role="tooltip" aria-hidden="true"><span class="tooltip-arrow"></span><span id="tooltip-text"></span></div>

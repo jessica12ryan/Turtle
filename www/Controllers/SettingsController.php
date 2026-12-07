@@ -12,7 +12,7 @@ class SettingsController
     public function index(): void
     {
         $tab = $_GET['tab'] ?? 'general';
-        if (!in_array($tab, ['general', 'updates', 'permissions', 'backup', 'logging', 'reset', 'applications', 'notifications', 'messenger', 'guest_chats', 'ai_assistant'])) {
+        if (!in_array($tab, ['general', 'updates', 'permissions', 'backup', 'logging', 'reset', 'applications', 'notifications', 'messenger', 'guest_chats', 'ai_assistant', 'site_policies'])) {
             $tab = 'general';
         }
 
@@ -464,6 +464,19 @@ class SettingsController
             $data['selectedGuestChat'] = $selectedKey;
             $data['selectedGuestConversation'] = $selectedConversation;
             $data['guestChatThread'] = $thread;
+        }
+
+        if ($tab === 'site_policies') {
+            $rows = Database::fetchAll(
+                "SELECT `key`, `value` FROM settings WHERE `key` IN ('privacy_policy_enabled', 'privacy_policy_content')"
+            );
+            $data['sitePolicies'] = [
+                'privacy_policy_enabled' => '0',
+                'privacy_policy_content' => '',
+            ];
+            foreach ($rows as $row) {
+                $data['sitePolicies'][$row['key']] = (string) ($row['value'] ?? '');
+            }
         }
 
         $view = new View();
@@ -1734,5 +1747,32 @@ class SettingsController
             }
         }
         rmdir($dir);
+    }
+
+    public function saveSitePolicies(): void
+    {
+        if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
+            flash('error', __('Invalid security token.'));
+            redirect('/settings?tab=site_policies');
+        }
+
+        $enabled = ($_POST['privacy_policy_enabled'] ?? '0') === '1' ? '1' : '0';
+        $content = trim((string) ($_POST['privacy_policy_content'] ?? ''));
+        if (mb_strlen($content) > 50000) {
+            $content = mb_substr($content, 0, 50000);
+        }
+
+        Database::execute(
+            "INSERT INTO settings (`key`, `value`) VALUES ('privacy_policy_enabled', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+            [$enabled, $enabled]
+        );
+        Database::execute(
+            "INSERT INTO settings (`key`, `value`) VALUES ('privacy_policy_content', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+            [$content, $content]
+        );
+
+        log_activity('settings.updated', 'Site policies updated');
+        flash('success', __('Site policies saved successfully.'));
+        redirect('/settings?tab=site_policies');
     }
 }

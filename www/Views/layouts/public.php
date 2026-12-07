@@ -82,8 +82,11 @@
         <?= $content ?>
     </main>
 
-    <footer class="text-center text-xs text-gray-600 py-6">
-        &copy; <?= date('Y') ?> <?= h(site_name()) ?>
-    </footer>
+    <?php
+    $footerClass = 'text-center text-xs text-gray-600 py-6';
+    $linkClass = 'text-blue-600 hover:underline';
+    $sepClass = 'mx-2 text-gray-400';
+    require base_path('www/Views/partials/site_footer.php');
+    ?>
 </body>
 </html>

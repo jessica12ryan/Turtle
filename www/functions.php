@@ -1631,6 +1631,27 @@ function site_logo(): string
     return '/assets/logo.svg';
 }
 
+function privacy_policy_content(): string
+{
+    try {
+        $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'privacy_policy_content'");
+        return (string) ($row['value'] ?? '');
+    } catch (\Throwable $e) {
+        return '';
+    }
+}
+
+function privacy_policy_enabled(): bool
+{
+    try {
+        $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'privacy_policy_enabled'");
+        $enabled = ($row['value'] ?? '0') === '1';
+    } catch (\Throwable $e) {
+        $enabled = false;
+    }
+    return $enabled && trim(privacy_policy_content()) !== '';
+}
+
 function defaultNotifications(): array
 {
     $defaults = [

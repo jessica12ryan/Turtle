@@ -437,6 +437,7 @@ $router->get('/home', 'HomeController@index', ['auth', 'perm:home.access']);
 
 // Public property listings and visitor chats (no authentication required)
 $router->get('/listings', 'ListingsController@index');
+$router->get('/privacy-policy', 'SitePolicyController@privacy');
 $router->post('/listings/{id}/chat', 'ListingsController@startChat');
 $router->get('/listings/chat/{token}', 'ListingsController@chat');
 $router->get('/listings/chat/{token}/messages', 'ListingsController@chatMessages');
@@ -647,6 +648,7 @@ $router->post('/settings/messenger/messages/{id}/delete', 'SettingsController@de
 $router->post('/settings/messenger/history/clear', 'SettingsController@clearMessengerHistory', ['auth', 'role:admin']);
 $router->post('/settings/messenger/presence/reset', 'SettingsController@resetMessengerPresence', ['auth', 'role:admin']);
 $router->post('/settings/logging', 'SettingsController@saveLogging', ['auth', 'role:admin']);
+$router->post('/settings/site-policies', 'SettingsController@saveSitePolicies', ['auth', 'role:admin']);
 $router->post('/settings/applications', 'ApplicationController@saveSettings', ['auth', 'role:admin']);
 $router->get('/settings/logs/download/{type}', 'SettingsController@downloadLogs', ['auth', 'role:admin']);
 $router->post('/settings/backup', 'SettingsController@exportBackup', ['auth', 'role:admin']);

@@ -940,14 +940,21 @@ const html = `<!doctype html>
       // Cross-origin or inaccessible frame; ignore.
     } finally {
       if (preserveScroll) window.scrollTo(0, parentY);
+      frame.__turtleIgnoreResizeUntil = Date.now() + 400;
       frame.__turtleResizing = false;
     }
   }
 
   function scheduleResize(frame, opts){
+    if (frame.__turtleResizing) return;
+    if (frame.__turtleIgnoreResizeUntil && Date.now() < frame.__turtleIgnoreResizeUntil) return;
     try {
       if(frame.__turtleResizePending) cancelAnimationFrame(frame.__turtleResizePending);
-      frame.__turtleResizePending = requestAnimationFrame(() => resizeFrame(frame, opts || { preserveScroll: true, allowShrink: false }));
+      frame.__turtleResizePending = requestAnimationFrame(() => {
+        frame.__turtleResizePending = null;
+        if (frame.__turtleResizing || (frame.__turtleIgnoreResizeUntil && Date.now() < frame.__turtleIgnoreResizeUntil)) return;
+        resizeFrame(frame, opts || { preserveScroll: true, allowShrink: false });
+      });
     } catch(e) { resizeFrame(frame, opts || { preserveScroll: true, allowShrink: false }); }
   }
 
@@ -956,14 +963,19 @@ const html = `<!doctype html>
       const doc = frame.contentDocument;
       if(!doc || !doc.body) return;
       if(frame.__turtleResizeObserver) frame.__turtleResizeObserver.disconnect();
-      if(!window.ResizeObserver) return;
-      const ro = new ResizeObserver(() => scheduleResize(frame));
-      ro.observe(doc.documentElement || doc.body);
-      ro.observe(doc.body);
-      frame.__turtleResizeObserver = ro;
       if(frame.__turtleMutationObserver) frame.__turtleMutationObserver.disconnect();
+      const onResizeSignal = () => {
+        if (frame.__turtleResizing || (frame.__turtleIgnoreResizeUntil && Date.now() < frame.__turtleIgnoreResizeUntil)) return;
+        scheduleResize(frame, { preserveScroll: true, allowShrink: false });
+      };
+      if(window.ResizeObserver){
+        const ro = new ResizeObserver(onResizeSignal);
+        ro.observe(doc.documentElement || doc.body);
+        ro.observe(doc.body);
+        frame.__turtleResizeObserver = ro;
+      }
       if(window.MutationObserver){
-        const mo = new MutationObserver(() => scheduleResize(frame));
+        const mo = new MutationObserver(onResizeSignal);
         mo.observe(doc.body, {childList:true, subtree:true, attributes:true, characterData:true});
         frame.__turtleMutationObserver = mo;
       }
@@ -1183,6 +1195,9 @@ const html = `<!doctype html>
   });
 })();
 </script></script>
+<footer style="margin-top:24px;padding:16px 8px 4px;border-top:1px solid var(--border,#d0d7de);text-align:center;font-size:12px;color:var(--muted,#57606a);">
+  Copyright &copy; ${new Date().getUTCFullYear()} Turtle
+</footer>
 </body>
 </html>`;
 fs.writeFileSync(path.join(outDir, 'index.html'), html);

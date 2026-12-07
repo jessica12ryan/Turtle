@@ -112,7 +112,7 @@ test.describe('Notification triggers (extra)', () => {
 
     // Reset throttle so scheduler runs now (smoke test already triggered it).
     try {
-      execSync("mysql -h mysql -uturtle -pturtle turtle -e \"UPDATE settings SET value='2000-01-01 00:00:00' WHERE \\\`key\\\`='last_pm_reminder_check'\"");
+      execSync("mysql -h mysql -uturtle -pturtle turtle -e \"UPDATE settings SET value='2000-01-01 00:00:00' WHERE \\\`key\\\`='last_pm_reminder_check'\"", { stdio: 'ignore' });
     } catch {
       // If mysql client is unavailable, continue and hope scheduler runs.
     }
