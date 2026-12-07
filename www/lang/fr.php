@@ -1191,6 +1191,7 @@ return [
     'View conversation' => 'Voir la conversation',
     'View all :count photos' => 'Voir les :count photos',
     'View all your conversations' => 'Voir toutes vos conversations',
+    '(to see all your conversations)' => '(pour voir toutes vos conversations)',
     'View your conversations' => 'Voir vos conversations',
     'You can view all of your conversations from the listings page.' => 'Vous pouvez voir toutes vos conversations depuis la page des annonces.',
     'Your conversation link' => 'Votre lien de conversation',

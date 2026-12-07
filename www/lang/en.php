@@ -1104,6 +1104,7 @@
     'View conversation' => 'View conversation',
     'View all :count photos' => 'View all :count photos',
     'View all your conversations' => 'View all your conversations',
+    '(to see all your conversations)' => '(to see all your conversations)',
     'View your conversations' => 'View your conversations',
     'You can view all of your conversations from the listings page.' => 'You can view all of your conversations from the listings page.',
     'Your conversation link' => 'Your conversation link',

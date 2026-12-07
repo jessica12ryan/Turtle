@@ -147,36 +147,37 @@
                     <div class="mt-auto pt-4">
                         <?php if ($hasChat): ?>
                             <a href="/listings/chat/<?= h($continueChats[$pid]) ?>"
-                               class="inline-flex items-center justify-center w-full mb-3 border border-blue-600 text-blue-700 py-2 rounded-lg font-medium hover:bg-blue-50 dark:text-blue-400 dark:border-blue-500 dark:hover:bg-slate-700"
+                               class="inline-flex items-center justify-center w-full border border-blue-600 text-blue-700 py-2 rounded-lg font-medium hover:bg-blue-50 dark:text-blue-400 dark:border-blue-500 dark:hover:bg-slate-700"
                                data-testid="continue-chat">
                                 <?= __('Continue your conversation') ?>
                             </a>
+                        <?php else: ?>
+                            <button type="button" @click="openId = openId === <?= $pid ?> ? null : <?= $pid ?>"
+                                    :aria-expanded="openId === <?= $pid ?> ? 'true' : 'false'"
+                                    aria-controls="message-form-<?= $pid ?>" data-testid="message-button"
+                                    class="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700">
+                                <?= __('Send Message') ?>
+                            </button>
+                            <div id="message-form-<?= $pid ?>" x-show="openId === <?= $pid ?>" x-cloak data-testid="message-panel"
+                                 class="mt-4 border-t border-gray-200 pt-4 dark:border-slate-700">
+                                <form method="POST" action="/listings/<?= $pid ?>/chat" class="space-y-3" data-listing-chat-form>
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_name_<?= $pid ?>"><?= __('Your Name') ?></label>
+                                        <input id="guest_name_<?= $pid ?>" type="text" name="guest_name" value="<?= old('guest_name') ?>" required maxlength="120" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_email_<?= $pid ?>"><?= __('Email') ?></label>
+                                        <input id="guest_email_<?= $pid ?>" type="email" name="guest_email" value="<?= old('guest_email') ?>" required maxlength="190" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_body_<?= $pid ?>"><?= __('Message') ?></label>
+                                        <textarea id="guest_body_<?= $pid ?>" name="body" rows="1" required maxlength="2000" data-autogrow class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none overflow-hidden" placeholder="<?= __('Type a message...') ?>"><?= old('body') ?></textarea>
+                                    </div>
+                                    <button type="submit" data-testid="send-message" class="w-full bg-green-600 text-white py-2 rounded-lg font-medium hover:bg-green-700"><?= __('Send Message') ?></button>
+                                </form>
+                            </div>
                         <?php endif; ?>
-                        <button type="button" @click="openId = openId === <?= $pid ?> ? null : <?= $pid ?>"
-                                :aria-expanded="openId === <?= $pid ?> ? 'true' : 'false'"
-                                aria-controls="message-form-<?= $pid ?>" data-testid="message-button"
-                                class="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700">
-                            <?= $hasChat ? __('Send another message') : __('Send Message') ?>
-                        </button>
-                        <div id="message-form-<?= $pid ?>" x-show="openId === <?= $pid ?>" x-cloak data-testid="message-panel"
-                             class="mt-4 border-t border-gray-200 pt-4 dark:border-slate-700">
-                            <form method="POST" action="/listings/<?= $pid ?>/chat" class="space-y-3">
-                                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_name_<?= $pid ?>"><?= __('Your Name') ?></label>
-                                    <input id="guest_name_<?= $pid ?>" type="text" name="guest_name" value="<?= old('guest_name') ?>" required maxlength="120" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_email_<?= $pid ?>"><?= __('Email') ?></label>
-                                    <input id="guest_email_<?= $pid ?>" type="email" name="guest_email" value="<?= old('guest_email') ?>" required maxlength="190" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_body_<?= $pid ?>"><?= __('Message') ?></label>
-                                    <textarea id="guest_body_<?= $pid ?>" name="body" rows="1" required maxlength="2000" data-autogrow class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none overflow-hidden" placeholder="<?= __('Type a message...') ?>"><?= old('body') ?></textarea>
-                                </div>
-                                <button type="submit" data-testid="send-message" class="w-full bg-green-600 text-white py-2 rounded-lg font-medium hover:bg-green-700"><?= __('Send Message') ?></button>
-                            </form>
-                        </div>
                     </div>
                 </div>
             </article>
@@ -213,4 +214,42 @@
             </template>
         </div>
     </div>
+<script nonce="<?= h(csp_nonce()) ?>">
+(function () {
+    const sending = <?= json_encode(__('Sending...'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+
+    function wireForm(form, busyLabel) {
+        if (!form || form.__wiredSendGuard) return;
+        form.__wiredSendGuard = true;
+        form.addEventListener('submit', function (e) {
+            if (form.__submitting) {
+                e.preventDefault();
+                return;
+            }
+            // Let native/browser validation run first.
+            if (!form.checkValidity || !form.checkValidity()) return;
+            form.__submitting = true;
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('opacity-70', 'cursor-not-allowed');
+                btn.dataset.originalText = btn.textContent;
+                btn.textContent = busyLabel || sending;
+            }
+        });
+        window.addEventListener('pageshow', function () {
+            form.__submitting = false;
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn && btn.dataset.originalText) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                btn.textContent = btn.dataset.originalText;
+            }
+        });
+    }
+
+    document.querySelectorAll('form[data-listing-chat-form]').forEach(function (form) { wireForm(form, sending); });
+    document.querySelectorAll('[data-testid="recovery-form"]').forEach(function (form) { wireForm(form, sending); });
+})();
+</script>
 <?php endif; ?>

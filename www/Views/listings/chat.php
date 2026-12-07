@@ -15,8 +15,20 @@
             <a href="/listings" class="underline"><?= __('Return to the listings page to request a new one.') ?></a>
         </p>
         <p class="mt-2">
-            <?= __('You can view all of your conversations from the listings page.') ?>
+            <?php if (!empty($hubToken)): ?>
+                <a href="/listings/conversations/<?= h((string) $hubToken) ?>" class="underline font-medium" data-testid="chat-hub-link"><?= __('View all your conversations') ?></a>
+            <?php else: ?>
+                <?= __('You can view all of your conversations from the listings page.') ?>
+            <?php endif; ?>
         </p>
+        <?php if (empty($hubToken) && !empty($chat['guest_email'])): ?>
+            <form method="POST" action="/listings/conversation/email-link" class="mt-3 inline-flex flex-wrap items-center gap-2" data-testid="chat-hub-email-form">
+                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                <input type="hidden" name="email" value="<?= h((string) $chat['guest_email']) ?>">
+                <button type="submit" class="underline font-medium text-blue-700 dark:text-blue-200"><?= __('Email me my link') ?></button>
+                <span class="text-xs opacity-80"><?= __('(to see all your conversations)') ?></span>
+            </form>
+        <?php endif; ?>
         <div class="mt-3 flex flex-wrap items-center gap-3">
             <button type="button" id="copy-chat-link" class="border border-blue-600 px-3 py-1.5 rounded-lg font-medium hover:bg-blue-100 dark:hover:bg-blue-900/40">
                 <?= __('Copy conversation link') ?>

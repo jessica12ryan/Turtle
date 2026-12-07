@@ -917,10 +917,12 @@ const html = `<!doctype html>
       let next = null;
       if (allowShrink) {
         // Full remeasure for real navigations: temporarily relax height, measure, restore.
+        // Keep scroll position stable by restoring after both shrink and final height.
         const prevHeight = frame.style.height;
         frame.style.height = minH + 'px';
+        if (preserveScroll) window.scrollTo(0, parentY);
         next = measureFrameHeight(frame);
-        if (next == null) { frame.style.height = prevHeight; return; }
+        if (next == null) { frame.style.height = prevHeight; if (preserveScroll) window.scrollTo(0, parentY); return; }
       } else {
         next = measureFrameHeight(frame);
         if (next == null) return;
@@ -1029,12 +1031,9 @@ const html = `<!doctype html>
       }
 
       const allowShrink = !!(opts && opts.allowShrink);
-      resizeFrame(frame, { preserveScroll: true, allowShrink });
       observeFrameResize(frame);
-      if (allowShrink) {
-        setTimeout(() => resizeFrame(frame, { preserveScroll: true, allowShrink: true }), 50);
-        setTimeout(() => resizeFrame(frame, { preserveScroll: true, allowShrink: true }), 250);
-      }
+      // Single resize pass. Repeated delayed shrink-resizes cause scroll snap-back.
+      resizeFrame(frame, { preserveScroll: true, allowShrink });
     } catch (e) {
       // Cross-origin or inaccessible frame; ignore.
     }

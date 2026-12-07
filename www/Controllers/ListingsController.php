@@ -179,9 +179,15 @@ class ListingsController
             return;
         }
 
-        // A chat token authorises this conversation only. Hub access requires
-        // the separate hub link from the visitor's email, not this token.
+        // A chat token authorises this conversation only. Do not auto-grant
+        // hub (all-conversations) access from chat-token possession alone.
         GuestChat::setCookie((int) $chat['id'], $token);
+
+        $hubToken = null;
+        $visitor = GuestChat::findVisitorByEmail((string) ($chat['guest_email'] ?? ''));
+        if ($visitor !== null) {
+            $hubToken = GuestChat::hubTokenFor((int) $visitor['id']);
+        }
 
         $view = new View();
         $view->layout('layouts/public', $this->publicLayoutData(__('Conversation')));
@@ -189,6 +195,7 @@ class ListingsController
             'chat' => $chat,
             'messages' => $this->messagesFor((int) $chat['id']),
             'token' => $token,
+            'hubToken' => $hubToken,
         ]);
     }
 

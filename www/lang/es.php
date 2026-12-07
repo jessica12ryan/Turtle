@@ -1196,6 +1196,7 @@ return [
     'View conversation' => 'Ver conversación',
     'View all :count photos' => 'Ver las :count fotos',
     'View all your conversations' => 'Ver todas sus conversaciones',
+    '(to see all your conversations)' => '(para ver todas tus conversaciones)',
     'View your conversations' => 'Ver sus conversaciones',
     'You can view all of your conversations from the listings page.' => 'Puede ver todas sus conversaciones desde la página de propiedades.',
     'Your conversation link' => 'Su enlace de conversación',
