@@ -176,6 +176,7 @@ class AuthController
             redirectBack();
         }
         $validator = new Validator();
+        $token = (string)($_POST['token'] ?? '');
         if (
             !$validator->validate($_POST, [
             'token' => 'required',
@@ -184,7 +185,11 @@ class AuthController
             ])
         ) {
             $_SESSION['_errors'] = $validator->errors();
-            redirect('/reset-password/' . $_POST['token']);
+            if (preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+                redirect('/reset-password/' . $token);
+            }
+            flash('error', __('Invalid or expired reset link.'));
+            redirect('/login');
         }
 
         if (!auth_rate_limit('password_reset_use:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 10, 900)) {

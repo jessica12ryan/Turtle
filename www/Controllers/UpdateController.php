@@ -460,7 +460,8 @@ class UpdateController
             } elseif (str_starts_with($line, '[TURTLE_EXIT:')) {
                 $exitCode = (int)trim(substr($line, strlen('[TURTLE_EXIT:'), -1));
                 if ($exitCode !== 0) {
-                    $error .= "Step '{$currentStep}' failed (exit code {$exitCode}).\n";
+                    \App\Core\Logger::error("Update step failed: {$currentStep} (exit code {$exitCode})");
+                    $error = __('An update step failed. Check server logs for details.');
                 }
             } elseif (str_starts_with($line, '[TURTLE_DONE]')) {
                 if (!empty($steps)) {

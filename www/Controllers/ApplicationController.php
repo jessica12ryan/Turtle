@@ -169,10 +169,18 @@ class ApplicationController
                     "SELECT company_id FROM company_user WHERE user_id = ?",
                     [$user['id']]
                 );
-                $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
+                $companyIdValues = array_map('intval', array_column($companyIds, 'company_id'));
                 $clauses = [];
                 if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                    $clauses[] = "p.company_id IN ({$companyIdList})";
+                    if ($companyIdValues === []) {
+                        $clauses[] = '1=0';
+                    } else {
+                        $placeholders = implode(',', array_fill(0, count($companyIdValues), '?'));
+                        $clauses[] = "p.company_id IN ({$placeholders})";
+                        foreach ($companyIdValues as $companyId) {
+                            $params[] = $companyId;
+                        }
+                    }
                 }
                 if (is_property_manager_user($user)) {
                     $clauses[] = "p.property_manager_id = ?";

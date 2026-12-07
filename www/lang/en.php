@@ -706,6 +706,7 @@
     'Invalid file format. Please upload a .turtle backup file.' => 'Invalid file format. Please upload a .turtle backup file.',
     'Invalid form token.' => 'Invalid form token.',
     'Invalid timezone.' => 'Invalid timezone.',
+    'An update step failed. Check server logs for details.' => 'An update step failed. Check server logs for details.',
     'Invalid or expired reset link.' => 'Invalid or expired reset link.',
     'Invalid security token.' => 'Invalid security token.',
     'Invalid status.' => 'Invalid status.',

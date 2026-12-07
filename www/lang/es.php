@@ -975,6 +975,7 @@ return [
     'Invalid file format. Please upload a .turtle backup file.' => 'Formato de archivo no válido. Sube un archivo .turtle.',
     'Invalid form token.' => 'Token de formulario no válido.',
     'Invalid timezone.' => 'Zona horaria no válida.',
+    'An update step failed. Check server logs for details.' => 'Falló un paso de la actualización. Consulte los registros del servidor para obtener más detalles.',
     'Invalid or expired reset link.' => 'Enlace de restablecimiento no válido o caducado.',
     'Invalid security token.' => 'Token de seguridad no válido.',
     'Invalid status.' => 'Estado no válido.',
