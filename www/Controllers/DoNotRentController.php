@@ -20,6 +20,11 @@ class DoNotRentController
         return $user;
     }
 
+    private function canViewSensitiveIdOrComment(array $user): bool
+    {
+        return is_admin_user($user) || has_role($user, 'landlord');
+    }
+
     public function index(): void
     {
         $user = $this->requireStaff();
@@ -36,10 +41,11 @@ class DoNotRentController
 
     public function create(): void
     {
-        $this->requireStaff();
+        $user = $this->requireStaff();
+        $canSeeSensitiveIdOrComment = $this->canViewSensitiveIdOrComment($user);
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Add to Do Not Rent List']);
-        $view->render('do_not_rent/create');
+        $view->render('do_not_rent/create', compact('canSeeSensitiveIdOrComment'));
     }
 
     public function store(): void
@@ -97,7 +103,7 @@ class DoNotRentController
 
     public function edit(int $id): void
     {
-        $this->requireStaff();
+        $user = $this->requireStaff();
         $entry = $this->findEntry($id);
         if (!$entry) {
             $this->notFound();
@@ -108,14 +114,15 @@ class DoNotRentController
             return;
         }
 
+        $canSeeSensitiveIdOrComment = $this->canViewSensitiveIdOrComment($user);
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Edit Do Not Rent Entry']);
-        $view->render('do_not_rent/edit', compact('entry'));
+        $view->render('do_not_rent/edit', compact('entry', 'canSeeSensitiveIdOrComment'));
     }
 
     public function update(int $id): void
     {
-        $this->requireStaff();
+        $user = $this->requireStaff();
         if (!verify_csrf($_POST['_csrf'] ?? '')) {
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
@@ -129,6 +136,7 @@ class DoNotRentController
             $this->forbidden();
             return;
         }
+        $canSeeSensitive = $this->canViewSensitiveIdOrComment($user);
 
         $validator = new Validator();
         if (
@@ -143,13 +151,13 @@ class DoNotRentController
         }
 
         $name = trim((string)($_POST['name'] ?? ''));
-        $comment = trim((string)($_POST['comment'] ?? ''));
+        $comment = $canSeeSensitive ? trim((string)($_POST['comment'] ?? '')) : (string) ($entry['comment'] ?? '');
         $filePath = $entry['id_file_path'] ?? null;
         $originalName = $entry['original_name'] ?? null;
         $mimeType = $entry['mime_type'] ?? null;
         $fileSize = $entry['file_size'] ?? null;
 
-        $removeId = !empty($_POST['remove_id_file']);
+        $removeId = $canSeeSensitive && !empty($_POST['remove_id_file']);
         if ($removeId && $filePath) {
             $this->deleteIdFile($entry);
             $filePath = $originalName = $mimeType = $fileSize = null;
@@ -206,7 +214,11 @@ class DoNotRentController
 
     public function view(int $id): void
     {
-        $this->requireStaff();
+        $user = $this->requireStaff();
+        if (!$this->canViewSensitiveIdOrComment($user)) {
+            $this->forbidden();
+            return;
+        }
         $entry = Database::fetch("SELECT * FROM do_not_rent_entries WHERE id = ?", [$id]);
         if (!$entry) {
             $this->notFound();
@@ -222,7 +234,11 @@ class DoNotRentController
 
     public function download(int $id): void
     {
-        $this->requireStaff();
+        $user = $this->requireStaff();
+        if (!$this->canViewSensitiveIdOrComment($user)) {
+            $this->forbidden();
+            return;
+        }
         $entry = Database::fetch("SELECT * FROM do_not_rent_entries WHERE id = ?", [$id]);
         if (!$entry) {
             $this->notFound();

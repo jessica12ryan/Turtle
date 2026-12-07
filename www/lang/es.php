@@ -28,6 +28,7 @@ return [
     'View ID' => 'Ver identificación',
     'Download ID' => 'Descargar identificación',
     'ID Upload' => 'Subir identificación',
+    'An ID file is on file. Only administrators and landlords can view or download it.' => 'Hay un archivo de identificación archivado. Solo los administradores y propietarios pueden verlo o descargarlo.',
     'Full name' => 'Nombre completo',
     'Optional. Upload an ID image or PDF. Max 10 MB.' => 'Opcional. Suba una imagen o PDF de identificación. Máx. 10 MB.',
     'Reason or notes' => 'Motivo o notas',

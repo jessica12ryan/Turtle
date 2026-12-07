@@ -502,6 +502,7 @@
     'View ID' => 'View ID',
     'Download ID' => 'Download ID',
     'ID Upload' => 'ID Upload',
+    'An ID file is on file. Only administrators and landlords can view or download it.' => 'An ID file is on file. Only administrators and landlords can view or download it.',
     'Full name' => 'Full name',
     'Optional. Upload an ID image or PDF. Max 10 MB.' => 'Optional. Upload an ID image or PDF. Max 10 MB.',
     'Reason or notes' => 'Reason or notes',

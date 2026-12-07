@@ -1,4 +1,7 @@
-<?php $user = $user ?? \App\Core\Auth::instance()->user(); ?>
+<?php
+$user = $user ?? \App\Core\Auth::instance()->user();
+$canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_role($user, 'landlord'));
+?>
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
     <h1 class="text-2xl font-bold text-gray-800"><?= __('Do Not Rent List') ?></h1>
     <?php if (can('resources.create')): ?>
@@ -14,18 +17,20 @@
             <?php foreach ($entries as $entry): ?>
                 <div class="p-4 space-y-2">
                     <div class="text-sm font-medium text-gray-800 break-words"><?= h($entry['name']) ?></div>
-                    <div class="text-sm text-gray-600">
-                        <span class="text-gray-500"><?= __('ID') ?>:</span>
-                        <?php if (!empty($entry['id_file_path'])): ?>
-                            <span class="inline-flex flex-wrap items-center gap-2 ml-1">
-                                <a href="/do-not-rent/<?= (int)$entry['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"><?= __('View') ?></a>
-                                <a href="/do-not-rent/<?= (int)$entry['id'] ?>/download" class="text-gray-600 hover:underline"><?= __('Download') ?></a>
-                            </span>
-                        <?php else: ?>
-                            <span class="text-gray-400 ml-1">—</span>
-                        <?php endif; ?>
-                    </div>
-                    <div class="text-sm text-gray-600 whitespace-pre-wrap break-words"><span class="text-gray-500"><?= __('Comment') ?>:</span> <?php if (!empty($entry['comment'])): ?><?= h($entry['comment']) ?><?php else: ?><span class="text-gray-400">—</span><?php endif; ?></div>
+                    <?php if ($canSeeSensitiveIdOrComment): ?>
+                        <div class="text-sm text-gray-600">
+                            <span class="text-gray-500"><?= __('ID') ?>:</span>
+                            <?php if (!empty($entry['id_file_path'])): ?>
+                                <span class="inline-flex flex-wrap items-center gap-2 ml-1">
+                                    <a href="/do-not-rent/<?= (int)$entry['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"><?= __('View') ?></a>
+                                    <a href="/do-not-rent/<?= (int)$entry['id'] ?>/download" class="text-gray-600 hover:underline"><?= __('Download') ?></a>
+                                </span>
+                            <?php else: ?>
+                                <span class="text-gray-400 ml-1">—</span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="text-sm text-gray-600 whitespace-pre-wrap break-words"><span class="text-gray-500"><?= __('Comment') ?>:</span> <?php if (!empty($entry['comment'])): ?><?= h($entry['comment']) ?><?php else: ?><span class="text-gray-400">—</span><?php endif; ?></div>
+                    <?php endif; ?>
                     <div class="text-sm text-gray-600 break-words"><span class="text-gray-500"><?= __('Added by') ?>:</span> <?= h($entry['created_by_name']) ?></div>
                     <div class="text-sm text-gray-600">
                         <span class="text-gray-500"><?= __('Created') ?>:</span> <?= h(display_time($entry['created_at'], 'M j, Y')) ?>
@@ -56,8 +61,10 @@
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Name') ?></th>
-                        <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('ID') ?></th>
-                        <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Comment') ?></th>
+                        <?php if ($canSeeSensitiveIdOrComment): ?>
+                            <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('ID') ?></th>
+                            <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Comment') ?></th>
+                        <?php endif; ?>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Added by') ?></th>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Created') ?></th>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th>
@@ -67,17 +74,19 @@
                     <?php foreach ($entries as $entry): ?>
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 text-sm font-medium text-gray-800"><?= h($entry['name']) ?></td>
-                            <td class="px-6 py-4 text-sm text-gray-600">
-                                <?php if (!empty($entry['id_file_path'])): ?>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <a href="/do-not-rent/<?= (int)$entry['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"><?= __('View') ?></a>
-                                        <a href="/do-not-rent/<?= (int)$entry['id'] ?>/download" class="text-gray-600 hover:underline"><?= __('Download') ?></a>
-                                    </div>
-                                <?php else: ?>
-                                    <span class="text-gray-400">—</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-600 whitespace-pre-wrap"><?php if (!empty($entry['comment'])): ?><?= h($entry['comment']) ?><?php else: ?><span class="text-gray-400">—</span><?php endif; ?></td>
+                            <?php if ($canSeeSensitiveIdOrComment): ?>
+                                <td class="px-6 py-4 text-sm text-gray-600">
+                                    <?php if (!empty($entry['id_file_path'])): ?>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <a href="/do-not-rent/<?= (int)$entry['id'] ?>/view" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"><?= __('View') ?></a>
+                                            <a href="/do-not-rent/<?= (int)$entry['id'] ?>/download" class="text-gray-600 hover:underline"><?= __('Download') ?></a>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="text-gray-400">—</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-600 whitespace-pre-wrap"><?php if (!empty($entry['comment'])): ?><?= h($entry['comment']) ?><?php else: ?><span class="text-gray-400">—</span><?php endif; ?></td>
+                            <?php endif; ?>
                             <td class="px-6 py-4 text-sm text-gray-600"><?= h($entry['created_by_name']) ?></td>
                             <td class="px-6 py-4 text-sm text-gray-600">
                                 <?= h(display_time($entry['created_at'], 'M j, Y')) ?>

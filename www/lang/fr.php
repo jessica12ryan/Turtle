@@ -28,6 +28,7 @@ return [
     'View ID' => 'Voir la pièce d’identité',
     'Download ID' => 'Télécharger la pièce d’identité',
     'ID Upload' => 'Téléverser une pièce d’identité',
+    'An ID file is on file. Only administrators and landlords can view or download it.' => 'Une pièce d\'identité est enregistrée. Seuls les administrateurs et les propriétaires peuvent la consulter ou la télécharger.',
     'Full name' => 'Nom complet',
     'Optional. Upload an ID image or PDF. Max 10 MB.' => 'Optionnel. Téléversez une image ou un PDF d’identité. Max 10 Mo.',
     'Reason or notes' => 'Raison ou notes',
