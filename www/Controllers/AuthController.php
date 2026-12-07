@@ -75,7 +75,9 @@ class AuthController
                 redirect('/password/change');
             }
 
-            log_activity('auth.login', "User '{$_POST['email']}' logged in");
+            $loggedInUser = $auth->user();
+            $loggedInEmail = is_array($loggedInUser) ? (string)($loggedInUser['email'] ?? '') : '';
+            log_activity('auth.login', "User '" . ($loggedInEmail !== '' ? $loggedInEmail : ('#' . (int)$auth->id())) . "' logged in");
             redirect('/home');
         } catch (\Throwable $e) {
             \App\Core\Logger::error('AuthController::loginPost: ' . $e->getMessage() . "\n" . $e->getTraceAsString());

@@ -40,6 +40,11 @@ class ProfileController
         $theme = $_POST['theme'] ?? 'system';
         $language = $_POST['language'] ?: null;
 
+        if ($timezone !== null && !in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+            flash('error', __('Invalid timezone.'));
+            redirect('/profile');
+        }
+
         $userId = (int)Auth::instance()->id();
         $hasAvatarColumn = $this->avatarColumnExists();
         $avatarPath = null;

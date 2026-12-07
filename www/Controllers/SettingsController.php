@@ -1463,7 +1463,7 @@ class SettingsController
             redirect('/settings?tab=backup');
         }
 
-        $ext = pathinfo($_FILES['backup_file']['name'], PATHINFO_EXTENSION);
+        $ext = strtolower((string)pathinfo((string)($_FILES['backup_file']['name'] ?? ''), PATHINFO_EXTENSION));
         if ($ext !== 'turtle') {
             flash('error', __('Invalid file format. Please upload a .turtle backup file.'));
             redirect('/settings?tab=backup');
@@ -1632,7 +1632,7 @@ class SettingsController
         // Clean up temp directory
         self::rrmdir($tmpDir);
 
-        log_activity('settings.restore_completed', 'Full backup restored from ' . $_FILES['backup_file']['name']);
+        log_activity('settings.restore_completed', 'Full backup restored');
 
         // Log the user out and redirect to login — everything changed
         flash('success', __('Backup restored successfully. Please log in with your restored admin account.'));

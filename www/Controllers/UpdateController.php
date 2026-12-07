@@ -427,7 +427,14 @@ class UpdateController
         $done = false;
         if (file_exists($pidFile)) {
             $pid = (int)file_get_contents($pidFile);
-            $done = !file_exists("/proc/{$pid}");
+            if ($pid <= 0) {
+                $done = true;
+            } elseif (function_exists('posix_kill')) {
+                // Signal 0 checks whether the process is still alive without killing it.
+                $done = !@posix_kill($pid, 0);
+            } else {
+                $done = !file_exists("/proc/{$pid}");
+            }
         } else {
             $done = true;
         }
@@ -452,8 +459,8 @@ class UpdateController
                 $steps[] = ['label' => $currentStep, 'status' => 'in_progress'];
             } elseif (str_starts_with($line, '[TURTLE_EXIT:')) {
                 $exitCode = (int)trim(substr($line, strlen('[TURTLE_EXIT:'), -1));
-                if ($exitCode !== 0 && $currentOutput !== '') {
-                    $error .= "Step '{$currentStep}' failed (exit code {$exitCode}):\n{$currentOutput}\n";
+                if ($exitCode !== 0) {
+                    $error .= "Step '{$currentStep}' failed (exit code {$exitCode}).\n";
                 }
             } elseif (str_starts_with($line, '[TURTLE_DONE]')) {
                 if (!empty($steps)) {

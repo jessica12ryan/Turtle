@@ -705,6 +705,7 @@
     'Invalid email or password.' => 'Invalid email or password.',
     'Invalid file format. Please upload a .turtle backup file.' => 'Invalid file format. Please upload a .turtle backup file.',
     'Invalid form token.' => 'Invalid form token.',
+    'Invalid timezone.' => 'Invalid timezone.',
     'Invalid or expired reset link.' => 'Invalid or expired reset link.',
     'Invalid security token.' => 'Invalid security token.',
     'Invalid status.' => 'Invalid status.',

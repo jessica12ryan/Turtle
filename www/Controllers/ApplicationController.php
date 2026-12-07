@@ -92,8 +92,8 @@ class ApplicationController
             $json = json_encode($data, JSON_UNESCAPED_UNICODE);
             if ($json === false) {
                 $this->deleteUploadedPhotos($uploaded);
-                \App\Core\Logger::error('Application submission failed: json_encode error: ' . (json_last_error_msg()));
-                flash('error', __('Submission failed: :details', [':details' => json_last_error_msg()]));
+                \App\Core\Logger::error('Application submission failed: json_encode error: ' . json_last_error_msg());
+                flash('error', __('Submission failed. Please try again.'));
                 redirect('/applications/create');
             }
 

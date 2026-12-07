@@ -258,7 +258,7 @@ class MessageController
         $body = trim((string)($_POST['body'] ?? ''));
         $sender = Auth::instance()->user();
 
-        if ($body === '' || ($sender && \is_tenant_only_user($sender) && mb_strlen($body) > 2000)) {
+        if ($body === '' || mb_strlen($body) > 5000) {
             http_response_code(400);
             echo json_encode(['error' => 'Message cannot be empty or too long.']);
             return;
@@ -491,7 +491,7 @@ class MessageController
         }
 
         $body = trim((string)($_POST['body'] ?? ''));
-        if ($body === '') {
+        if ($body === '' || mb_strlen($body) > 5000) {
             http_response_code(400);
             echo json_encode(['error' => 'Message cannot be empty or too long.']);
             return;

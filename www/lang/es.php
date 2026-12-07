@@ -974,6 +974,7 @@ return [
     'Invalid email or password.' => 'Correo o contraseña no válidos.',
     'Invalid file format. Please upload a .turtle backup file.' => 'Formato de archivo no válido. Sube un archivo .turtle.',
     'Invalid form token.' => 'Token de formulario no válido.',
+    'Invalid timezone.' => 'Zona horaria no válida.',
     'Invalid or expired reset link.' => 'Enlace de restablecimiento no válido o caducado.',
     'Invalid security token.' => 'Token de seguridad no válido.',
     'Invalid status.' => 'Estado no válido.',
