@@ -216,7 +216,6 @@ class GuestChatController
         }
         if (!empty($chat['archived_at'])) {
             redirect($this->safeReturnTo('/guest-chats'));
-            return;
         }
         Database::execute(
             "UPDATE guest_chats SET archived_at = NOW(), updated_at = NOW() WHERE id = ?",
