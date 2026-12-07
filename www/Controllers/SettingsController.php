@@ -1336,8 +1336,6 @@ class SettingsController
                 redirect('/settings');
             }
 
-            $sql = \App\Core\Database::dumpSql();
-
             // Create temp dir
             $tmpDir = sys_get_temp_dir() . '/turtle_backup_' . bin2hex(random_bytes(8));
             if (!mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
@@ -1346,7 +1344,8 @@ class SettingsController
                 redirect('/settings?tab=backup');
             }
 
-            file_put_contents("{$tmpDir}/database.sql", $sql);
+            // Dump database
+            \App\Core\Database::dumpSqlToFile("{$tmpDir}/database.sql");
 
             // Do NOT include .env in backup (contains APP_KEY, DB/mail passwords).
             // Instead, store sanitized env example for reference.
@@ -1501,21 +1500,27 @@ class SettingsController
         }
 
         $db = \App\Core\Database::instance()->getConnection();
-        $restoreSql = (string)file_get_contents($sqlFile);
 
         // Pre-flight: a truncated or foreign dump must never reach DROP TABLE.
         $requiredTables = ['settings', 'users', 'properties', 'payments'];
-        foreach ($requiredTables as $table) {
-            if (!preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?' . preg_quote($table, '/') . '`?/i', $restoreSql)) {
-                self::rrmdir($tmpDir);
-                flash('error', __('Invalid backup file: required table :table is missing.', [':table' => $table]));
-                redirect('/settings?tab=backup');
-            }
+        $missingTables = self::missingRestoreTables($sqlFile, $requiredTables);
+        if ($missingTables !== []) {
+            self::rrmdir($tmpDir);
+            flash('error', __('Invalid backup file: required table :table is missing.', [':table' => $missingTables[0]]));
+            redirect('/settings?tab=backup');
         }
 
         // Snapshot the live database first. DDL implicitly commits in MySQL,
         // so a transaction cannot protect us — replaying this dump can.
-        $snapshot = \App\Core\Database::dumpSql();
+        $snapshotFile = "{$tmpDir}/pre_restore_snapshot.sql";
+        try {
+            \App\Core\Database::dumpSqlToFile($snapshotFile);
+        } catch (\Throwable $e) {
+            self::rrmdir($tmpDir);
+            \App\Core\Logger::error('Restore snapshot failed: ' . $e->getMessage());
+            flash('error', __('Could not prepare backup restore.'));
+            redirect('/settings?tab=backup');
+        }
 
         try {
             $db->exec("SET FOREIGN_KEY_CHECKS = 0");
@@ -1525,13 +1530,13 @@ class SettingsController
                 $db->exec("DROP TABLE IF EXISTS `{$table}`");
             }
 
-            \App\Core\Database::executeSql($restoreSql);
+            \App\Core\Database::executeSqlFile($sqlFile);
             $db->exec("SET FOREIGN_KEY_CHECKS = 1");
         } catch (\Throwable $e) {
             \App\Core\Logger::error('Database restore failed, replaying snapshot: ' . $e->getMessage());
             try {
                 $db->exec("SET FOREIGN_KEY_CHECKS = 0");
-                \App\Core\Database::executeSql($snapshot);
+                \App\Core\Database::executeSqlFile($snapshotFile);
                 $db->exec("SET FOREIGN_KEY_CHECKS = 1");
             } catch (\Throwable $rollbackError) {
                 \App\Core\Logger::error('Restore rollback also failed: ' . $rollbackError->getMessage());
@@ -1641,6 +1646,37 @@ class SettingsController
             $auth->logout();
         }
         redirect('/login');
+    }
+
+    /** @param list<string> $requiredTables @return list<string> */
+    private static function missingRestoreTables(string $sqlFile, array $requiredTables): array
+    {
+        $missing = array_fill_keys($requiredTables, true);
+        $handle = @fopen($sqlFile, 'rb');
+        if ($handle === false) {
+            return $requiredTables;
+        }
+        $buffer = '';
+        try {
+            while (!feof($handle) && $missing !== []) {
+                $chunk = fread($handle, 65536);
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+                $buffer .= $chunk;
+                foreach (array_keys($missing) as $table) {
+                    if (preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?' . preg_quote($table, '/') . '`?/i', $buffer)) {
+                        unset($missing[$table]);
+                    }
+                }
+                if (strlen($buffer) > 131072) {
+                    $buffer = substr($buffer, -4096);
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
+        return array_keys($missing);
     }
 
     private static function rrmdir(string $dir): void

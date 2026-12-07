@@ -40,6 +40,15 @@ loadEnvFile(__DIR__ . '/../.env');
 $ingressPath = ingress_prefix();
 if ($ingressPath !== '') {
     ob_start(function ($buffer) use ($ingressPath) {
+        foreach (headers_list() as $header) {
+            if (stripos($header, 'Content-Type:') === 0) {
+                $contentType = trim(substr($header, strlen('Content-Type:')));
+                if ($contentType !== '' && stripos($contentType, 'text/html') === false) {
+                    return $buffer;
+                }
+                break;
+            }
+        }
         // href/action/src/srcset
         $buffer = preg_replace(
             '/((?:href|action|src|srcset)\s*=\s*["\'])\/(?![\/\s])/i',

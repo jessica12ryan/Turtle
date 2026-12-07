@@ -203,15 +203,277 @@ class Database
     public static function executeSql(string $sql): void
     {
         foreach (self::splitSql($sql) as $statement) {
-            $trimmed = ltrim($statement);
-            if (str_starts_with($trimmed, '--') || str_starts_with($trimmed, '#')) {
-                continue;
+            self::runSqlStatement($statement);
+        }
+    }
+
+    private static function runSqlStatement(string $statement): void
+    {
+        $trimmed = ltrim($statement);
+        if ($trimmed === '' || str_starts_with($trimmed, '--') || str_starts_with($trimmed, '#')) {
+            return;
+        }
+        // query() + closeCursor() also consumes result sets from stray
+        // SELECTs, so the connection is never left with an unbuffered
+        // statement active (which would break the next query).
+        $result = self::instance()->pdo->query($statement);
+        $result->closeCursor();
+    }
+
+    /** Stream-execute a SQL dump file without loading the whole file into memory. */
+    public static function executeSqlFile(string $path): void
+    {
+        $handle = fopen($path, 'rb');
+        if ($handle === false) {
+            throw new \RuntimeException('Unable to open SQL file.');
+        }
+
+        try {
+            $current = '';
+            $quote = null;
+            $lineComment = false;
+            $blockComment = false;
+            $tail = '';
+
+            while (!feof($handle)) {
+                $chunk = fread($handle, 65536);
+                if ($chunk === false) {
+                    throw new \RuntimeException('Unable to read SQL file.');
+                }
+                if ($chunk === '') {
+                    break;
+                }
+                $buf = $tail . $chunk;
+                $tail = '';
+                $len = strlen($buf);
+                $i = 0;
+                while ($i < $len) {
+                    $char = $buf[$i];
+                    $next = ($i + 1 < $len) ? $buf[$i + 1] : null;
+
+                    if ($lineComment) {
+                        if ($char === "\n") {
+                            $current .= "\n";
+                            $lineComment = false;
+                        }
+                        $i++;
+                        continue;
+                    }
+                    if ($blockComment) {
+                        if ($char === '*' && $next === null) {
+                            $tail = '*';
+                            break;
+                        }
+                        if ($char === '*' && $next === '/') {
+                            $i += 2;
+                            $blockComment = false;
+                            continue;
+                        }
+                        $i++;
+                        continue;
+                    }
+                    if ($quote !== null) {
+                        if ($next === null) {
+                            $tail = substr($buf, $i);
+                            break;
+                        }
+                        $current .= $char;
+                        if ($char === '\\') {
+                            $current .= $next;
+                            $i += 2;
+                            continue;
+                        }
+                        if ($char === $quote) {
+                            if ($next === $quote) {
+                                $current .= $next;
+                                $i += 2;
+                                continue;
+                            }
+                            $quote = null;
+                        }
+                        $i++;
+                        continue;
+                    }
+
+                    if (($char === '-' || $char === '/') && $next === null) {
+                        $tail = $char;
+                        break;
+                    }
+
+                    if ($char === '-' && $next === '-') {
+                        $third = ($i + 2 < $len) ? $buf[$i + 2] : null;
+                        if ($third === null) {
+                            $tail = substr($buf, $i);
+                            break;
+                        }
+                        if (ctype_space($third)) {
+                            $lineComment = true;
+                            $i += 2;
+                            continue;
+                        }
+                    }
+                    if ($char === '#') {
+                        $lineComment = true;
+                        $i++;
+                        continue;
+                    }
+                    if ($char === '/' && $next === '*') {
+                        $blockComment = true;
+                        $i += 2;
+                        continue;
+                    }
+                    if ($char === "'" || $char === '"' || $char === '`') {
+                        $quote = $char;
+                        $current .= $char;
+                        $i++;
+                        continue;
+                    }
+                    if ($char === ';') {
+                        $statement = trim($current);
+                        if ($statement !== '') {
+                            self::runSqlStatement($statement);
+                        }
+                        $current = '';
+                        $i++;
+                        continue;
+                    }
+
+                    $current .= $char;
+                    $i++;
+                }
             }
-            // query() + closeCursor() also consumes result sets from stray
-            // SELECTs, so the connection is never left with an unbuffered
-            // statement active (which would break the next query).
-            $result = self::instance()->pdo->query($statement);
-            $result->closeCursor();
+
+            if ($tail !== '') {
+                $buf = $tail;
+                $len = strlen($buf);
+                $i = 0;
+                while ($i < $len) {
+                    $char = $buf[$i];
+                    $next = ($i + 1 < $len) ? $buf[$i + 1] : null;
+                    if ($lineComment) {
+                        if ($char === "\n") {
+                            $current .= "\n";
+                            $lineComment = false;
+                        }
+                        $i++;
+                        continue;
+                    }
+                    if ($blockComment) {
+                        if ($char === '*' && $next === '/') {
+                            $i += 2;
+                            $blockComment = false;
+                            continue;
+                        }
+                        $i++;
+                        continue;
+                    }
+                    if ($quote !== null) {
+                        $current .= $char;
+                        if ($char === '\\' && $next !== null) {
+                            $current .= $next;
+                            $i += 2;
+                            continue;
+                        }
+                        if ($char === $quote) {
+                            if ($next === $quote) {
+                                $current .= $next;
+                                $i += 2;
+                                continue;
+                            }
+                            $quote = null;
+                        }
+                        $i++;
+                        continue;
+                    }
+                    if ($char === '-' && $next === '-' && ($i + 2 >= $len || ctype_space($buf[$i + 2]))) {
+                        $lineComment = true;
+                        $i += 2;
+                        continue;
+                    }
+                    if ($char === '#') {
+                        $lineComment = true;
+                        $i++;
+                        continue;
+                    }
+                    if ($char === '/' && $next === '*') {
+                        $blockComment = true;
+                        $i += 2;
+                        continue;
+                    }
+                    if ($char === "'" || $char === '"' || $char === '`') {
+                        $quote = $char;
+                        $current .= $char;
+                        $i++;
+                        continue;
+                    }
+                    if ($char === ';') {
+                        $statement = trim($current);
+                        if ($statement !== '') {
+                            self::runSqlStatement($statement);
+                        }
+                        $current = '';
+                        $i++;
+                        continue;
+                    }
+                    $current .= $char;
+                    $i++;
+                }
+            }
+
+            $statement = trim($current);
+            if ($statement !== '') {
+                self::runSqlStatement($statement);
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /** Stream a logical backup to a file without building the whole dump in memory. */
+    public static function dumpSqlToFile(string $path): void
+    {
+        $handle = fopen($path, 'wb');
+        if ($handle === false) {
+            throw new \RuntimeException('Unable to open SQL dump file for writing.');
+        }
+
+        try {
+            $pdo = self::instance()->getConnection();
+            $tables = $pdo->query("SHOW TABLES")->fetchAll(\PDO::FETCH_COLUMN);
+
+            fwrite($handle, "-- Turtle Database Backup\n");
+            fwrite($handle, "-- Generated: " . date('Y-m-d H:i:s') . "\n\n");
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS = 0;\n\n");
+
+            foreach ($tables as $table) {
+                $row = $pdo->query("SHOW CREATE TABLE `{$table}`")->fetch(\PDO::FETCH_NUM);
+                fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
+                fwrite($handle, $row[1] . ";\n\n");
+
+                $stmt = $pdo->query("SELECT * FROM `{$table}`");
+                $columns = null;
+                $colList = '';
+                while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
+                    if ($columns === null) {
+                        $columns = array_keys($row);
+                        $colList = '`' . implode('`,`', $columns) . '`';
+                    }
+                    $values = [];
+                    foreach ($columns as $column) {
+                        $value = $row[$column];
+                        $values[] = $value === null ? 'NULL' : $pdo->quote((string)$value);
+                    }
+                    fwrite($handle, "INSERT INTO `{$table}` ({$colList}) VALUES (" . implode(', ', $values) . ");\n");
+                }
+                $stmt->closeCursor();
+                if ($columns !== null) {
+                    fwrite($handle, "\n");
+                }
+            }
+
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS = 1;\n");
+        } finally {
+            fclose($handle);
         }
     }
 

@@ -192,17 +192,9 @@ class DocumentController
 
     private function deleteDocumentFile(array $document): void
     {
-        $filePath = $document['file_path'];
-        $fullPath = str_starts_with($filePath, '/') ? $filePath : base_path($filePath);
-        $allowedBase = realpath(base_path('storage/uploads'));
-        $realFull = realpath($fullPath);
-        if ($realFull !== false && $allowedBase !== false && str_starts_with($realFull, $allowedBase) && file_exists($realFull)) {
-            unlink($realFull);
-        } elseif (file_exists($fullPath)) {
-            $normalized = str_replace('\\', '/', $fullPath);
-            if (str_contains($normalized, 'storage/uploads/')) {
-                @unlink($fullPath);
-            }
+        $realFull = resolve_secure_path((string)($document['file_path'] ?? ''), base_path('storage/uploads'));
+        if ($realFull !== null) {
+            @unlink($realFull);
         }
     }
 }

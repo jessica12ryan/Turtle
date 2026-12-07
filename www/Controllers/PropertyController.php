@@ -638,17 +638,9 @@ class PropertyController
         $this->ensurePhotosTable();
         $photo = Database::fetch("SELECT * FROM property_photos WHERE id = ? AND property_id = ?", [$photoId, $id]);
         if ($photo) {
-            $path = $photo['file_path'];
-            $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
-            $allowedBase = realpath(base_path('storage/uploads/property_photos'));
-            $realFull = realpath($fullPath);
-            if ($realFull !== false && $allowedBase !== false && str_starts_with($realFull, $allowedBase) && file_exists($realFull)) {
-                unlink($realFull);
-            } elseif (file_exists($fullPath)) {
-                $normalized = str_replace('\\', '/', $fullPath);
-                if (str_contains($normalized, 'storage/uploads/property_photos/')) {
-                    @unlink($fullPath);
-                }
+            $realFull = resolve_secure_path((string)($photo['file_path'] ?? ''), base_path('storage/uploads/property_photos'));
+            if ($realFull !== null) {
+                @unlink($realFull);
             }
             Database::execute("DELETE FROM property_photos WHERE id = ?", [$photoId]);
         }

@@ -197,6 +197,37 @@ class SetupController
         }
     }
 
+    /** @param list<string> $requiredTables @return list<string> */
+    private static function missingRestoreTables(string $sqlFile, array $requiredTables): array
+    {
+        $missing = array_fill_keys($requiredTables, true);
+        $handle = @fopen($sqlFile, 'rb');
+        if ($handle === false) {
+            return $requiredTables;
+        }
+        $buffer = '';
+        try {
+            while (!feof($handle) && $missing !== []) {
+                $chunk = fread($handle, 65536);
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+                $buffer .= $chunk;
+                foreach (array_keys($missing) as $table) {
+                    if (preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?' . preg_quote($table, '/') . '`?/i', $buffer)) {
+                        unset($missing[$table]);
+                    }
+                }
+                if (strlen($buffer) > 131072) {
+                    $buffer = substr($buffer, -4096);
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
+        return array_keys($missing);
+    }
+
     public function restore(): void
     {
         // This endpoint exists for restoring a backup on a fresh install,
@@ -249,27 +280,51 @@ class SetupController
             redirect('/setup');
         }
 
-        // Extract SQL dump
-        $sqlContent = $zip->getFromName('database.sql');
-        if ($sqlContent === false) {
+        // Extract SQL dump to a temp file (avoid loading the full dump into memory).
+        $stream = $zip->getStream('database.sql');
+        if ($stream === false) {
             $zip->close();
             unlink($destPath);
             flash('error', __('Backup file is missing database.sql.'));
             redirect('/setup');
         }
 
+        $sqlFile = $dataDir . uniqid('restore_sql_') . '.sql';
+        $out = fopen($sqlFile, 'wb');
+        if ($out === false) {
+            fclose($stream);
+            $zip->close();
+            unlink($destPath);
+            flash('error', __('Could not prepare backup restore.'));
+            redirect('/setup');
+        }
+        stream_copy_to_stream($stream, $out);
+        fclose($out);
+        fclose($stream);
+
         $requiredTables = ['settings', 'users', 'properties', 'payments'];
-        foreach ($requiredTables as $table) {
-            if (!preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?' . preg_quote($table, '/') . '`?/i', $sqlContent)) {
-                $zip->close();
-                unlink($destPath);
-                flash('error', __('Invalid backup file: required table :table is missing.', [':table' => $table]));
-                redirect('/setup');
-            }
+        $missingTables = self::missingRestoreTables($sqlFile, $requiredTables);
+        if ($missingTables !== []) {
+            @unlink($sqlFile);
+            $zip->close();
+            unlink($destPath);
+            flash('error', __('Invalid backup file: required table :table is missing.', [':table' => $missingTables[0]]));
+            redirect('/setup');
         }
 
         $db = Database::instance()->getConnection();
-        $snapshot = \App\Core\Database::dumpSql();
+        $snapshotFile = $dataDir . uniqid('restore_snapshot_') . '.sql';
+        try {
+            \App\Core\Database::dumpSqlToFile($snapshotFile);
+        } catch (\Throwable $e) {
+            @unlink($sqlFile);
+            @unlink($snapshotFile);
+            $zip->close();
+            unlink($destPath);
+            \App\Core\Logger::error('Setup restore snapshot failed: ' . $e->getMessage());
+            flash('error', __('Could not prepare backup restore.'));
+            redirect('/setup');
+        }
         try {
             $db->exec("SET FOREIGN_KEY_CHECKS = 0");
             $tables = $db->query("SHOW TABLES")->fetchAll(\PDO::FETCH_COLUMN);
@@ -277,24 +332,28 @@ class SetupController
                 $db->exec("DROP TABLE IF EXISTS `$table`");
             }
 
-            // Quote-aware splitting; abort on the first failing statement.
-            \App\Core\Database::executeSql($sqlContent);
+            // Quote-aware streaming; abort on the first failing statement.
+            \App\Core\Database::executeSqlFile($sqlFile);
             $db->exec("SET FOREIGN_KEY_CHECKS = 1");
         } catch (\Throwable $e) {
             \App\Core\Logger::error('Setup restore error, replaying snapshot: ' . $e->getMessage());
             try {
                 $db->exec("SET FOREIGN_KEY_CHECKS = 0");
-                \App\Core\Database::executeSql($snapshot);
+                \App\Core\Database::executeSqlFile($snapshotFile);
                 $db->exec("SET FOREIGN_KEY_CHECKS = 1");
             } catch (\Throwable $rollbackError) {
                 \App\Core\Logger::error('Setup restore rollback failed: ' . $rollbackError->getMessage());
             }
+            @unlink($sqlFile);
+            @unlink($snapshotFile);
             $zip->close();
             unlink($destPath);
             flash('error', __('Database restore failed. The previous database was restored; check the error logs for details.'));
             redirect('/setup');
         }
 
+        @unlink($sqlFile);
+        @unlink($snapshotFile);
         $zip->close();
         unlink($destPath);
         // Older archives restore older schemas; migrate them to the current one.
