@@ -38,7 +38,7 @@
                             <?php if (can('tickets.archive')): ?>
                                 <form method="POST" action="/tickets/<?= $ticket['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this ticket. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
                                 </form>
                             <?php endif; ?>
                             <?php if (can('tickets.delete')): ?>
@@ -102,7 +102,7 @@
                                 <?php if (can('tickets.archive')): ?>
                                     <form method="POST" action="/tickets/<?= $ticket['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this ticket. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-600 hover:underline text-sm"><?= __('Archive') ?></button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if (can('tickets.delete')): ?>

@@ -68,7 +68,6 @@
                     <div class="text-sm text-gray-600 dark:text-gray-400 break-words"><span class="text-gray-500 dark:text-gray-400"><?= __('Property') ?>:</span> <?= h($app['property_name'] ?? '—') ?></div>
                     <div class="text-sm text-gray-600 dark:text-gray-400"><span class="text-gray-500 dark:text-gray-400"><?= __('Submitted') ?>:</span> <?= h(display_time($app['created_at'], 'M j, Y')) ?></div>
                     <div class="flex flex-wrap gap-3 pt-1">
-                        <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline text-sm" data-tooltip="<?= __('View this item') ?>"><?= __('View') ?></a>
                         <?php if (!$app['archived_at']): ?>
                             <?php if (can('applications.archive')): ?>
                                 <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
@@ -83,12 +82,12 @@
                                     <button type="submit" class="text-green-600 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
                                 </form>
                             <?php endif; ?>
-                            <?php if (can('applications.delete')): ?>
-                                <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
-                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
-                                </form>
-                            <?php endif; ?>
+                        <?php endif; ?>
+                        <?php if (is_admin_user($user ?? \App\Core\Auth::instance()->user())): ?>
+                            <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
+                                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                            </form>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -141,7 +140,6 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 space-x-2 whitespace-nowrap">
-                            <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline text-sm" data-tooltip="<?= __('View this item') ?>"><?= __('View') ?></a>
                             <?php if (!$app['archived_at']): ?>
                                 <?php if (can('applications.archive')): ?>
                                     <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
@@ -156,12 +154,12 @@
                                         <button type="submit" class="text-green-600 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
                                     </form>
                                 <?php endif; ?>
-                                <?php if (can('applications.delete')): ?>
-                                    <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
-                                        <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
-                                    </form>
-                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php if (is_admin_user($user ?? \App\Core\Auth::instance()->user())): ?>
+                                <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                    <button type="submit" class="text-red-600 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                </form>
                             <?php endif; ?>
                         </td>
                     </tr>

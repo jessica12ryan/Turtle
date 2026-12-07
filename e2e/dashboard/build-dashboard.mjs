@@ -1024,15 +1024,27 @@ const html = `<!doctype html>
             + '.table td,.table th,table td,table th{border-color:#2a3642 !important;color:#e5edf5 !important;background-color:#17212b !important;}'
             + 'thead th,thead td{background:#1a2530 !important;color:#e5edf5 !important;}'
             + '.progress{background:#243240 !important;}'
-            + '.table-success,table td.success,table th.success,td.success,th.success{background:#163a2a !important;color:#b7f0d0 !important;}'
-            + '.table-warning,table td.warning,table th.warning,td.warning,th.warning{background:#5a4300 !important;color:#ffe9a8 !important;}'
-            + '.table-danger,table td.danger,table th.danger,td.danger,th.danger{background:#4a1f26 !important;color:#ffd0d6 !important;}'
+            + '.table-success,table td.success,table th.success,td.success,th.success,td.covered-line,tr.success td{background:#163a2a !important;color:#b7f0d0 !important;}'
+            + '.table-warning,table td.warning,table th.warning,td.warning,th.warning,td.warning-line,tr.warning td{background:#5a4300 !important;color:#ffe9a8 !important;}'
+            + '.table-danger,table td.danger,table th.danger,td.danger,th.danger,td.uncovered-line,tr.danger td{background:#4a1f26 !important;color:#ffd0d6 !important;}'
             + '.bg-success,.progress-bar.bg-success{background-color:#1f8a5b !important;color:#fff !important;}'
             + '.bg-warning,.progress-bar.bg-warning{background-color:#d59e0b !important;color:#1f2937 !important;}'
             + '.bg-danger,.progress-bar.bg-danger{background-color:#d83a3a !important;color:#fff !important;}'
             + '.popover,.tooltip,.dropdown-menu{background:#17212b !important;color:#e5edf5 !important;border-color:#2a3642 !important;}'
             + '.octicon{fill:currentColor !important;}'
-            + 'code,pre{background:#1f2b36 !important;color:#e5edf5 !important;}';
+            + 'code,pre{background:#1f2b36 !important;color:#e5edf5 !important;}'
+            + '.source table,.source tbody,.source tr,.source td,.source th{background:#17212b !important;color:#e5edf5 !important;border-color:#2a3642 !important;}'
+            + 'td.lineNumber,th.lineNumber,.line-number{background:#1a2530 !important;color:#9fb3c8 !important;}'
+            + 'td.lineCoverage,th.lineCoverage{background:#1a2530 !important;color:#9fb3c8 !important;}'
+            + 'span.success,span.covered{background:#163a2a !important;color:#b7f0d0 !important;}'
+            + 'span.warning{background:#5a4300 !important;color:#ffe9a8 !important;}'
+            + 'span.danger,span.uncovered{background:#4a1f26 !important;color:#ffd0d6 !important;}'
+            + 'pre .keyword,code .keyword{color:#93c5fd !important;}'
+            + 'pre .comment,code .comment{color:#8b9eb0 !important;}'
+            + 'pre .string,code .string{color:#86efac !important;}'
+            + 'pre .default,code .default,pre .html,code .html{color:#e5edf5 !important;}'
+            + '.token-keyword{color:#93c5fd !important;}.token-string{color:#86efac !important;}.token-comment{color:#8b9eb0 !important;}'
+            + '.text-muted,small,.small{color:#a8b8c8 !important;}';
         } else {
           style.textContent = ':root{color-scheme:light !important;} html,body{background:#ffffff !important;color:#1f2937 !important;} a{color:#2563eb !important;}';
         }

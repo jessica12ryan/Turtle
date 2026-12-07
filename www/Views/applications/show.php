@@ -18,7 +18,7 @@ $dnrOverallSeverity = application_dnr_highest_severity($dnrMatches);
     <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><?= __('Application') ?> #<?= $application['id'] ?></h1>
     <div class="flex items-center space-x-3">
         <a href="/applications" class="text-sm text-gray-600 dark:text-gray-400 hover:underline">&larr; <?= __('Back to Applications') ?></a>
-        <?php if (can('applications.delete')): ?>
+        <?php if (is_admin_user(\App\Core\Auth::instance()->user() ?? [])): ?>
             <form method="POST" action="/applications/<?= $application['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                 <button type="submit" class="text-sm text-red-600 hover:text-red-800 hover:underline" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
