@@ -2019,7 +2019,15 @@
     const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
     if(frame && !frame.getAttribute('src')){
       frame.addEventListener('load', () => syncFrameTheme(frame));
-      frame.setAttribute('src', frame.getAttribute('data-frame-src'));
+      const rawSrc = frame.getAttribute('data-frame-src');
+      if(rawSrc){
+        try {
+          const parsed = new URL(rawSrc, location.href);
+          if((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === location.origin){
+            frame.setAttribute('src', parsed.toString());
+          }
+        } catch(e) {}
+      }
     } else if(frame) {
       syncFrameTheme(frame);
       setTimeout(() => resizeFrame(frame), 50);
