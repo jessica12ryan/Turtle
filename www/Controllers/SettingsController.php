@@ -365,7 +365,7 @@ class SettingsController
 
             $rows = Database::fetchAll(
                 "SELECT gc.id AS chat_id, gc.guest_name, gc.guest_email, gc.archived_at, gc.last_activity,
-                        p.name AS property_name, m.body, m.created_at, m.sender_type,
+                        p.name AS property_name, m.id AS message_id, m.body, m.created_at, m.sender_type,
                         u.name AS staff_name
                  FROM guest_chats gc
                  JOIN properties p ON p.id = gc.property_id
@@ -376,6 +376,7 @@ class SettingsController
                 []
             );
 
+            $guestChatGroups = [];
             $guestConversations = [];
             $matchedRows = [];
             foreach ($rows as $row) {
@@ -387,10 +388,14 @@ class SettingsController
                 }
                 $matchedRows[] = $row;
                 $chatId = (int)$row['chat_id'];
+                $emailKey = mb_strtolower((string)$row['guest_email']);
+
                 if (!isset($guestConversations[$chatId])) {
                     $guestConversations[$chatId] = [
                         'key' => (string)$chatId,
+                        'chat_id' => $chatId,
                         'name' => $row['guest_name'] . ' — ' . $row['property_name'],
+                        'guest_name' => (string)$row['guest_name'],
                         'email' => (string)$row['guest_email'],
                         'property' => (string)$row['property_name'],
                         'archived' => !empty($row['archived_at']),
@@ -400,18 +405,49 @@ class SettingsController
                     ];
                 }
                 $guestConversations[$chatId]['count']++;
+
+                if (!isset($guestChatGroups[$emailKey])) {
+                    $guestChatGroups[$emailKey] = [
+                        'email' => (string)$row['guest_email'],
+                        'last_activity' => (string)$row['last_activity'],
+                        'count' => 0,
+                        'chats' => [],
+                    ];
+                }
+                $guestChatGroups[$emailKey]['count']++;
+                if (strcmp((string)$row['last_activity'], (string)$guestChatGroups[$emailKey]['last_activity']) > 0) {
+                    $guestChatGroups[$emailKey]['last_activity'] = (string)$row['last_activity'];
+                }
+                if (!isset($guestChatGroups[$emailKey]['chats'][$chatId])) {
+                    $guestChatGroups[$emailKey]['chats'][$chatId] = $guestConversations[$chatId];
+                } else {
+                    $guestChatGroups[$emailKey]['chats'][$chatId]['count'] = $guestConversations[$chatId]['count'];
+                    $guestChatGroups[$emailKey]['chats'][$chatId]['last_body'] = $guestConversations[$chatId]['last_body'];
+                }
             }
+
+            // Normalize grouped chats into list form (most recent first)
+            $guestChatGroups = array_values(array_map(static function (array $group): array {
+                $chats = array_values($group['chats']);
+                usort($chats, static fn(array $a, array $b): int => strcmp((string)$b['last_at'], (string)$a['last_at']));
+                $group['chats'] = $chats;
+                return $group;
+            }, $guestChatGroups));
+            usort($guestChatGroups, static fn(array $a, array $b): int => strcmp((string)$b['last_activity'], (string)$a['last_activity']));
 
             $selectedKey = (string)($_GET['conversation'] ?? '');
             if ($selectedKey === '' || !isset($guestConversations[$selectedKey])) {
                 $selectedKey = (string)(array_key_first($guestConversations) ?? '');
             }
             $thread = [];
+            $selectedConversation = $guestConversations[$selectedKey] ?? null;
             foreach ($matchedRows as $row) {
                 if ((string)$row['chat_id'] !== $selectedKey) {
                     continue;
                 }
                 $thread[] = [
+                    'id' => (int)$row['message_id'],
+                    'chat_id' => (int)$row['chat_id'],
                     'from_staff' => $row['sender_type'] === 'staff',
                     'sender_name' => $row['sender_type'] === 'guest'
                         ? (string)$row['guest_name']
@@ -424,7 +460,9 @@ class SettingsController
 
             $data['guestChatSearch'] = $guestSearch;
             $data['guestChatConversations'] = $guestConversations;
+            $data['guestChatGroups'] = $guestChatGroups;
             $data['selectedGuestChat'] = $selectedKey;
+            $data['selectedGuestConversation'] = $selectedConversation;
             $data['guestChatThread'] = $thread;
         }
 

@@ -54,11 +54,27 @@
     const errorEl = document.getElementById('guest-chat-error');
     const csrf = document.getElementById('guest-chat-csrf').value;
     const sendError = <?= json_encode(__('Unable to send message.'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const sendingLabel = <?= json_encode(__('Sending...'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const sendLabel = <?= json_encode(__('Send'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const sendBtn = form.querySelector('button[type="submit"]');
     let lastId = 0;
+    let sending = false;
+
+    function setSending(state) {
+        sending = state;
+        if (sendBtn) {
+            sendBtn.disabled = state;
+            sendBtn.textContent = state ? sendingLabel : sendLabel;
+            sendBtn.classList.toggle('opacity-70', state);
+            sendBtn.classList.toggle('cursor-not-allowed', state);
+        }
+        body.readOnly = state;
+    }
 
     body.addEventListener('keydown', function (event) {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
+            if (sending) return;
             if (form.requestSubmit) form.requestSubmit();
             else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
         }
@@ -106,8 +122,9 @@
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         const message = body.value.trim();
-        if (!message) return;
+        if (!message || sending) return;
         errorEl.classList.add('hidden');
+        setSending(true);
         const data = new URLSearchParams();
         data.append('_csrf', csrf);
         data.append('body', message);
@@ -130,6 +147,9 @@
         } catch (e) {
             errorEl.textContent = sendError;
             errorEl.classList.remove('hidden');
+        } finally {
+            setSending(false);
+            body.focus();
         }
     });
 

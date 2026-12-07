@@ -14,6 +14,22 @@ use App\Core\View;
  */
 class GuestChatController
 {
+    private function safeReturnTo(string $fallback): string
+    {
+        $candidate = trim((string) ($_POST['return_to'] ?? ''));
+        if ($candidate === '') {
+            return $fallback;
+        }
+        // Allow only internal app paths to settings/guest-chats to avoid open redirects.
+        if (!str_starts_with($candidate, '/settings?tab=guest_chats') && !str_starts_with($candidate, '/guest-chats')) {
+            return $fallback;
+        }
+        if (str_contains($candidate, "\n") || str_contains($candidate, "\r")) {
+            return $fallback;
+        }
+        return $candidate;
+    }
+
     /** @return array<int, array<string, mixed>> */
     private function scopedChats(bool $showArchived = false): array
     {
@@ -109,25 +125,55 @@ class GuestChatController
 
     public function reply(int $id): void
     {
+        $wantsJson = strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+            || str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json');
+
+        $jsonError = static function (string $message, int $status = 400) use ($wantsJson): void {
+            if ($wantsJson) {
+                http_response_code($status);
+                header('Content-Type: application/json');
+                header('Cache-Control: no-store');
+                echo json_encode(['ok' => false, 'error' => $message]);
+                return;
+            }
+            flash('error', $message);
+        };
+
         if (!verify_csrf($_POST['_csrf'] ?? '')) {
-            flash('error', __('Invalid form token. Please try again.'));
-            redirect('/guest-chats/' . $id);
+            $jsonError(__('Invalid form token. Please try again.'), 403);
+            if (!$wantsJson) {
+                redirect('/guest-chats/' . $id);
+            }
+            return;
         }
         $chat = $this->findScoped($id);
         if ($chat === null) {
+            if ($wantsJson) {
+                http_response_code(404);
+                header('Content-Type: application/json');
+                header('Cache-Control: no-store');
+                echo json_encode(['ok' => false, 'error' => __('Conversation not found.')]);
+                return;
+            }
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
         if (!empty($chat['archived_at'])) {
-            flash('error', __('This conversation is archived. Restore it before replying.'));
-            redirect('/guest-chats/' . $id);
+            $jsonError(__('This conversation is archived. Restore it before replying.'), 409);
+            if (!$wantsJson) {
+                redirect('/guest-chats/' . $id);
+            }
+            return;
         }
 
         $body = trim((string) ($_POST['body'] ?? ''));
         if ($body === '' || mb_strlen($body) > 2000) {
-            flash('error', __('Message cannot be empty or too long.'));
-            redirect('/guest-chats/' . $id);
+            $jsonError(__('Message cannot be empty or too long.'), 422);
+            if (!$wantsJson) {
+                redirect('/guest-chats/' . $id);
+            }
+            return;
         }
 
         Database::insert(
@@ -143,6 +189,15 @@ class GuestChatController
         GuestChat::emailStaffReply($chat, $body, $token);
 
         log_activity('guest_chat.replied', "Staff replied to visitor chat #{$id}");
+
+        if ($wantsJson) {
+            $this->markGuestMessagesRead($id);
+            header('Content-Type: application/json');
+            header('Cache-Control: no-store');
+            echo json_encode(['ok' => true, 'messages' => $this->messagesFor($id)]);
+            return;
+        }
+
         flash('success', __('Reply sent.'));
         redirect('/guest-chats/' . $id);
     }
@@ -160,7 +215,8 @@ class GuestChatController
             return;
         }
         if (!empty($chat['archived_at'])) {
-            redirect('/guest-chats');
+            redirect($this->safeReturnTo('/guest-chats'));
+            return;
         }
         Database::execute(
             "UPDATE guest_chats SET archived_at = NOW(), updated_at = NOW() WHERE id = ?",
@@ -168,7 +224,7 @@ class GuestChatController
         );
         log_activity('guest_chat.archived', "Visitor chat #{$id} archived");
         flash('success', __('Guest chat archived successfully.'));
-        redirect('/guest-chats');
+        redirect($this->safeReturnTo('/guest-chats'));
     }
 
     public function restore(int $id): void
@@ -189,7 +245,7 @@ class GuestChatController
         );
         log_activity('guest_chat.restored', "Visitor chat #{$id} restored");
         flash('success', __('Guest chat restored successfully.'));
-        redirect('/guest-chats/' . $id);
+        redirect($this->safeReturnTo('/guest-chats/' . $id));
     }
 
     public function delete(int $id): void
@@ -208,7 +264,47 @@ class GuestChatController
         Database::execute("DELETE FROM guest_chats WHERE id = ?", [$id]);
         log_activity('guest_chat.deleted', "Visitor chat #{$id} deleted");
         flash('success', __('Guest chat deleted successfully.'));
-        redirect('/guest-chats');
+        redirect($this->safeReturnTo('/guest-chats'));
+    }
+
+    public function deleteMessage(int $chatId, int $messageId): void
+    {
+        if (!verify_csrf($_POST['_csrf'] ?? '')) {
+            flash('error', __('Invalid form token. Please try again.'));
+            redirectBack();
+        }
+        $chat = $this->findScoped($chatId);
+        if ($chat === null) {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            return;
+        }
+
+        $message = Database::fetch(
+            "SELECT id FROM guest_chat_messages WHERE id = ? AND chat_id = ?",
+            [$messageId, $chatId]
+        );
+        if ($message === null) {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            return;
+        }
+
+        Database::execute("DELETE FROM guest_chat_messages WHERE id = ? AND chat_id = ?", [$messageId, $chatId]);
+
+        $last = Database::fetch(
+            "SELECT created_at FROM guest_chat_messages WHERE chat_id = ? ORDER BY id DESC LIMIT 1",
+            [$chatId]
+        );
+        if ($last !== null && !empty($last['created_at'])) {
+            Database::execute("UPDATE guest_chats SET last_activity = ?, updated_at = NOW() WHERE id = ?", [$last['created_at'], $chatId]);
+        } else {
+            Database::execute("UPDATE guest_chats SET last_activity = COALESCE(created_at, NOW()), updated_at = NOW() WHERE id = ?", [$chatId]);
+        }
+
+        log_activity('guest_chat.message_deleted', "Deleted message #{$messageId} from visitor chat #{$chatId}");
+        flash('success', __('Message deleted successfully.'));
+        redirect($this->safeReturnTo('/guest-chats/' . $chatId));
     }
 
     private function markGuestMessagesRead(int $chatId): void

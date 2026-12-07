@@ -43,7 +43,16 @@
             <div class="flex <?= $message['mine'] ? 'justify-end' : 'justify-start' ?>" data-message-id="<?= (int) $message['id'] ?>">
                 <div class="max-w-[80%] rounded-lg px-4 py-2 <?= $message['mine'] ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 dark:bg-slate-700 dark:text-slate-100' ?>">
                     <div class="whitespace-pre-wrap break-words text-sm"><?= h($message['body']) ?></div>
-                    <div class="text-[10px] mt-1 opacity-70"><?= h($message['time']) ?></div>
+                    <div class="flex items-center justify-between gap-3 mt-1">
+                        <div class="text-[10px] opacity-70"><?= h($message['time']) ?></div>
+                        <?php if (can('guest_chats.delete')): ?>
+                            <form method="POST" action="/guest-chats/<?= (int) $chat['id'] ?>/messages/<?= (int) $message['id'] ?>/delete" data-confirm="<?= h(__('Delete this message? This cannot be undone.')) ?>">
+                                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                                <input type="hidden" name="return_to" value="<?= h('/guest-chats/' . (int) $chat['id']) ?>">
+                                <button type="submit" class="text-[10px] underline opacity-80 hover:opacity-100"><?= __('Delete') ?></button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
         <?php endforeach; ?>
@@ -60,9 +69,18 @@
 <script nonce="<?= h(csp_nonce()) ?>">
 (function () {
     const chatId = <?= (int) $chat['id'] ?>;
+    const canDelete = <?= can('guest_chats.delete') ? 'true' : 'false' ?>;
+    const csrf = <?= json_encode(csrf_token(), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const deleteLabel = <?= json_encode(__('Delete'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const deleteConfirm = <?= json_encode(__('Delete this message? This cannot be undone.'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const sendError = <?= json_encode(__('Unable to send message.'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const sendingLabel = <?= json_encode(__('Sending...'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
+    const replyLabel = <?= json_encode(__('Reply'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS) ?>;
     const url = (path) => (window.baseUrl || '') + path;
     const list = document.getElementById('guest-chat-messages');
     const form = document.getElementById('guest-chat-reply-form');
+    const body = form ? document.getElementById('guest-chat-reply-body') : null;
+    let sending = false;
 
     function scrollToBottom() {
         list.scrollTop = list.scrollHeight;
@@ -72,16 +90,47 @@
         messages.forEach(function (message) {
             const wrap = document.createElement('div');
             wrap.className = 'flex ' + (message.mine ? 'justify-end' : 'justify-start');
+            wrap.setAttribute('data-message-id', String(message.id));
             const bubble = document.createElement('div');
             bubble.className = 'max-w-[80%] rounded-lg px-4 py-2 ' + (message.mine ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 dark:bg-slate-700 dark:text-slate-100');
             const text = document.createElement('div');
             text.className = 'whitespace-pre-wrap break-words text-sm';
             text.textContent = message.body;
+
+            const meta = document.createElement('div');
+            meta.className = 'flex items-center justify-between gap-3 mt-1';
             const time = document.createElement('div');
-            time.className = 'text-[10px] mt-1 opacity-70';
+            time.className = 'text-[10px] opacity-70';
             time.textContent = message.time;
+            meta.appendChild(time);
+
+            if (canDelete) {
+                const delForm = document.createElement('form');
+                delForm.method = 'POST';
+                delForm.action = url('/guest-chats/' + chatId + '/messages/' + message.id + '/delete');
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '_csrf';
+                csrfInput.value = csrf;
+                const returnInput = document.createElement('input');
+                returnInput.type = 'hidden';
+                returnInput.name = 'return_to';
+                returnInput.value = url('/guest-chats/' + chatId);
+                const btn = document.createElement('button');
+                btn.type = 'submit';
+                btn.className = 'text-[10px] underline opacity-80 hover:opacity-100';
+                btn.textContent = deleteLabel;
+                delForm.appendChild(csrfInput);
+                delForm.appendChild(returnInput);
+                delForm.appendChild(btn);
+                delForm.addEventListener('submit', function (ev) {
+                    if (!confirm(deleteConfirm)) ev.preventDefault();
+                });
+                meta.appendChild(delForm);
+            }
+
             bubble.appendChild(text);
-            bubble.appendChild(time);
+            bubble.appendChild(meta);
             wrap.appendChild(bubble);
             list.appendChild(wrap);
         });
@@ -99,6 +148,44 @@
             }
         } catch (e) {}
     }
+
+    if (form && body) {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const message = body.value.trim();
+            if (!message || sending) return;
+            sending = true;
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = sendingLabel; }
+            const data = new URLSearchParams();
+            data.append('_csrf', csrf);
+            data.append('body', message);
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                    body: data.toString()
+                });
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    alert(payload.error || sendError);
+                    return;
+                }
+                body.value = '';
+                if (window.resetAutoGrow) window.resetAutoGrow(body);
+                if (payload.messages) render(payload.messages);
+                else await poll();
+            } catch (e) {
+                alert(sendError);
+            } finally {
+                sending = false;
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = replyLabel; }
+                body.focus();
+            }
+        });
+    }
+
     scrollToBottom();
     setInterval(poll, 5000);
 })();

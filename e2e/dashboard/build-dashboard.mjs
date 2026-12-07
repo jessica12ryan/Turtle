@@ -892,28 +892,44 @@ const html = `<!doctype html>
     return (mode === 'light' || mode === 'dark') ? mode : systemTheme();
   }
 
-  function resizeFrame(frame){
+  function measureFrameHeight(frame){
+    const doc = frame.contentDocument;
+    if(!doc || !doc.documentElement || !doc.body) return null;
+    const html = doc.documentElement;
+    const body = doc.body;
+    // Measure without collapsing to 0px (collapsing causes parent scroll jump).
+    const h = Math.max(
+      body.scrollHeight, body.offsetHeight,
+      html.scrollHeight, html.offsetHeight, html.clientHeight
+    );
+    const minH = window.innerWidth <= 700 ? 500 : 700;
+    return Math.max(minH, h + 12);
+  }
+
+  function resizeFrame(frame, opts){
     if(frame.__turtleResizing) return;
     frame.__turtleResizing = true;
+    const preserveScroll = !!(opts && opts.preserveScroll);
+    const allowShrink = !!(opts && opts.allowShrink);
+    const parentY = window.scrollY;
     try {
-      const doc = frame.contentDocument;
-      if(!doc || !doc.documentElement) return;
-      const html = doc.documentElement;
-      const body = doc.body;
-      if(!body) return;
-      const prev = frame.style.height;
-      frame.style.height = '0px';
-      frame.style.minHeight = '0px';
-      const h = Math.max(
-        body.scrollHeight, body.offsetHeight,
-        html.scrollHeight, html.offsetHeight, html.clientHeight
-      );
       const minH = window.innerWidth <= 700 ? 500 : 700;
-      const next = Math.max(minH, h + 12);
-      frame.style.minHeight = '';
-      if (Math.abs((parseInt(prev, 10) || 0) - next) <= 2) {
-        frame.style.height = next + 'px';
+      let next = null;
+      if (allowShrink) {
+        // Full remeasure for real navigations: temporarily relax height, measure, restore.
+        const prevHeight = frame.style.height;
+        frame.style.height = minH + 'px';
+        next = measureFrameHeight(frame);
+        if (next == null) { frame.style.height = prevHeight; return; }
       } else {
+        next = measureFrameHeight(frame);
+        if (next == null) return;
+        const prev = parseInt(frame.style.height, 10) || 0;
+        // Only grow during observer/mutation updates to avoid scroll jump.
+        if (prev && next < prev) next = prev;
+      }
+      const prev = parseInt(frame.style.height, 10) || 0;
+      if (Math.abs(prev - next) > 2 || !frame.style.height) {
         frame.style.height = next + 'px';
       }
       frame.setAttribute('scrolling', 'no');
@@ -921,15 +937,16 @@ const html = `<!doctype html>
     } catch (e) {
       // Cross-origin or inaccessible frame; ignore.
     } finally {
+      if (preserveScroll) window.scrollTo(0, parentY);
       frame.__turtleResizing = false;
     }
   }
 
-  function scheduleResize(frame){
+  function scheduleResize(frame, opts){
     try {
       if(frame.__turtleResizePending) cancelAnimationFrame(frame.__turtleResizePending);
-      frame.__turtleResizePending = requestAnimationFrame(() => resizeFrame(frame));
-    } catch(e) { resizeFrame(frame); }
+      frame.__turtleResizePending = requestAnimationFrame(() => resizeFrame(frame, opts || { preserveScroll: true, allowShrink: false }));
+    } catch(e) { resizeFrame(frame, opts || { preserveScroll: true, allowShrink: false }); }
   }
 
   function observeFrameResize(frame){
@@ -953,7 +970,7 @@ const html = `<!doctype html>
     }
   }
 
-  function syncFrameTheme(frame){
+  function syncFrameTheme(frame, opts){
     try {
       const doc = frame.contentDocument;
       if(!doc || !doc.documentElement) return;
@@ -980,7 +997,7 @@ const html = `<!doctype html>
           doc.body.classList.toggle('dark-mode', mode === 'dark');
           doc.body.classList.toggle('light-mode', mode === 'light');
         }
-        style.textContent = ':root{color-scheme:' + mode + ' !important;} html,body{min-height:auto !important;}';
+        style.textContent = ':root{color-scheme:' + mode + ' !important;} html,body{min-height:auto !important;height:auto !important;}';
       } else if(isCoverage){
         if(mode === 'dark'){
           style.textContent = ''
@@ -1011,17 +1028,20 @@ const html = `<!doctype html>
           : ':root{color-scheme:light !important;} html,body{background:#ffffff !important;color:#1f2937 !important;} a{color:#2563eb !important;}';
       }
 
-      resizeFrame(frame);
+      const allowShrink = !!(opts && opts.allowShrink);
+      resizeFrame(frame, { preserveScroll: true, allowShrink });
       observeFrameResize(frame);
-      setTimeout(() => resizeFrame(frame), 50);
-      setTimeout(() => resizeFrame(frame), 250);
+      if (allowShrink) {
+        setTimeout(() => resizeFrame(frame, { preserveScroll: true, allowShrink: true }), 50);
+        setTimeout(() => resizeFrame(frame, { preserveScroll: true, allowShrink: true }), 250);
+      }
     } catch (e) {
       // Cross-origin or inaccessible frame; ignore.
     }
   }
 
   function syncAllFrameThemes(){
-    document.querySelectorAll('iframe.report-frame').forEach(syncFrameTheme);
+    document.querySelectorAll('iframe.report-frame').forEach(frame => syncFrameTheme(frame, { allowShrink: false }));
   }
 
   function applyTheme(m){
@@ -1054,7 +1074,7 @@ const html = `<!doctype html>
     const panel = document.querySelector('[data-tab-panel="'+panelName+'"]');
     const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
     if(frame && !frame.getAttribute('src')){
-      frame.addEventListener('load', () => syncFrameTheme(frame));
+      frame.addEventListener('load', () => syncFrameTheme(frame, { allowShrink: true }));
       const rawSrc = frame.getAttribute('data-frame-src');
       if(rawSrc){
         try {
@@ -1065,8 +1085,8 @@ const html = `<!doctype html>
         } catch(e) {}
       }
     } else if(frame) {
-      syncFrameTheme(frame);
-      setTimeout(() => resizeFrame(frame), 50);
+      syncFrameTheme(frame, { allowShrink: false });
+      setTimeout(() => resizeFrame(frame, { preserveScroll: true, allowShrink: false }), 50);
     }
   }
 
@@ -1139,11 +1159,11 @@ const html = `<!doctype html>
   });
 
   document.querySelectorAll('iframe.report-frame').forEach(frame => {
-    frame.addEventListener('load', () => syncFrameTheme(frame));
+    frame.addEventListener('load', () => syncFrameTheme(frame, { allowShrink: true }));
   });
   window.addEventListener('resize', () => {
     document.querySelectorAll('iframe.report-frame').forEach(frame => {
-      if(frame.getAttribute('src')) resizeFrame(frame);
+      if(frame.getAttribute('src')) resizeFrame(frame, { preserveScroll: true, allowShrink: true });
     });
   });
 

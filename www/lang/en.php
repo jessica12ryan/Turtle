@@ -44,6 +44,7 @@
     'Last Seen:' => 'Last Seen:',
     'Never' => 'Never',
     'Send' => 'Send',
+    'Sending...' => 'Sending...',
     'Online' => 'Online',
     'Offline' => 'Offline',
     'No other users available.' => 'No other users available.',
