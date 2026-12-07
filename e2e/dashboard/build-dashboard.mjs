@@ -454,15 +454,15 @@ const html = `<!doctype html>
   .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; cursor:pointer; }
   .btn:hover { border-color:var(--accent); color:var(--accent); }
   .theme-toggle { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; }
-  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; border-bottom:1px solid var(--line); padding-bottom:10px; }
-  .tab { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer; }
-  .tab:hover { color:var(--ink); border-color:var(--accent); }
-  .tab[aria-selected="true"] { color:var(--accent); border-color:var(--accent); background:var(--note-bg); }
+  .tabs { display:flex; flex-wrap:wrap; gap:0; margin:0 0 20px; border-bottom:1px solid var(--line); }
+  .tab { appearance:none; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--muted); border-radius:0; padding:12px 16px; margin-bottom:-1px; font-size:14px; font-weight:600; cursor:pointer; }
+  .tab:hover { color:var(--ink); background:transparent; }
+  .tab[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); background:transparent; }
   .tab-panel[hidden] { display:none !important; }
-  .subtabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
-  .subtab { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:999px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; }
-  .subtab:hover { color:var(--ink); border-color:var(--accent); }
-  .subtab[aria-selected="true"] { color:var(--accent); border-color:var(--accent); background:var(--note-bg); }
+  .subtabs { display:flex; flex-wrap:wrap; gap:0; margin:0 0 14px; border-bottom:1px solid var(--line); }
+  .subtab { appearance:none; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--muted); border-radius:0; padding:10px 14px; margin-bottom:-1px; font-size:13px; font-weight:600; cursor:pointer; }
+  .subtab:hover { color:var(--ink); }
+  .subtab[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); }
   .subtab-panel[hidden] { display:none !important; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); min-width:0; }
@@ -513,10 +513,9 @@ const html = `<!doctype html>
   .verify-passed { color:var(--pass); font-weight:700; font-size:12px; }
   .verify-failed { color:var(--fail); font-weight:700; font-size:12px; }
   .verify-not_run, .verify-skipped { color:var(--muted); font-weight:700; font-size:12px; }
-  .report-frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-  .report-frame-bar { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--th-bg); flex-wrap:wrap; }
-  .report-frame { width:100%; min-height:75vh; border:0; background:#fff; }
-  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:65vh;} }
+  .report-frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .report-frame { width:100%; height:calc(100vh - 210px); min-height:900px; border:0; display:block; background:var(--card); }
+  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:70vh; height:70vh;} .tab{padding:10px 12px;} }
 </style>
 </head>
 <body>
@@ -826,25 +825,13 @@ const html = `<!doctype html>
   </section>
 
   <section class="tab-panel" role="tabpanel" id="tab-playwright" aria-labelledby="tabbtn-playwright" data-tab-panel="playwright" hidden>
-    <h2>Playwright report</h2>
-    <p class="section-lead">Embedded Playwright HTML report (full report opens in a new tab).</p>
     <div class="report-frame-wrap">
-      <div class="report-frame-bar">
-        <span class="muted">Source: <code>./playwright/index.html</code></span>
-        <a class="btn" href="./playwright/index.html" target="_blank" rel="noopener noreferrer">Open full report</a>
-      </div>
       <iframe class="report-frame" data-frame-src="./playwright/index.html" title="Playwright report" loading="lazy"></iframe>
     </div>
   </section>
 
   <section class="tab-panel" role="tabpanel" id="tab-coverage" aria-labelledby="tabbtn-coverage" data-tab-panel="coverage" hidden>
-    <h2>PHP coverage report</h2>
-    <p class="section-lead">Embedded PHP coverage HTML report (full report opens in a new tab).</p>
     <div class="report-frame-wrap">
-      <div class="report-frame-bar">
-        <span class="muted">Source: <code>./coverage-report/index.html</code></span>
-        <a class="btn" href="./coverage-report/index.html" target="_blank" rel="noopener noreferrer">Open full report</a>
-      </div>
       <iframe class="report-frame" data-frame-src="./coverage-report/index.html" title="PHP coverage report" loading="lazy"></iframe>
     </div>
   </section>
@@ -854,11 +841,64 @@ const html = `<!doctype html>
   const root = document.documentElement;
   const btn = document.getElementById('theme-toggle');
   const key = 'turtle-dashboard-theme';
+
+  function systemTheme(){
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function resolvedTheme(mode){
+    return (mode === 'light' || mode === 'dark') ? mode : systemTheme();
+  }
+
+  function syncFrameTheme(frame){
+    try {
+      const doc = frame.contentDocument;
+      if(!doc || !doc.documentElement) return;
+      const mode = resolvedTheme(window.__dashTheme || 'system');
+      doc.documentElement.setAttribute('data-theme', mode);
+      doc.documentElement.style.colorScheme = mode;
+      if(doc.body) doc.body.style.colorScheme = mode;
+
+      let style = doc.getElementById('turtle-dashboard-theme-bridge');
+      if(!style){
+        style = doc.createElement('style');
+        style.id = 'turtle-dashboard-theme-bridge';
+        (doc.head || doc.documentElement).appendChild(style);
+      }
+      if(mode === 'dark'){
+        style.textContent = ''
+          + ':root { color-scheme: dark !important; }'
+          + 'html, body { background:#0f1720 !important; color:#e5edf5 !important; }'
+          + '.breadcrumb, .container, .container-fluid, header, footer, .table, table, .card, .progress, .list-group-item, .bg-light { background-color:#17212b !important; color:#e5edf5 !important; border-color:#2a3642 !important; }'
+          + 'a { color:#7db7ff !important; }'
+          + 'table, th, td { border-color:#2a3642 !important; }'
+          + 'th { background:#1a2530 !important; color:#e5edf5 !important; }'
+          + 'tr, .covered-by-large-tests, .covered-by-small-tests, .covered-by-medium-tests { color:#e5edf5 !important; }'
+          + '.danger, .warning, .success, .table-danger, .table-warning, .table-success { color:#111 !important; }'
+          + '.popover, .tooltip, .dropdown-menu { background:#17212b !important; color:#e5edf5 !important; border-color:#2a3642 !important; }'
+          + 'body { --color-canvas-default:#0f1720; --color-canvas-subtle:#17212b; --color-fg-default:#e5edf5; --color-fg-muted:#9aa8b5; --color-border-default:#2a3642; --color-border-muted:#2a3642; }'
+          + 'input, select, textarea, button { color-scheme: dark; }';
+      } else {
+        style.textContent = ':root { color-scheme: light !important; } html, body { background:#ffffff !important; color:#1f2937 !important; } a { color:#2563eb; }';
+      }
+    } catch (e) {
+      // Cross-origin or inaccessible frame; ignore.
+    }
+  }
+
+  function syncAllFrameThemes(){
+    document.querySelectorAll('iframe.report-frame').forEach(syncFrameTheme);
+  }
+
   function applyTheme(m){
+    window.__dashTheme = m;
+    const resolved = resolvedTheme(m);
     if(m === 'light' || m === 'dark') root.setAttribute('data-theme', m);
     else root.removeAttribute('data-theme');
+    root.style.colorScheme = resolved;
     if(btn) btn.textContent = 'Theme: ' + (m === 'light' ? 'Light' : m === 'dark' ? 'Dark' : 'System');
+    syncAllFrameThemes();
   }
+
   let mode = 'system';
   try { mode = localStorage.getItem(key) || 'system'; } catch(e) {}
   if(!['light','dark','system'].includes(mode)) mode = 'system';
@@ -868,6 +908,23 @@ const html = `<!doctype html>
     try { localStorage.setItem(key, mode); } catch(e) {}
     applyTheme(mode);
   });
+  if(window.matchMedia){
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => { if((window.__dashTheme || 'system') === 'system') applyTheme('system'); };
+    if(mq.addEventListener) mq.addEventListener('change', onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  }
+
+  function loadFrameIfNeeded(panelName){
+    const panel = document.querySelector('[data-tab-panel="'+panelName+'"]');
+    const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
+    if(frame && !frame.getAttribute('src')){
+      frame.addEventListener('load', () => syncFrameTheme(frame));
+      frame.setAttribute('src', frame.getAttribute('data-frame-src'));
+    } else if(frame) {
+      syncFrameTheme(frame);
+    }
+  }
 
   function selectTab(name, opts){
     const tabs = Array.from(document.querySelectorAll('[data-tab]'));
@@ -879,11 +936,7 @@ const html = `<!doctype html>
       t.tabIndex = on ? 0 : -1;
     });
     panels.forEach(p => { p.hidden = p.dataset.tabPanel !== name; });
-    if(name === 'playwright' || name === 'coverage'){
-      const panel = document.querySelector('[data-tab-panel="'+name+'"]');
-      const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
-      if(frame && !frame.getAttribute('src')) frame.setAttribute('src', frame.getAttribute('data-frame-src'));
-    }
+    if(name === 'playwright' || name === 'coverage') loadFrameIfNeeded(name);
     if(opts && opts.updateHash){
       const url = new URL(location.href);
       url.hash = name === 'overview' ? '' : 'tab=' + encodeURIComponent(name);
@@ -934,16 +987,15 @@ const html = `<!doctype html>
     link.addEventListener('click', (e) => {
       if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      selectTab(link.getAttribute('data-tab-target') || 'overview', {updateHash:true, scroll:true});
-      // Refresh behavior: also reload when already on overview/home to satisfy "refresh".
-      // Use a short flag to avoid loops.
-      if((link.getAttribute('data-tab-target') || 'overview') === 'overview') {
-        const url = new URL(location.href);
-        url.hash = '';
-        history.replaceState(null, '', url.toString());
-        location.reload();
-      }
+      const url = new URL(location.href);
+      url.hash = '';
+      history.replaceState(null, '', url.toString());
+      location.reload();
     });
+  });
+
+  document.querySelectorAll('iframe.report-frame').forEach(frame => {
+    frame.addEventListener('load', () => syncFrameTheme(frame));
   });
 
   const hash = (location.hash || '').replace(/^#/, '');
@@ -962,7 +1014,7 @@ const html = `<!doctype html>
     el.title = iso + ' (UTC)';
   });
 })();
-</script>
+</script></script>
 </body>
 </html>`;
 fs.writeFileSync(path.join(outDir, 'index.html'), html);

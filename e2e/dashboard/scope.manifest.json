@@ -509,7 +509,18 @@
         "trigger": "A staff user assigns or reassigns a ticket.",
         "receivers": "The assigned user only.",
         "scope": "Only the assignee receives it. The assignee's role must be enabled for the event (custom prefs) or allowed by default.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testTicketAssignedNotificationTargetsOnlyAssignee"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testNotifyInAppRespectsDefaultAndCustomPreferences"
+          }
+        ]
       },
       {
         "event": "ticket_comment",
@@ -541,7 +552,18 @@
         "trigger": "A ticket's status is changed.",
         "receivers": "The ticket's tenant (ticket owner).",
         "scope": "Only the tenant on the ticket receives it. Requires tenant role to be enabled for this event.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testTicketStatusUpdatedNotificationTargetsOnlyTicketTenant"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testNotifyInAppRespectsDefaultAndCustomPreferences"
+          }
+        ]
       },
       {
         "event": "new_message",
@@ -549,7 +571,13 @@
         "trigger": "A direct message or group message is sent.",
         "receivers": "Direct message: the other participant. Group message: all group members except the sender.",
         "scope": "Conversation participants only. Each recipient is checked against role/event notification preferences.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testNewMessageNotificationTargetsRecipientOnly"
+          }
+        ]
       },
       {
         "event": "document_uploaded",
@@ -557,7 +585,13 @@
         "trigger": "A lease document is uploaded for a property lease.",
         "receivers": "Active tenants on the property.",
         "scope": "Only active (not moved out) property tenants. Each tenant is checked against role/event notification preferences.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly"
+          }
+        ]
       },
       {
         "event": "staff_welcome",
@@ -565,7 +599,13 @@
         "trigger": "An admin/staff manager creates a new staff account.",
         "receivers": "The newly created staff user.",
         "scope": "Only the new user. In-app notification is created for the created account.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testWelcomeNotificationsTargetCreatedUserOnly"
+          }
+        ]
       },
       {
         "event": "tenant_welcome",
@@ -573,7 +613,13 @@
         "trigger": "A tenant account is created directly or when an application is accepted.",
         "receivers": "The newly created tenant user.",
         "scope": "Only the new tenant user. In-app notification is created for the created account.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testWelcomeNotificationsTargetCreatedUserOnly"
+          }
+        ]
       },
       {
         "event": "password_reset",
@@ -653,6 +699,11 @@
             "type": "playwright",
             "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
           }
         ]
       },
@@ -676,7 +727,13 @@
         "trigger": "Scheduled reminder check runs and a PM item is due in 14, 7, or 0 days.",
         "receivers": "Property managers and maintenance staff with property access (per role/event preferences).",
         "scope": "Property access required; tenant-only users excluded. Deduped by item/user/channel/offset/due date log so reminders are not resent.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware"
+          }
+        ]
       }
     ],
     "email": [
@@ -793,6 +850,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testPropertyEmailRecipientsUseActualRecipientRoleAndFallback"
           }
         ]
       },
@@ -807,6 +869,11 @@
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
             "name": "testTenantIsNeverAPropertyNotificationRecipient"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
           }
         ]
       },
@@ -821,6 +888,11 @@
             "type": "playwright",
             "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
           }
         ]
       },
@@ -880,7 +952,13 @@
         "trigger": "Scheduled PM reminder check finds an item due in 14, 7, or 0 days.",
         "receivers": "PM/maintenance users with property access and valid email.",
         "scope": "Property access required; tenant-only excluded. Deduped by item/user/channel/offset/due date log.",
-        "verifications": []
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware"
+          }
+        ]
       }
     ]
   }

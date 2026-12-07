@@ -30,15 +30,15 @@
   .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; cursor:pointer; }
   .btn:hover { border-color:var(--accent); color:var(--accent); }
   .theme-toggle { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; }
-  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; border-bottom:1px solid var(--line); padding-bottom:10px; }
-  .tab { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer; }
-  .tab:hover { color:var(--ink); border-color:var(--accent); }
-  .tab[aria-selected="true"] { color:var(--accent); border-color:var(--accent); background:var(--note-bg); }
+  .tabs { display:flex; flex-wrap:wrap; gap:0; margin:0 0 20px; border-bottom:1px solid var(--line); }
+  .tab { appearance:none; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--muted); border-radius:0; padding:12px 16px; margin-bottom:-1px; font-size:14px; font-weight:600; cursor:pointer; }
+  .tab:hover { color:var(--ink); background:transparent; }
+  .tab[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); background:transparent; }
   .tab-panel[hidden] { display:none !important; }
-  .subtabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
-  .subtab { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:999px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; }
-  .subtab:hover { color:var(--ink); border-color:var(--accent); }
-  .subtab[aria-selected="true"] { color:var(--accent); border-color:var(--accent); background:var(--note-bg); }
+  .subtabs { display:flex; flex-wrap:wrap; gap:0; margin:0 0 14px; border-bottom:1px solid var(--line); }
+  .subtab { appearance:none; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--muted); border-radius:0; padding:10px 14px; margin-bottom:-1px; font-size:13px; font-weight:600; cursor:pointer; }
+  .subtab:hover { color:var(--ink); }
+  .subtab[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); }
   .subtab-panel[hidden] { display:none !important; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); min-width:0; }
@@ -89,10 +89,9 @@
   .verify-passed { color:var(--pass); font-weight:700; font-size:12px; }
   .verify-failed { color:var(--fail); font-weight:700; font-size:12px; }
   .verify-not_run, .verify-skipped { color:var(--muted); font-weight:700; font-size:12px; }
-  .report-frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-  .report-frame-bar { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--th-bg); flex-wrap:wrap; }
-  .report-frame { width:100%; min-height:75vh; border:0; background:#fff; }
-  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:65vh;} }
+  .report-frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .report-frame { width:100%; height:calc(100vh - 210px); min-height:900px; border:0; display:block; background:var(--card); }
+  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:70vh; height:70vh;} .tab{padding:10px 12px;} }
 </style>
 </head>
 <body>
@@ -108,7 +107,7 @@
     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Theme: System</button>
   </div>
   <div class="meta">
-    <span>Last run: <strong><time data-iso="2026-12-07T06:31:20.217Z">2026-12-07T06:31:20.217Z</time></strong></span>
+    <span>Last run: <strong><time data-iso="2026-12-07T07:00:47.552Z">2026-12-07T07:00:47.552Z</time></strong></span>
     
     
     
@@ -135,15 +134,17 @@
     <div class="card">
       <h3>Playwright E2E</h3>
       <div class="big"><span class="kpi-pass">80</span> / 80 passed</div>
-      <div class="small">0 failed · 0 skipped · 0 flaky · 3m 5s</div>
+      <div class="small">0 failed · 0 skipped · 0 flaky · 2m 34s</div>
     </div>
     <div class="card">
       <h3>PHPUnit</h3>
-      <div class="big muted">—</div><div class="small">No PHPUnit report loaded for this run.</div>
+      <div class="big"><span class="kpi-pass">343</span> / 343 passed</div>
+      <div class="small">0 failures · 0 errors · 0 skipped</div>
     </div>
     <div class="card">
       <h3>PHP code coverage</h3>
-      <div class="big muted">—</div><div class="small">No PHP coverage report loaded for this run. (Expected <code>coverage/clover.xml</code> or <code>coverage/coverage-summary.json</code>.)</div>
+      <div class="big">67.7%</div>
+      <div class="small">Lines: 2631 / 3888 · Functions: 53.5%</div>
     </div>
     <div class="card">
       <h3>Functional coverage (app areas)</h3>
@@ -153,7 +154,7 @@
     <div class="card">
       <h3>Stability (last 10 runs)</h3>
       <div class="big"><span class="kpi-pass">10</span> / 10</div>
-      <div class="small">0 failed runs · Last green: 2026-12-07T06:31:20.217Z</div>
+      <div class="small">0 failed runs · Last green: 2026-12-07T07:00:47.552Z</div>
     </div>
   </div>
 
@@ -247,7 +248,11 @@
   <table>
     <thead><tr><th>Suite</th><th>Tests</th><th>Failures</th><th>Errors</th><th>Skipped</th><th>Assertions</th></tr></thead>
     <tbody>
-      <tr><td colspan="6" class="muted">No PHPUnit suite breakdown available.</td></tr>
+      <tr>
+        <td>Unit</td><td>204</td><td>0</td><td>0</td><td>0</td><td>688</td>
+      </tr><tr>
+        <td>Integration</td><td>139</td><td>0</td><td>0</td><td>0</td><td>613</td>
+      </tr>
     </tbody>
   </table>
   </div>
@@ -258,7 +263,11 @@
   <table>
     <thead><tr><th>Directory</th><th>Line coverage</th><th>Lines covered</th><th>Uncovered lines</th></tr></thead>
     <tbody>
-      <tr><td colspan="4" class="muted">No coverage report loaded.</td></tr>
+      <tr>
+        <td><code>www/Core</code></td><td>64.6%</td><td>1662 / 2573</td><td>911</td>
+      </tr><tr>
+        <td><code>www/functions.php</code></td><td>73.7%</td><td>969 / 1315</td><td>346</td>
+      </tr>
     </tbody>
   </table>
   </div>
@@ -275,168 +284,168 @@
         <td>21</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 21s</td>
+        <td>1m 9s</td>
       </tr><tr>
         <td>Sign in, sign out &amp; password recovery</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>26</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 26s</td>
+        <td>1m 14s</td>
       </tr><tr>
         <td>Public listings &amp; guest conversations</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>24</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 23s</td>
+        <td>1m 10s</td>
       </tr><tr>
         <td>Rental applications</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>37</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 37s</td>
+        <td>1m 20s</td>
       </tr><tr>
         <td>Home dashboard</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>29</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 42s</td>
+        <td>1m 26s</td>
       </tr><tr>
         <td>Properties &amp; photos</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>34</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 34s</td>
+        <td>1m 19s</td>
       </tr><tr>
         <td>Tenants</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>34</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 34s</td>
+        <td>1m 19s</td>
       </tr><tr>
         <td>Leases &amp; documents</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>27</td>
         <td>0</td>
         <td>0</td>
-        <td>52s</td>
+        <td>39s</td>
       </tr><tr>
         <td>Rent &amp; payments</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>31</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 30s</td>
+        <td>1m 15s</td>
       </tr><tr>
         <td>Maintenance tickets</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>35</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 34s</td>
+        <td>1m 18s</td>
       </tr><tr>
         <td>Staff management</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>27</td>
         <td>0</td>
         <td>0</td>
-        <td>52s</td>
+        <td>39s</td>
       </tr><tr>
         <td>Resources &amp; do-not-rent</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>35</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 34s</td>
+        <td>1m 18s</td>
       </tr><tr>
         <td>Calendar &amp; preventive maintenance</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>31</td>
         <td>0</td>
         <td>0</td>
-        <td>57s</td>
+        <td>42s</td>
       </tr><tr>
         <td>Messages &amp; notifications</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>32</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 31s</td>
+        <td>1m 16s</td>
       </tr><tr>
         <td>Guest chat inbox (staff)</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>40</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 41s</td>
+        <td>1m 23s</td>
       </tr><tr>
         <td>Profile &amp; avatar</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>20</td>
         <td>0</td>
         <td>0</td>
-        <td>51s</td>
+        <td>38s</td>
       </tr><tr>
         <td>Admin settings, backup &amp; logs</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>25</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 24s</td>
+        <td>1m 12s</td>
       </tr><tr>
         <td>Updates (safe check)</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>21</td>
         <td>0</td>
         <td>0</td>
-        <td>47s</td>
+        <td>36s</td>
       </tr><tr>
         <td>View As (impersonation)</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>21</td>
         <td>0</td>
         <td>0</td>
-        <td>56s</td>
+        <td>41s</td>
       </tr><tr>
         <td>Role access boundaries</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>29</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 9s</td>
+        <td>54s</td>
       </tr><tr>
         <td>Accessibility smoke (key pages)</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>19</td>
         <td>0</td>
         <td>0</td>
-        <td>52s</td>
+        <td>42s</td>
       </tr><tr>
         <td>Security (CSRF / auth guards)</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>22</td>
         <td>0</td>
         <td>0</td>
-        <td>49s</td>
+        <td>39s</td>
       </tr><tr>
         <td>Guest chat</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>34</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 0s</td>
+        <td>45s</td>
       </tr><tr>
         <td>Rent / maintenance operations</td>
         <td><span class="badge b-pass">PASS</span></td>
         <td>34</td>
         <td>0</td>
         <td>0</td>
-        <td>1m 2s</td>
+        <td>47s</td>
       </tr>
     </tbody>
   </table>
@@ -453,7 +462,7 @@
         <td>0</td>
         <td>0</td>
         <td>4</td>
-        <td>38s</td>
+        <td>36s</td>
       </tr><tr>
         <td><code>10-public.spec.ts</code></td>
         <td>2</td>
@@ -467,7 +476,7 @@
         <td>0</td>
         <td>0</td>
         <td>4</td>
-        <td>5s</td>
+        <td>4s</td>
       </tr><tr>
         <td><code>12-profile.spec.ts</code></td>
         <td>1</td>
@@ -488,7 +497,7 @@
         <td>0</td>
         <td>0</td>
         <td>1</td>
-        <td>1s</td>
+        <td>0s</td>
       </tr><tr>
         <td><code>15-accessibility.spec.ts</code></td>
         <td>2</td>
@@ -502,28 +511,28 @@
         <td>0</td>
         <td>0</td>
         <td>2</td>
-        <td>4s</td>
+        <td>3s</td>
       </tr><tr>
         <td><code>20-role-resident.spec.ts</code></td>
         <td>2</td>
         <td>0</td>
         <td>0</td>
         <td>2</td>
-        <td>5s</td>
+        <td>4s</td>
       </tr><tr>
         <td><code>21-role-maintenance.spec.ts</code></td>
         <td>2</td>
         <td>0</td>
         <td>0</td>
         <td>2</td>
-        <td>5s</td>
+        <td>3s</td>
       </tr><tr>
         <td><code>22-role-manager.spec.ts</code></td>
         <td>2</td>
         <td>0</td>
         <td>0</td>
         <td>2</td>
-        <td>6s</td>
+        <td>5s</td>
       </tr><tr>
         <td><code>23-role-landlord.spec.ts</code></td>
         <td>2</td>
@@ -544,21 +553,21 @@
         <td>0</td>
         <td>0</td>
         <td>10</td>
-        <td>9s</td>
+        <td>6s</td>
       </tr><tr>
         <td><code>32-impersonation.spec.ts</code></td>
         <td>4</td>
         <td>0</td>
         <td>0</td>
         <td>4</td>
-        <td>12s</td>
+        <td>8s</td>
       </tr><tr>
         <td><code>33-admin-lifecycle.spec.ts</code></td>
         <td>4</td>
         <td>0</td>
         <td>0</td>
         <td>4</td>
-        <td>5s</td>
+        <td>3s</td>
       </tr><tr>
         <td><code>34-access-control.spec.ts</code></td>
         <td>4</td>
@@ -572,7 +581,7 @@
         <td>0</td>
         <td>0</td>
         <td>3</td>
-        <td>5s</td>
+        <td>4s</td>
       </tr><tr>
         <td><code>36-auth-lifecycle.spec.ts</code></td>
         <td>1</td>
@@ -593,7 +602,7 @@
         <td>0</td>
         <td>0</td>
         <td>2</td>
-        <td>2s</td>
+        <td>1s</td>
       </tr><tr>
         <td><code>39-public-application.spec.ts</code></td>
         <td>1</td>
@@ -621,7 +630,7 @@
         <td>0</td>
         <td>0</td>
         <td>3</td>
-        <td>3s</td>
+        <td>2s</td>
       </tr><tr>
         <td><code>51-matrix-tenant.spec.ts</code></td>
         <td>3</td>
@@ -642,21 +651,21 @@
         <td>0</td>
         <td>0</td>
         <td>3</td>
-        <td>9s</td>
+        <td>7s</td>
       </tr><tr>
         <td><code>54-matrix-landlord.spec.ts</code></td>
         <td>3</td>
         <td>0</td>
         <td>0</td>
         <td>3</td>
-        <td>10s</td>
+        <td>7s</td>
       </tr><tr>
         <td><code>55-matrix-admin.spec.ts</code></td>
         <td>2</td>
         <td>0</td>
         <td>0</td>
         <td>2</td>
-        <td>10s</td>
+        <td>6s</td>
       </tr>
     </tbody>
   </table>
@@ -682,12 +691,12 @@
       <tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>00-smoke.spec.ts</code><div>fresh install: setup, navigation, ticket, email and re-login</div></td>
-        <td>25s</td>
+        <td>23s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>00-smoke.spec.ts</code><div>AI assistant can be enabled and a chat created</div></td>
-        <td>2s</td>
+        <td>3s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -717,7 +726,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>11-auth.spec.ts</code><div>forgot password sends reset email and reset link works</div></td>
-        <td>3s</td>
+        <td>2s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -742,7 +751,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>14-responsive.spec.ts</code><div>public listings and login render on mobile viewport</div></td>
-        <td>1s</td>
+        <td>0s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -757,7 +766,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>16-ui-modes.spec.ts</code><div>dark mode renders key pages</div></td>
-        <td>3s</td>
+        <td>2s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -767,17 +776,17 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>20-role-resident.spec.ts</code><div>resident can sign in and use allowed areas</div></td>
-        <td>4s</td>
-        <td><span class="muted">—</span></td>
-      </tr><tr>
-        <td><span class="badge b-pass">PASS</span></td>
-        <td><code>20-role-resident.spec.ts</code><div>resident cannot access admin/staff management pages</div></td>
         <td>2s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
+        <td><code>20-role-resident.spec.ts</code><div>resident cannot access admin/staff management pages</div></td>
+        <td>1s</td>
+        <td><span class="muted">—</span></td>
+      </tr><tr>
+        <td><span class="badge b-pass">PASS</span></td>
         <td><code>21-role-maintenance.spec.ts</code><div>maintenance worker can access work areas</div></td>
-        <td>3s</td>
+        <td>2s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -787,7 +796,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>22-role-manager.spec.ts</code><div>property manager can access day-to-day management areas</div></td>
-        <td>5s</td>
+        <td>4s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -837,7 +846,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>31-admin-management.spec.ts</code><div>leases and documents pages render</div></td>
-        <td>1s</td>
+        <td>0s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -852,7 +861,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>31-admin-management.spec.ts</code><div>calendar and events render</div></td>
-        <td>1s</td>
+        <td>0s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -877,7 +886,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>32-impersonation.spec.ts</code><div>admin can view as a resident and stop returns to admin</div></td>
-        <td>2s</td>
+        <td>3s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -887,17 +896,17 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>32-impersonation.spec.ts</code><div>admin can view as property manager and stop</div></td>
-        <td>3s</td>
+        <td>2s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>32-impersonation.spec.ts</code><div>admin can view as maintenance and landlord then stop</div></td>
-        <td>5s</td>
+        <td>3s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>33-admin-lifecycle.spec.ts</code><div>ticket detail supports comment and status update</div></td>
-        <td>2s</td>
+        <td>1s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -907,7 +916,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>33-admin-lifecycle.spec.ts</code><div>preventive maintenance can be viewed and service logged</div></td>
-        <td>1s</td>
+        <td>0s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -917,7 +926,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>34-access-control.spec.ts</code><div>resident cannot perform admin/staff POST actions</div></td>
-        <td>2s</td>
+        <td>1s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -942,7 +951,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>35-lifecycle-crud.spec.ts</code><div>admin can create and edit a tenant</div></td>
-        <td>2s</td>
+        <td>1s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -992,7 +1001,7 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>42-admin-ops.spec.ts</code><div>admin can mark notifications as read</div></td>
-        <td>2s</td>
+        <td>1s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -1042,12 +1051,12 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>53-matrix-manager.spec.ts</code><div>manager can access allowed areas</div></td>
-        <td>6s</td>
+        <td>4s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>53-matrix-manager.spec.ts</code><div>manager is safely blocked from admin-only areas</div></td>
-        <td>2s</td>
+        <td>1s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -1057,12 +1066,12 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>54-matrix-landlord.spec.ts</code><div>landlord can access allowed areas</div></td>
-        <td>7s</td>
+        <td>5s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>54-matrix-landlord.spec.ts</code><div>landlord is safely blocked from admin-only areas</div></td>
-        <td>2s</td>
+        <td>1s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
@@ -1072,12 +1081,12 @@
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>55-matrix-admin.spec.ts</code><div>admin can access key areas</div></td>
-        <td>8s</td>
+        <td>5s</td>
         <td><span class="muted">—</span></td>
       </tr><tr>
         <td><span class="badge b-pass">PASS</span></td>
         <td><code>55-matrix-admin.spec.ts</code><div>admin setup route behaves safely when already installed</div></td>
-        <td>2s</td>
+        <td>1s</td>
         <td><span class="muted">—</span></td>
       </tr>
     </tbody>
@@ -1090,14 +1099,89 @@
   <table>
     <thead><tr><th>File</th><th>Line coverage</th><th>Lines covered</th><th>Uncovered lines</th></tr></thead>
     <tbody>
-      <tr><td colspan="4" class="muted">No coverage report loaded (run PHPUnit with coverage to populate this table).</td></tr>
+      <tr>
+        <td><code>www/functions.php</code></td>
+        <td>73.7%</td>
+        <td>969 / 1315</td>
+        <td>346</td>
+      </tr><tr>
+        <td><code>www/Core/Database.php</code></td>
+        <td>26.9%</td>
+        <td>87 / 324</td>
+        <td>237</td>
+      </tr><tr>
+        <td><code>www/Core/GuestChat.php</code></td>
+        <td>43.0%</td>
+        <td>135 / 314</td>
+        <td>179</td>
+      </tr><tr>
+        <td><code>www/Core/Mailer.php</code></td>
+        <td>54.5%</td>
+        <td>139 / 255</td>
+        <td>116</td>
+      </tr><tr>
+        <td><code>www/Core/Access.php</code></td>
+        <td>62.1%</td>
+        <td>141 / 227</td>
+        <td>86</td>
+      </tr><tr>
+        <td><code>www/Core/Router.php</code></td>
+        <td>40.5%</td>
+        <td>49 / 121</td>
+        <td>72</td>
+      </tr><tr>
+        <td><code>www/Core/AiProviders.php</code></td>
+        <td>77.9%</td>
+        <td>243 / 312</td>
+        <td>69</td>
+      </tr><tr>
+        <td><code>www/Core/GoogleOAuth.php</code></td>
+        <td>51.7%</td>
+        <td>60 / 116</td>
+        <td>56</td>
+      </tr><tr>
+        <td><code>www/Core/Telemetry.php</code></td>
+        <td>83.7%</td>
+        <td>272 / 325</td>
+        <td>53</td>
+      </tr><tr>
+        <td><code>www/Core/Auth.php</code></td>
+        <td>86.6%</td>
+        <td>103 / 119</td>
+        <td>16</td>
+      </tr><tr>
+        <td><code>www/Core/RentLedger.php</code></td>
+        <td>92.8%</td>
+        <td>167 / 180</td>
+        <td>13</td>
+      </tr><tr>
+        <td><code>www/Core/Validator.php</code></td>
+        <td>89.9%</td>
+        <td>62 / 69</td>
+        <td>7</td>
+      </tr><tr>
+        <td><code>www/Core/LogReader.php</code></td>
+        <td>95.0%</td>
+        <td>114 / 120</td>
+        <td>6</td>
+      </tr><tr>
+        <td><code>www/Core/Logger.php</code></td>
+        <td>97.2%</td>
+        <td>35 / 36</td>
+        <td>1</td>
+      </tr>
     </tbody>
   </table>
   </div>
 
   <h2>Coverage trend</h2>
   <p class="section-lead">PHP line coverage % over recent runs (when coverage data is recorded).</p>
-  <p class="muted">No coverage history yet.</p>
+  <div class="hchart"><div class="hbar-wrap" title="2026-12-07T07:00:47.552Z — 67.7% lines">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg pass" style="height:81px"></div>
+      </div>
+      <div class="hbar-label">?</div>
+    </div></div><div class="legend"><span><i class="dot pass"></i>Line coverage %</span></div>
 
   <h2>A11y warnings (non-blocking)</h2>
   <p class="section-lead">Serious/moderate accessibility findings detected by axe smoke checks. These are reported but do not fail the run; critical issues do fail.</p>
@@ -1117,7 +1201,7 @@
     <thead><tr><th>Time</th><th>Status</th><th>Suite</th><th>Test</th></tr></thead>
     <tbody>
     <tr>
-      <td>25s</td>
+      <td>23s</td>
       <td><span class="status passed">passed</span></td>
       <td>00-smoke.spec.ts</td>
       <td>fresh install: setup, navigation, ticket, email and re-login</td>
@@ -1127,35 +1211,25 @@
       <td>00-smoke.spec.ts</td>
       <td>settings backup and restore round-trip</td>
     </tr><tr>
-      <td>8s</td>
-      <td><span class="status passed">passed</span></td>
-      <td>55-matrix-admin.spec.ts</td>
-      <td>admin can access key areas</td>
-    </tr><tr>
-      <td>7s</td>
-      <td><span class="status passed">passed</span></td>
-      <td>54-matrix-landlord.spec.ts</td>
-      <td>landlord can access allowed areas</td>
-    </tr><tr>
       <td>6s</td>
       <td><span class="status passed">passed</span></td>
       <td>15-accessibility.spec.ts</td>
       <td>key authenticated pages have no critical accessibility violations</td>
     </tr><tr>
-      <td>6s</td>
+      <td>5s</td>
+      <td><span class="status passed">passed</span></td>
+      <td>54-matrix-landlord.spec.ts</td>
+      <td>landlord can access allowed areas</td>
+    </tr><tr>
+      <td>5s</td>
+      <td><span class="status passed">passed</span></td>
+      <td>55-matrix-admin.spec.ts</td>
+      <td>admin can access key areas</td>
+    </tr><tr>
+      <td>4s</td>
       <td><span class="status passed">passed</span></td>
       <td>53-matrix-manager.spec.ts</td>
       <td>manager can access allowed areas</td>
-    </tr><tr>
-      <td>5s</td>
-      <td><span class="status passed">passed</span></td>
-      <td>32-impersonation.spec.ts</td>
-      <td>admin can view as maintenance and landlord then stop</td>
-    </tr><tr>
-      <td>5s</td>
-      <td><span class="status passed">passed</span></td>
-      <td>22-role-manager.spec.ts</td>
-      <td>property manager can access day-to-day management areas</td>
     </tr><tr>
       <td>4s</td>
       <td><span class="status passed">passed</span></td>
@@ -1164,8 +1238,18 @@
     </tr><tr>
       <td>4s</td>
       <td><span class="status passed">passed</span></td>
-      <td>20-role-resident.spec.ts</td>
-      <td>resident can sign in and use allowed areas</td>
+      <td>22-role-manager.spec.ts</td>
+      <td>property manager can access day-to-day management areas</td>
+    </tr><tr>
+      <td>3s</td>
+      <td><span class="status passed">passed</span></td>
+      <td>15-accessibility.spec.ts</td>
+      <td>key public pages have no critical accessibility violations</td>
+    </tr><tr>
+      <td>3s</td>
+      <td><span class="status passed">passed</span></td>
+      <td>52-matrix-maintenance.spec.ts</td>
+      <td>maintenance can access allowed areas</td>
     </tr>
     </tbody>
   </table>
@@ -1184,21 +1268,7 @@
 
   <h2>Recent runs</h2>
   <p class="section-lead">History is kept by the dashboard generator (last 30 runs). Only pass/fail runs are shown.</p>
-  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T09:12:48.858Z — 58/63 passed">
-      <div class="hbar-stack" style="height:120px">
-        <div class="hbar-seg fail" style="height:6px"></div>
-        <div class="hbar-seg skip" style="height:2px"></div>
-        <div class="hbar-seg pass" style="height:87px"></div>
-      </div>
-      <div class="hbar-label">?</div>
-    </div><div class="hbar-wrap" title="2026-12-06T09:12:52.039Z — 58/63 passed">
-      <div class="hbar-stack" style="height:120px">
-        <div class="hbar-seg fail" style="height:6px"></div>
-        <div class="hbar-seg skip" style="height:2px"></div>
-        <div class="hbar-seg pass" style="height:87px"></div>
-      </div>
-      <div class="hbar-label">?</div>
-    </div><div class="hbar-wrap" title="2026-12-06T09:13:04.398Z — 58/63 passed">
+  <div class="hchart"><div class="hbar-wrap" title="2026-12-06T09:13:04.398Z — 58/63 passed">
       <div class="hbar-stack" style="height:120px">
         <div class="hbar-seg fail" style="height:6px"></div>
         <div class="hbar-seg skip" style="height:2px"></div>
@@ -1324,6 +1394,20 @@
         <div class="hbar-seg pass" style="height:120px"></div>
       </div>
       <div class="hbar-label">?</div>
+    </div><div class="hbar-wrap" title="2026-12-07T06:50:59.590Z — 80/80 passed">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:0px"></div>
+        <div class="hbar-seg skip" style="height:0px"></div>
+        <div class="hbar-seg pass" style="height:120px"></div>
+      </div>
+      <div class="hbar-label">?</div>
+    </div><div class="hbar-wrap" title="2026-12-07T07:00:47.552Z — 80/80 passed">
+      <div class="hbar-stack" style="height:120px">
+        <div class="hbar-seg fail" style="height:0px"></div>
+        <div class="hbar-seg skip" style="height:0px"></div>
+        <div class="hbar-seg pass" style="height:120px"></div>
+      </div>
+      <div class="hbar-label">?</div>
     </div></div>
   <div class="legend"><span><i class="dot pass"></i>Passed</span><span><i class="dot fail"></i>Failed</span><span><i class="dot skip"></i>Skipped</span></div>
   <div class="table-scroll" style="margin-top:14px;">
@@ -1331,6 +1415,20 @@
     <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
     <tbody>
       <tr>
+          <td><time data-iso="2026-12-07T07:00:47.552Z">2026-12-07T07:00:47.552Z</time></td>
+          <td><code>—</code></td>
+          <td>80/80 passed</td>
+          <td>343/343 passed</td>
+          <td>67.7%</td>
+          <td><span class="badge b-pass">PASS</span></td>
+        </tr><tr>
+          <td><time data-iso="2026-12-07T06:50:59.590Z">2026-12-07T06:50:59.590Z</time></td>
+          <td><code>—</code></td>
+          <td>80/80 passed</td>
+          <td>—</td>
+          <td>—</td>
+          <td><span class="badge b-pass">PASS</span></td>
+        </tr><tr>
           <td><time data-iso="2026-12-07T06:31:20.217Z">2026-12-07T06:31:20.217Z</time></td>
           <td><code>—</code></td>
           <td>80/80 passed</td>
@@ -1563,8 +1661,8 @@
           <td>A staff user assigns or reassigns a ticket.</td>
           <td>The assigned user only.</td>
           <td>Only the assignee receives it. The assignee&#39;s role must be enabled for the event (custom prefs) or allowed by default.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testTicketAssignedNotificationTargetsOnlyAssignee</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNotifyInAppRespectsDefaultAndCustomPreferences</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>Ticket comment</strong><div><code>ticket_comment</code></div></td>
           <td>A user posts a comment on a maintenance ticket (public or internal).</td>
@@ -1577,36 +1675,36 @@
           <td>A ticket&#39;s status is changed.</td>
           <td>The ticket&#39;s tenant (ticket owner).</td>
           <td>Only the tenant on the ticket receives it. Requires tenant role to be enabled for this event.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testTicketStatusUpdatedNotificationTargetsOnlyTicketTenant</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNotifyInAppRespectsDefaultAndCustomPreferences</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>New message</strong><div><code>new_message</code></div></td>
           <td>A direct message or group message is sent.</td>
           <td>Direct message: the other participant. Group message: all group members except the sender.</td>
           <td>Conversation participants only. Each recipient is checked against role/event notification preferences.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testNewMessageNotificationTargetsRecipientOnly</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>Lease document uploaded</strong><div><code>document_uploaded</code></div></td>
           <td>A lease document is uploaded for a property lease.</td>
           <td>Active tenants on the property.</td>
           <td>Only active (not moved out) property tenants. Each tenant is checked against role/event notification preferences.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>Staff welcome</strong><div><code>staff_welcome</code></div></td>
           <td>An admin/staff manager creates a new staff account.</td>
           <td>The newly created staff user.</td>
           <td>Only the new user. In-app notification is created for the created account.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testWelcomeNotificationsTargetCreatedUserOnly</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>Tenant welcome</strong><div><code>tenant_welcome</code></div></td>
           <td>A tenant account is created directly or when an application is accepted.</td>
           <td>The newly created tenant user.</td>
           <td>Only the new tenant user. In-app notification is created for the created account.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testWelcomeNotificationsTargetCreatedUserOnly</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>Password reset requested</strong><div><code>password_reset</code></div></td>
           <td>A user submits the forgot-password form.</td>
@@ -1633,7 +1731,7 @@
           <td>A visitor starts a new property conversation (first message).</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped. Admins are not notified by design. Tenant accounts excluded. Actual recipient role must be enabled.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li></ul></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
           <td><span class="badge b-warn">PARTIAL</span></td>
         </tr><tr>
           <td><strong>Guest chat follow-up reply</strong><div><code>guest_chat_reply</code></div></td>
@@ -1647,8 +1745,8 @@
           <td>Scheduled reminder check runs and a PM item is due in 14, 7, or 0 days.</td>
           <td>Property managers and maintenance staff with property access (per role/event preferences).</td>
           <td>Property access required; tenant-only users excluded. Deduped by item/user/channel/offset/due date log so reminders are not resent.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr>
     </tbody>
   </table></div>
@@ -1720,22 +1818,22 @@
           <td>A public rental application is submitted.</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped recipient resolution. Tenant accounts excluded. Actual recipient role checked for email pref.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testPropertyNotificationUsesActualRecipientRoleForCustomPrefs</code></li></ul></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testPropertyNotificationUsesActualRecipientRoleForCustomPrefs</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPropertyEmailRecipientsUseActualRecipientRoleAndFallback</code></li></ul></td>
           <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>Guest chat staff notification email (new chat)</strong><div><code>new_guest_chat_staff</code></div></td>
           <td>A visitor starts a new property conversation.</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped. Admins not notified by design. Uses new_guest_chat preference key.</td>
-          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li></ul></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testTenantIsNeverAPropertyNotificationRecipient</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
           <td><span class="badge b-skip">NOT RUN</span></td>
         </tr><tr>
           <td><strong>Guest chat staff notification email (visitor follow-up)</strong><div><code>guest_chat_reply_staff</code></div></td>
           <td>A visitor sends a follow-up message on an existing guest chat.</td>
           <td>Property manager, or landlord fallback when no manager is assigned.</td>
           <td>Property-scoped. Admins not notified by design. Uses guest_chat_reply preference key.</td>
-          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li></ul></td>
-          <td><span class="badge b-pass">PASS</span></td>
+          <td><ul class="verify-list"><li><span class="verify-passed">PASSED</span> <code>Playwright: 00-smoke.spec.ts :: fresh install: setup, navigation, ticket, email and re-login</code></li><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\PropertyNotificationIntegrationTest::testManagerReceivesPropertyNotificationWithLandlordFallback</code></li></ul></td>
+          <td><span class="badge b-warn">PARTIAL</span></td>
         </tr><tr>
           <td><strong>Guest conversation link email</strong><div><code>guest_chat_link</code></div></td>
           <td>Visitor starts a guest chat and provides an email address.</td>
@@ -1769,8 +1867,8 @@
           <td>Scheduled PM reminder check finds an item due in 14, 7, or 0 days.</td>
           <td>PM/maintenance users with property access and valid email.</td>
           <td>Property access required; tenant-only excluded. Deduped by item/user/channel/offset/due date log.</td>
-          <td><span class="muted">No automated check mapped.</span></td>
-          <td><span class="badge b-skip">NOT VERIFIED</span></td>
+          <td><ul class="verify-list"><li><span class="verify-not_run">NOT_RUN</span> <code>PHPUnit: Tests\Integration\NotificationTriggerIntegrationTest::testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware</code></li></ul></td>
+          <td><span class="badge b-skip">NOT RUN</span></td>
         </tr>
     </tbody>
   </table></div>
@@ -1778,25 +1876,13 @@
   </section>
 
   <section class="tab-panel" role="tabpanel" id="tab-playwright" aria-labelledby="tabbtn-playwright" data-tab-panel="playwright" hidden>
-    <h2>Playwright report</h2>
-    <p class="section-lead">Embedded Playwright HTML report (full report opens in a new tab).</p>
     <div class="report-frame-wrap">
-      <div class="report-frame-bar">
-        <span class="muted">Source: <code>./playwright/index.html</code></span>
-        <a class="btn" href="./playwright/index.html" target="_blank" rel="noopener noreferrer">Open full report</a>
-      </div>
       <iframe class="report-frame" data-frame-src="./playwright/index.html" title="Playwright report" loading="lazy"></iframe>
     </div>
   </section>
 
   <section class="tab-panel" role="tabpanel" id="tab-coverage" aria-labelledby="tabbtn-coverage" data-tab-panel="coverage" hidden>
-    <h2>PHP coverage report</h2>
-    <p class="section-lead">Embedded PHP coverage HTML report (full report opens in a new tab).</p>
     <div class="report-frame-wrap">
-      <div class="report-frame-bar">
-        <span class="muted">Source: <code>./coverage-report/index.html</code></span>
-        <a class="btn" href="./coverage-report/index.html" target="_blank" rel="noopener noreferrer">Open full report</a>
-      </div>
       <iframe class="report-frame" data-frame-src="./coverage-report/index.html" title="PHP coverage report" loading="lazy"></iframe>
     </div>
   </section>
@@ -1806,11 +1892,64 @@
   const root = document.documentElement;
   const btn = document.getElementById('theme-toggle');
   const key = 'turtle-dashboard-theme';
+
+  function systemTheme(){
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function resolvedTheme(mode){
+    return (mode === 'light' || mode === 'dark') ? mode : systemTheme();
+  }
+
+  function syncFrameTheme(frame){
+    try {
+      const doc = frame.contentDocument;
+      if(!doc || !doc.documentElement) return;
+      const mode = resolvedTheme(window.__dashTheme || 'system');
+      doc.documentElement.setAttribute('data-theme', mode);
+      doc.documentElement.style.colorScheme = mode;
+      if(doc.body) doc.body.style.colorScheme = mode;
+
+      let style = doc.getElementById('turtle-dashboard-theme-bridge');
+      if(!style){
+        style = doc.createElement('style');
+        style.id = 'turtle-dashboard-theme-bridge';
+        (doc.head || doc.documentElement).appendChild(style);
+      }
+      if(mode === 'dark'){
+        style.textContent = ''
+          + ':root { color-scheme: dark !important; }'
+          + 'html, body { background:#0f1720 !important; color:#e5edf5 !important; }'
+          + '.breadcrumb, .container, .container-fluid, header, footer, .table, table, .card, .progress, .list-group-item, .bg-light { background-color:#17212b !important; color:#e5edf5 !important; border-color:#2a3642 !important; }'
+          + 'a { color:#7db7ff !important; }'
+          + 'table, th, td { border-color:#2a3642 !important; }'
+          + 'th { background:#1a2530 !important; color:#e5edf5 !important; }'
+          + 'tr, .covered-by-large-tests, .covered-by-small-tests, .covered-by-medium-tests { color:#e5edf5 !important; }'
+          + '.danger, .warning, .success, .table-danger, .table-warning, .table-success { color:#111 !important; }'
+          + '.popover, .tooltip, .dropdown-menu { background:#17212b !important; color:#e5edf5 !important; border-color:#2a3642 !important; }'
+          + 'body { --color-canvas-default:#0f1720; --color-canvas-subtle:#17212b; --color-fg-default:#e5edf5; --color-fg-muted:#9aa8b5; --color-border-default:#2a3642; --color-border-muted:#2a3642; }'
+          + 'input, select, textarea, button { color-scheme: dark; }';
+      } else {
+        style.textContent = ':root { color-scheme: light !important; } html, body { background:#ffffff !important; color:#1f2937 !important; } a { color:#2563eb; }';
+      }
+    } catch (e) {
+      // Cross-origin or inaccessible frame; ignore.
+    }
+  }
+
+  function syncAllFrameThemes(){
+    document.querySelectorAll('iframe.report-frame').forEach(syncFrameTheme);
+  }
+
   function applyTheme(m){
+    window.__dashTheme = m;
+    const resolved = resolvedTheme(m);
     if(m === 'light' || m === 'dark') root.setAttribute('data-theme', m);
     else root.removeAttribute('data-theme');
+    root.style.colorScheme = resolved;
     if(btn) btn.textContent = 'Theme: ' + (m === 'light' ? 'Light' : m === 'dark' ? 'Dark' : 'System');
+    syncAllFrameThemes();
   }
+
   let mode = 'system';
   try { mode = localStorage.getItem(key) || 'system'; } catch(e) {}
   if(!['light','dark','system'].includes(mode)) mode = 'system';
@@ -1820,6 +1959,23 @@
     try { localStorage.setItem(key, mode); } catch(e) {}
     applyTheme(mode);
   });
+  if(window.matchMedia){
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => { if((window.__dashTheme || 'system') === 'system') applyTheme('system'); };
+    if(mq.addEventListener) mq.addEventListener('change', onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  }
+
+  function loadFrameIfNeeded(panelName){
+    const panel = document.querySelector('[data-tab-panel="'+panelName+'"]');
+    const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
+    if(frame && !frame.getAttribute('src')){
+      frame.addEventListener('load', () => syncFrameTheme(frame));
+      frame.setAttribute('src', frame.getAttribute('data-frame-src'));
+    } else if(frame) {
+      syncFrameTheme(frame);
+    }
+  }
 
   function selectTab(name, opts){
     const tabs = Array.from(document.querySelectorAll('[data-tab]'));
@@ -1831,11 +1987,7 @@
       t.tabIndex = on ? 0 : -1;
     });
     panels.forEach(p => { p.hidden = p.dataset.tabPanel !== name; });
-    if(name === 'playwright' || name === 'coverage'){
-      const panel = document.querySelector('[data-tab-panel="'+name+'"]');
-      const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
-      if(frame && !frame.getAttribute('src')) frame.setAttribute('src', frame.getAttribute('data-frame-src'));
-    }
+    if(name === 'playwright' || name === 'coverage') loadFrameIfNeeded(name);
     if(opts && opts.updateHash){
       const url = new URL(location.href);
       url.hash = name === 'overview' ? '' : 'tab=' + encodeURIComponent(name);
@@ -1886,16 +2038,15 @@
     link.addEventListener('click', (e) => {
       if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      selectTab(link.getAttribute('data-tab-target') || 'overview', {updateHash:true, scroll:true});
-      // Refresh behavior: also reload when already on overview/home to satisfy "refresh".
-      // Use a short flag to avoid loops.
-      if((link.getAttribute('data-tab-target') || 'overview') === 'overview') {
-        const url = new URL(location.href);
-        url.hash = '';
-        history.replaceState(null, '', url.toString());
-        location.reload();
-      }
+      const url = new URL(location.href);
+      url.hash = '';
+      history.replaceState(null, '', url.toString());
+      location.reload();
     });
+  });
+
+  document.querySelectorAll('iframe.report-frame').forEach(frame => {
+    frame.addEventListener('load', () => syncFrameTheme(frame));
   });
 
   const hash = (location.hash || '').replace(/^#/, '');
@@ -1914,6 +2065,6 @@
     el.title = iso + ' (UTC)';
   });
 })();
-</script>
+</script></script>
 </body>
 </html>
