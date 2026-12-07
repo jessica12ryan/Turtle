@@ -486,5 +486,402 @@
         "55-matrix-admin.spec.ts"
       ]
     }
-  ]
+  ],
+  "notifications": {
+    "inApp": [
+      {
+        "event": "ticket_created",
+        "label": "Ticket created",
+        "trigger": "A tenant submits a new maintenance ticket.",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned; company maintenance staff; admins (when role is enabled).",
+        "scope": "Scoped to the ticket's property/company. Actor is excluded. Tenant candidates are evaluated by the helper but the default role policy excludes tenants for this event.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testTicketFallbackUsesActualRecipientRoleForCustomPrefs"
+          }
+        ]
+      },
+      {
+        "event": "ticket_assigned",
+        "label": "Ticket assigned",
+        "trigger": "A staff user assigns or reassigns a ticket.",
+        "receivers": "The assigned user only.",
+        "scope": "Only the assignee receives it. The assignee's role must be enabled for the event (custom prefs) or allowed by default.",
+        "verifications": []
+      },
+      {
+        "event": "ticket_comment",
+        "label": "Ticket comment",
+        "trigger": "A user posts a comment on a maintenance ticket (public or internal).",
+        "receivers": "Property manager or landlord fallback, company maintenance staff, admins, and active property tenants for public comments.",
+        "scope": "Scoped to the ticket's property/company. Actor is excluded. Internal comments never notify tenants. Tenants must be active on the ticket property.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testTicketCommentNotificationsAreScopedToTicketProperty"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testTicketCommentFallsBackToLandlordAndRespectsCustomPrefs"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testInternalTicketCommentDoesNotNotifyTenants"
+          }
+        ]
+      },
+      {
+        "event": "ticket_status_updated",
+        "label": "Ticket status updated",
+        "trigger": "A ticket's status is changed.",
+        "receivers": "The ticket's tenant (ticket owner).",
+        "scope": "Only the tenant on the ticket receives it. Requires tenant role to be enabled for this event.",
+        "verifications": []
+      },
+      {
+        "event": "new_message",
+        "label": "New message",
+        "trigger": "A direct message or group message is sent.",
+        "receivers": "Direct message: the other participant. Group message: all group members except the sender.",
+        "scope": "Conversation participants only. Each recipient is checked against role/event notification preferences.",
+        "verifications": []
+      },
+      {
+        "event": "document_uploaded",
+        "label": "Lease document uploaded",
+        "trigger": "A lease document is uploaded for a property lease.",
+        "receivers": "Active tenants on the property.",
+        "scope": "Only active (not moved out) property tenants. Each tenant is checked against role/event notification preferences.",
+        "verifications": []
+      },
+      {
+        "event": "staff_welcome",
+        "label": "Staff welcome",
+        "trigger": "An admin/staff manager creates a new staff account.",
+        "receivers": "The newly created staff user.",
+        "scope": "Only the new user. In-app notification is created for the created account.",
+        "verifications": []
+      },
+      {
+        "event": "tenant_welcome",
+        "label": "Tenant welcome",
+        "trigger": "A tenant account is created directly or when an application is accepted.",
+        "receivers": "The newly created tenant user.",
+        "scope": "Only the new tenant user. In-app notification is created for the created account.",
+        "verifications": []
+      },
+      {
+        "event": "password_reset",
+        "label": "Password reset requested",
+        "trigger": "A user submits the forgot-password form.",
+        "receivers": "The account owner (matched user).",
+        "scope": "Only the requesting account. Request is rate-limited and response is generic to avoid account enumeration.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "11-auth.spec.ts",
+            "title": "forgot password sends reset email and reset link works"
+          }
+        ]
+      },
+      {
+        "event": "onboarding",
+        "label": "Onboarding / welcome access",
+        "trigger": "A pending tenant (must change password) logs in and the onboarding flow is triggered.",
+        "receivers": "The pending tenant user.",
+        "scope": "Only the eligible pending tenant account. No password rotation or sent log on failed delivery/non-eligible users.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testIneligibleTenantDoesNotRotatePasswordOrLogSent"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testUnknownEmailDoesNotLeakOrSend"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testFailedSendDoesNotRotatePasswordOrClaimSuccess"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated"
+          }
+        ]
+      },
+      {
+        "event": "new_application",
+        "label": "New rental application",
+        "trigger": "A visitor submits a public rental application.",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned.",
+        "scope": "Property-scoped. Tenant accounts are excluded. The actual recipient role (PM or landlord fallback) must be enabled for the event.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs"
+          }
+        ]
+      },
+      {
+        "event": "new_guest_chat",
+        "label": "New guest chat",
+        "trigger": "A visitor starts a new property conversation (first message).",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned.",
+        "scope": "Property-scoped. Admins are not notified by design. Tenant accounts excluded. Actual recipient role must be enabled.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testTenantIsNeverAPropertyNotificationRecipient"
+          },
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "guest_chat_reply",
+        "label": "Guest chat follow-up reply",
+        "trigger": "A visitor sends a follow-up message on an existing guest conversation.",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned.",
+        "scope": "Property-scoped. Admins are not notified by design. Same recipient resolution as new guest chat; event key differs for preference control.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "preventive_maintenance_scheduled",
+        "label": "Preventive maintenance scheduled reminder",
+        "trigger": "Scheduled reminder check runs and a PM item is due in 14, 7, or 0 days.",
+        "receivers": "Property managers and maintenance staff with property access (per role/event preferences).",
+        "scope": "Property access required; tenant-only users excluded. Deduped by item/user/channel/offset/due date log so reminders are not resent.",
+        "verifications": []
+      }
+    ],
+    "email": [
+      {
+        "event": "staff_welcome",
+        "label": "Staff welcome email",
+        "trigger": "A staff account is created.",
+        "receivers": "New staff user's email address.",
+        "scope": "Transactional welcome email with login details/temp-password flow. Sent to the created staff account.",
+        "verifications": []
+      },
+      {
+        "event": "tenant_welcome",
+        "label": "Tenant welcome email",
+        "trigger": "A tenant account is created directly or from an accepted application.",
+        "receivers": "New tenant user's email address.",
+        "scope": "Transactional welcome email with login details/temp-password flow. Sent to the created tenant account.",
+        "verifications": []
+      },
+      {
+        "event": "password_reset",
+        "label": "Password reset email",
+        "trigger": "A user submits the forgot-password form for an existing account.",
+        "receivers": "The account owner's email address.",
+        "scope": "Contains reset link/token. Request is rate-limited and response is generic (no account enumeration).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "11-auth.spec.ts",
+            "title": "forgot password sends reset email and reset link works"
+          }
+        ]
+      },
+      {
+        "event": "onboarding",
+        "label": "Onboarding email",
+        "trigger": "Pending tenant login triggers onboarding/welcome completion email.",
+        "receivers": "Pending tenant email address.",
+        "scope": "Only eligible pending tenant receives it. Password is rotated only after successful send; failures do not claim success.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testIneligibleTenantDoesNotRotatePasswordOrLogSent"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testUnknownEmailDoesNotLeakOrSend"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testFailedSendDoesNotRotatePasswordOrClaimSuccess"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\OnboardingEmailTest",
+            "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated"
+          }
+        ]
+      },
+      {
+        "event": "settings_test_email",
+        "label": "Settings test email",
+        "trigger": "Admin sends a test email from Settings.",
+        "receivers": "The recipient entered in Settings test-email form.",
+        "scope": "Manual admin SMTP/config verification. Not a notification preference event.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "ticket_assigned",
+        "label": "Ticket assigned email",
+        "trigger": "A ticket is assigned to a user.",
+        "receivers": "Assigned user's email address.",
+        "scope": "Only the assignee. Role/event preference is checked before sending.",
+        "verifications": []
+      },
+      {
+        "event": "ticket_status_updated",
+        "label": "Ticket status updated email",
+        "trigger": "A ticket status changes.",
+        "receivers": "Ticket tenant's email address.",
+        "scope": "Only the ticket tenant. Role/event preference is checked before sending.",
+        "verifications": []
+      },
+      {
+        "event": "new_message",
+        "label": "New message email",
+        "trigger": "A direct/group message is sent.",
+        "receivers": "DM recipient or group members except sender.",
+        "scope": "Conversation participants only. Recipient role/event preference is checked before sending.",
+        "verifications": []
+      },
+      {
+        "event": "new_application",
+        "label": "New rental application email",
+        "trigger": "A public rental application is submitted.",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned.",
+        "scope": "Property-scoped recipient resolution. Tenant accounts excluded. Actual recipient role checked for email pref.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs"
+          }
+        ]
+      },
+      {
+        "event": "new_guest_chat_staff",
+        "label": "Guest chat staff notification email (new chat)",
+        "trigger": "A visitor starts a new property conversation.",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned.",
+        "scope": "Property-scoped. Admins not notified by design. Uses new_guest_chat preference key.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testTenantIsNeverAPropertyNotificationRecipient"
+          }
+        ]
+      },
+      {
+        "event": "guest_chat_reply_staff",
+        "label": "Guest chat staff notification email (visitor follow-up)",
+        "trigger": "A visitor sends a follow-up message on an existing guest chat.",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned.",
+        "scope": "Property-scoped. Admins not notified by design. Uses guest_chat_reply preference key.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "guest_chat_link",
+        "label": "Guest conversation link email",
+        "trigger": "Visitor starts a guest chat and provides an email address.",
+        "receivers": "Visitor email address.",
+        "scope": "Contains private conversation link (and hub link when appropriate). Only token hashes are stored; link is bearer credential.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "guest_chat_hub_link",
+        "label": "Guest conversations hub link email",
+        "trigger": "Visitor requests a conversations link from the listings page.",
+        "receivers": "Visitor email address (if matching conversations exist).",
+        "scope": "Generic response prevents enumeration. Hub link opens all property conversations for the guest identity; earlier links remain valid.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "guest_chat_staff_reply",
+        "label": "Guest chat staff reply email",
+        "trigger": "A staff member replies to a guest chat.",
+        "receivers": "Visitor email address.",
+        "scope": "Sends a fresh direct conversation link for that chat. Earlier links remain valid. No guest in-app notification (guest has no account).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "document_uploaded",
+        "label": "Lease document uploaded email",
+        "trigger": "A lease document is uploaded.",
+        "receivers": "Active tenant email addresses for the property.",
+        "scope": "Only active property tenants. Role/event preference checked before sending.",
+        "verifications": []
+      },
+      {
+        "event": "preventive_maintenance_scheduled",
+        "label": "Preventive maintenance scheduled email",
+        "trigger": "Scheduled PM reminder check finds an item due in 14, 7, or 0 days.",
+        "receivers": "PM/maintenance users with property access and valid email.",
+        "scope": "Property access required; tenant-only excluded. Deduped by item/user/channel/offset/due date log.",
+        "verifications": []
+      }
+    ]
+  }
 }

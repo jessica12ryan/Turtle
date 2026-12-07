@@ -117,7 +117,80 @@ function parsePhpunitJunit(xml) {
     suites.push({ name, tests:+tests, assertions: +(get('assertions')||0), failures:+(get('failures')||0), errors:+(get('errors')||0), skipped:+(get('skipped')||0) });
   }
   total.suites = suites;
+  total.cases = parsePhpunitTestcases(xml);
   return total;
+}
+
+function parsePhpunitTestcases(xml) {
+  if (!xml) return [];
+  const cases = [];
+  const caseRe = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
+  let m;
+  while ((m = caseRe.exec(xml))) {
+    const attrs = m[1] || '';
+    const body = m[2] || '';
+    const get = (k) => { const mm = attrs.match(new RegExp(`\\b${k}="([^"]*)"`, 'i')); return mm ? mm[1] : ''; };
+    const name = get('name');
+    const classname = get('classname');
+    if (!name) continue;
+    const status = /\b<failure\b/.test(body) ? 'failed'
+      : /\b<error\b/.test(body) ? 'failed'
+      : /\b<skipped\b/.test(body) ? 'skipped'
+      : 'passed';
+    cases.push({ name, classname, status });
+  }
+  return cases;
+}
+
+function verificationStatus(v, phpunit, playwright) {
+  if (!v || typeof v !== 'object') return { status: 'not_run', detail: 'No verification mapped.' };
+  if (v.type === 'phpunit') {
+    const cases = (phpunit && phpunit.cases) || [];
+    const match = cases.find(c => c.name === v.name && (!v.class || c.classname === v.class || c.classname.endsWith(v.class) || v.class.endsWith(c.classname)));
+    if (!match) return { status: 'not_run', detail: `PHPUnit: ${v.class ? v.class + '::' : ''}${v.name}` };
+    return { status: match.status === 'passed' ? 'passed' : match.status === 'skipped' ? 'skipped' : 'failed', detail: `PHPUnit: ${match.classname}::${match.name}` };
+  }
+  if (v.type === 'playwright') {
+    const tests = (playwright && playwright.tests) || [];
+    const match = tests.find(t => (!v.file || t.file === v.file) && (!v.title || t.title === v.title));
+    if (!match) return { status: 'not_run', detail: `Playwright: ${v.file || ''}${v.title ? ' :: ' + v.title : ''}`.trim() };
+    return { status: match.status === 'passed' ? 'passed' : match.status === 'skipped' ? 'skipped' : 'failed', detail: `Playwright: ${match.file} :: ${match.title}` };
+  }
+  return { status: 'not_run', detail: 'Unknown verification type.' };
+}
+
+function rowVerification(row, phpunit, playwright) {
+  const checks = Array.isArray(row.verifications) ? row.verifications : [];
+  if (checks.length === 0) return { status: 'not_verified', checks: [] };
+  const results = checks.map(v => verificationStatus(v, phpunit, playwright));
+  const hasFail = results.some(r => r.status === 'failed');
+  const hasPass = results.some(r => r.status === 'passed');
+  const hasNotRun = results.some(r => r.status === 'not_run' || r.status === 'skipped');
+  const status = hasFail ? 'failed' : (hasPass && !hasNotRun ? 'passed' : (hasPass ? 'mixed' : 'not_run'));
+  return { status, checks: results };
+}
+
+function renderNotificationTable(rows, phpunit, playwright) {
+  if (!Array.isArray(rows) || rows.length === 0) return '<p class="muted">No notification rows defined.</p>';
+  return `<div class="table-scroll"><table>
+    <thead><tr><th>Event</th><th>Trigger</th><th>Receiver(s)</th><th>Scope</th><th>Verification</th><th>Status</th></tr></thead>
+    <tbody>
+      ${rows.map(r => {
+        const v = rowVerification(r, phpunit, playwright);
+        const details = v.checks.length
+          ? `<ul class="verify-list">${v.checks.map(c => `<li><span class="verify-${esc(c.status)}">${esc(c.status.toUpperCase())}</span> <code>${esc(c.detail)}</code></li>`).join('')}</ul>`
+          : '<span class="muted">No automated check mapped.</span>';
+        return `<tr>
+          <td><strong>${esc(r.label || r.event || '')}</strong>${r.event ? `<div><code>${esc(r.event)}</code></div>` : ''}</td>
+          <td>${esc(r.trigger || '')}</td>
+          <td>${esc(r.receivers || '')}</td>
+          <td>${esc(r.scope || '')}</td>
+          <td>${details}</td>
+          <td>${badge(v.status)}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table></div>`;
 }
 
 function readPhpCoverage(summary) {
@@ -207,7 +280,7 @@ function fmtDur(ms) {
 }
 
 function badge(status) {
-  const map = { passed: ['PASS','b-pass'], failed: ['FAIL','b-fail'], skipped: ['SKIP','b-skip'], mixed: ['MIXED','b-warn'], not_run: ['NOT RUN','b-skip'] };
+  const map = { passed: ['PASS','b-pass'], failed: ['FAIL','b-fail'], skipped: ['SKIP','b-skip'], mixed: ['PARTIAL','b-warn'], not_run: ['NOT RUN','b-skip'], not_verified: ['NOT VERIFIED','b-skip'] };
   const [label, cls] = map[status] || ['UNKNOWN','b-skip'];
   return `<span class="badge ${cls}">${label}</span>`;
 }
@@ -367,6 +440,9 @@ const html = `<!doctype html>
   .wrap { max-width:1280px; margin:0 auto; padding:24px; }
   .header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px; flex-wrap:wrap; }
   .brand { display:flex; align-items:center; gap:14px; }
+  .brand-link { color:inherit; text-decoration:none; border-radius:10px; }
+  .brand-link:hover .brand-title { color:var(--accent); text-decoration:underline; }
+  .brand-link:focus-visible, .tab:focus-visible, .subtab:focus-visible, .btn:focus-visible, .theme-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .brand-logo { width:44px; height:44px; flex:0 0 auto; }
   h1 { margin:0 0 6px; font-size:28px; }
   h2 { margin:28px 0 12px; font-size:20px; }
@@ -375,15 +451,25 @@ const html = `<!doctype html>
   .meta a { color:var(--link); text-decoration:none; }
   .meta a:hover { text-decoration:underline; }
   .actions { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 20px; }
-  .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; cursor:pointer; }
   .btn:hover { border-color:var(--accent); color:var(--accent); }
   .theme-toggle { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+  .tab { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer; }
+  .tab:hover { color:var(--ink); border-color:var(--accent); }
+  .tab[aria-selected="true"] { color:var(--accent); border-color:var(--accent); background:var(--note-bg); }
+  .tab-panel[hidden] { display:none !important; }
+  .subtabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+  .subtab { border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:999px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; }
+  .subtab:hover { color:var(--ink); border-color:var(--accent); }
+  .subtab[aria-selected="true"] { color:var(--accent); border-color:var(--accent); background:var(--note-bg); }
+  .subtab-panel[hidden] { display:none !important; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); min-width:0; }
   .card h3 { margin:0 0 10px; font-size:15px; color:var(--muted); font-weight:600; }
   .big { font-size:28px; font-weight:700; margin:4px 0; }
   .small { color:var(--muted); font-size:13px; }
-  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; }
+  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
   .b-pass { background:var(--badge-pass-bg); color:var(--badge-pass-fg); }
   .b-fail { background:var(--badge-fail-bg); color:var(--badge-fail-fg); }
   .b-skip { background:var(--badge-skip-bg); color:var(--badge-skip-fg); }
@@ -422,19 +508,27 @@ const html = `<!doctype html>
   .matrix td, .matrix th { text-align:center; font-size:12px; padding:8px 6px; white-space:nowrap; }
   .matrix td:first-child, .matrix th:first-child { text-align:left; font-size:13px; min-width:180px; white-space:normal; }
   .matrix th { font-size:12px; }
-  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} }
+  .verify-list { margin:0; padding-left:18px; }
+  .verify-list li { margin:4px 0; }
+  .verify-passed { color:var(--pass); font-weight:700; font-size:12px; }
+  .verify-failed { color:var(--fail); font-weight:700; font-size:12px; }
+  .verify-not_run, .verify-skipped { color:var(--muted); font-weight:700; font-size:12px; }
+  .report-frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .report-frame-bar { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--th-bg); flex-wrap:wrap; }
+  .report-frame { width:100%; min-height:75vh; border:0; background:#fff; }
+  @media (max-width:700px){ .wrap{padding:14px;} h1{font-size:24px;} .report-frame{min-height:65vh;} }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="header">
-    <div class="brand">
+    <a class="brand brand-link" href="./index.html" data-tab-target="overview" aria-label="Return to dashboard home">
       <img src="./logo-icon.svg" alt="Turtle logo" class="brand-logo">
       <div>
-        <h1>${esc(manifest.title || 'Turtle - Test Dashboard')}</h1>
+        <h1 class="brand-title">${esc(manifest.title || 'Turtle - Test Dashboard')}</h1>
         <p class="sub">${esc(manifest.subtitle || '')}</p>
       </div>
-    </div>
+    </a>
     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Theme: System</button>
   </div>
   <div class="meta">
@@ -446,10 +540,16 @@ const html = `<!doctype html>
   <div class="actions">
     ${summary.runId && repo ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(repo)}/actions/runs/${esc(summary.runId)}">Run log</a>` : ''}
     ${repo ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(repo)}">Repository</a>` : ''}
-    <a class="btn" href="./playwright/index.html">Playwright report</a>
-    <a class="btn" href="./coverage-report/index.html">PHP coverage report</a>
   </div>
 
+  <div class="tabs" role="tablist" aria-label="Dashboard sections">
+    <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="tab-overview" id="tabbtn-overview" data-tab="overview">Overview</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-notifications" id="tabbtn-notifications" data-tab="notifications" tabindex="-1">Notifications</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-playwright" id="tabbtn-playwright" data-tab="playwright" tabindex="-1">Playwright report</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-coverage" id="tabbtn-coverage" data-tab="coverage" tabindex="-1">PHP coverage</button>
+  </div>
+
+  <section class="tab-panel" role="tabpanel" id="tab-overview" aria-labelledby="tabbtn-overview" data-tab-panel="overview">
   <div class="grid">
     <div class="card">
       <h3>Overall status</h3>
@@ -647,7 +747,7 @@ const html = `<!doctype html>
     ${[...playwright.tests].sort((a,b)=> (b.durationMs||0)-(a.durationMs||0)).slice(0,10).map(r => `<tr>
       <td>${fmtDur(r.durationMs)}</td>
       <td><span class="status ${r.status}">${esc(r.status)}</span></td>
-      <td>${esc(r.suite)}</td>
+      <td>${esc(r.suite || r.file || '')}</td>
       <td>${esc(r.title)}</td>
     </tr>`).join('') || '<tr><td colspan="4">No test results.</td></tr>'}
     </tbody>
@@ -701,26 +801,155 @@ const html = `<!doctype html>
       <li><strong>How to reproduce:</strong> run <code>./scripts/test.sh</code> for the full suite, or <code>./scripts/test.sh e2e</code> for Playwright only.</li>
     </ul>
   </div>
+  </section>
+
+  <section class="tab-panel" role="tabpanel" id="tab-notifications" aria-labelledby="tabbtn-notifications" data-tab-panel="notifications" hidden>
+    <h2>Notifications</h2>
+    <p class="section-lead">Every in-app and email notification the app can send, with its trigger, receiver(s), scope, and the automated verification status for that trigger/scope.</p>
+    <div class="note" style="margin-bottom:14px;">
+      <strong>Status key:</strong> PASS = all mapped automated checks passed. FAIL = a mapped check failed. NOT RUN = mapped checks were not found in loaded results. NOT VERIFIED = no automated check is mapped yet.
+    </div>
+    <div class="subtabs" role="tablist" aria-label="Notification channels">
+      <button type="button" class="subtab" role="tab" aria-selected="true" aria-controls="subtab-inapp" id="subtabbtn-inapp" data-subtab="inapp">In-app</button>
+      <button type="button" class="subtab" role="tab" aria-selected="false" aria-controls="subtab-email" id="subtabbtn-email" data-subtab="email" tabindex="-1">Email</button>
+    </div>
+    <div class="subtab-panel" role="tabpanel" id="subtab-inapp" aria-labelledby="subtabbtn-inapp" data-subtab-panel="inapp">
+      <h3>In-app notifications</h3>
+      <p class="section-lead">Notifications written to the in-app notification center (bell/notifications list).</p>
+      ${renderNotificationTable((manifest.notifications && manifest.notifications.inApp) || [], phpunit, playwright)}
+    </div>
+    <div class="subtab-panel" role="tabpanel" id="subtab-email" aria-labelledby="subtabbtn-email" data-subtab-panel="email" hidden>
+      <h3>Email notifications</h3>
+      <p class="section-lead">Emails sent by the app (transactional and notification emails). Delivery in tests is verified via local Mailpit unless noted.</p>
+      ${renderNotificationTable((manifest.notifications && manifest.notifications.email) || [], phpunit, playwright)}
+    </div>
+  </section>
+
+  <section class="tab-panel" role="tabpanel" id="tab-playwright" aria-labelledby="tabbtn-playwright" data-tab-panel="playwright" hidden>
+    <h2>Playwright report</h2>
+    <p class="section-lead">Embedded Playwright HTML report (full report opens in a new tab).</p>
+    <div class="report-frame-wrap">
+      <div class="report-frame-bar">
+        <span class="muted">Source: <code>./playwright/index.html</code></span>
+        <a class="btn" href="./playwright/index.html" target="_blank" rel="noopener noreferrer">Open full report</a>
+      </div>
+      <iframe class="report-frame" data-frame-src="./playwright/index.html" title="Playwright report" loading="lazy"></iframe>
+    </div>
+  </section>
+
+  <section class="tab-panel" role="tabpanel" id="tab-coverage" aria-labelledby="tabbtn-coverage" data-tab-panel="coverage" hidden>
+    <h2>PHP coverage report</h2>
+    <p class="section-lead">Embedded PHP coverage HTML report (full report opens in a new tab).</p>
+    <div class="report-frame-wrap">
+      <div class="report-frame-bar">
+        <span class="muted">Source: <code>./coverage-report/index.html</code></span>
+        <a class="btn" href="./coverage-report/index.html" target="_blank" rel="noopener noreferrer">Open full report</a>
+      </div>
+      <iframe class="report-frame" data-frame-src="./coverage-report/index.html" title="PHP coverage report" loading="lazy"></iframe>
+    </div>
+  </section>
 </div>
 <script>
 (function(){
   const root = document.documentElement;
   const btn = document.getElementById('theme-toggle');
   const key = 'turtle-dashboard-theme';
-  function apply(mode){
-    if(mode === 'light' || mode === 'dark') root.setAttribute('data-theme', mode);
+  function applyTheme(m){
+    if(m === 'light' || m === 'dark') root.setAttribute('data-theme', m);
     else root.removeAttribute('data-theme');
-    if(btn) btn.textContent = 'Theme: ' + (mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'System');
+    if(btn) btn.textContent = 'Theme: ' + (m === 'light' ? 'Light' : m === 'dark' ? 'Dark' : 'System');
   }
   let mode = 'system';
   try { mode = localStorage.getItem(key) || 'system'; } catch(e) {}
   if(!['light','dark','system'].includes(mode)) mode = 'system';
-  apply(mode);
+  applyTheme(mode);
   if(btn) btn.addEventListener('click', function(){
     mode = mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system';
     try { localStorage.setItem(key, mode); } catch(e) {}
-    apply(mode);
+    applyTheme(mode);
   });
+
+  function selectTab(name, opts){
+    const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+    const panels = Array.from(document.querySelectorAll('[data-tab-panel]'));
+    if(!tabs.some(t => t.dataset.tab === name)) name = 'overview';
+    tabs.forEach(t => {
+      const on = t.dataset.tab === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    panels.forEach(p => { p.hidden = p.dataset.tabPanel !== name; });
+    if(name === 'playwright' || name === 'coverage'){
+      const panel = document.querySelector('[data-tab-panel="'+name+'"]');
+      const frame = panel ? panel.querySelector('iframe[data-frame-src]') : null;
+      if(frame && !frame.getAttribute('src')) frame.setAttribute('src', frame.getAttribute('data-frame-src'));
+    }
+    if(opts && opts.updateHash){
+      const url = new URL(location.href);
+      url.hash = name === 'overview' ? '' : 'tab=' + encodeURIComponent(name);
+      history.replaceState(null, '', url.toString());
+    }
+    if(opts && opts.scroll) window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function selectSubtab(name){
+    const tabs = Array.from(document.querySelectorAll('[data-subtab]'));
+    const panels = Array.from(document.querySelectorAll('[data-subtab-panel]'));
+    if(!tabs.some(t => t.dataset.subtab === name)) name = 'inapp';
+    tabs.forEach(t => {
+      const on = t.dataset.subtab === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    panels.forEach(p => { p.hidden = p.dataset.subtabPanel !== name; });
+  }
+
+  document.querySelectorAll('[data-tab]').forEach(tab => {
+    tab.addEventListener('click', () => selectTab(tab.dataset.tab, {updateHash:true}));
+    tab.addEventListener('keydown', (e) => {
+      if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+      const i = tabs.indexOf(tab);
+      const next = e.key === 'ArrowRight' ? tabs[(i+1)%tabs.length] : tabs[(i-1+tabs.length)%tabs.length];
+      next.focus();
+      selectTab(next.dataset.tab, {updateHash:true});
+      e.preventDefault();
+    });
+  });
+
+  document.querySelectorAll('[data-subtab]').forEach(tab => {
+    tab.addEventListener('click', () => selectSubtab(tab.dataset.subtab));
+    tab.addEventListener('keydown', (e) => {
+      if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const tabs = Array.from(document.querySelectorAll('[data-subtab]'));
+      const i = tabs.indexOf(tab);
+      const next = e.key === 'ArrowRight' ? tabs[(i+1)%tabs.length] : tabs[(i-1+tabs.length)%tabs.length];
+      next.focus();
+      selectSubtab(next.dataset.subtab);
+      e.preventDefault();
+    });
+  });
+
+  document.querySelectorAll('[data-tab-target]').forEach(link => {
+    link.addEventListener('click', (e) => {
+      if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      selectTab(link.getAttribute('data-tab-target') || 'overview', {updateHash:true, scroll:true});
+      // Refresh behavior: also reload when already on overview/home to satisfy "refresh".
+      // Use a short flag to avoid loops.
+      if((link.getAttribute('data-tab-target') || 'overview') === 'overview') {
+        const url = new URL(location.href);
+        url.hash = '';
+        history.replaceState(null, '', url.toString());
+        location.reload();
+      }
+    });
+  });
+
+  const hash = (location.hash || '').replace(/^#/, '');
+  const m = hash.match(/(?:^|&)tab=([^&]+)/);
+  if(m) selectTab(decodeURIComponent(m[1]), {updateHash:false});
+  selectSubtab('inapp');
 
   // Render timestamps in viewer's local timezone.
   const fmt = new Intl.DateTimeFormat(undefined, { dateStyle:'medium', timeStyle:'long' });
@@ -736,7 +965,6 @@ const html = `<!doctype html>
 </script>
 </body>
 </html>`;
-
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
 fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
 console.log(`Dashboard written to ${path.join(outDir, 'index.html')}`);

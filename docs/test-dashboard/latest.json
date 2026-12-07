@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T10:38:50.198Z",
+  "generatedAt": "2026-12-07T06:31:20.217Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
@@ -12,15 +12,15 @@
     "skipped": 0,
     "flaky": 0,
     "total": 80,
-    "durationMs": 139336.715
+    "durationMs": 184895.569
   },
   "phpunit": null,
   "phpCoverage": null,
-  "a11yWarnings": 7,
-  "lastGreenAt": "2026-12-06T10:38:50.198Z",
+  "a11yWarnings": 0,
+  "lastGreenAt": "2026-12-07T06:31:20.217Z",
   "stability": {
     "recentRuns": 10,
-    "passedRuns": 7,
-    "failedRuns": 3
+    "passedRuns": 10,
+    "failedRuns": 0
   }
 }
