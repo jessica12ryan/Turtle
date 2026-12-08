@@ -137,6 +137,63 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     }
   }
 
+  if (perm === 'tenants.restore' || perm === 'tenants.edit') {
+    // Use a real tenant record (id 1 is admin in seeded env) so access checks can evaluate.
+    const list = await adminPage.request.get('/tenants');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/tenants\/(\d+)/g)].map(m => parseInt(m[1], 10));
+    const tenantId = ids.length ? Math.max(...ids) : null;
+    if (tenantId) return { ...probe, path: probe.path.replace(/\/tenants\/\d+/, `/tenants/${tenantId}`) };
+    return probe;
+  }
+
+  if (perm === 'staff.edit' || perm === 'staff.archive' || perm === 'staff.restore' || perm === 'staff.delete') {
+    // Create a throwaway maintenance user (manageable by landlord/PM) instead of hardcoded admin id 1.
+    const csrf = await getAdminCsrf(adminPage);
+    const email = `perm-staff-${roleKey}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.com`;
+    await adminPage.request.post('/staff', {
+      form: { _csrf: csrf, name: `Perm ${roleKey}`, email, role: 'maintenance' },
+      maxRedirects: 0,
+    });
+    const list = await adminPage.request.get('/staff');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/staff\/(\d+)\/edit/g)].map(m => parseInt(m[1], 10));
+    const staffId = ids.length ? Math.max(...ids) : null;
+    if (staffId) return { ...probe, path: probe.path.replace(/\/staff\/\d+/, `/staff/${staffId}`) };
+    return probe;
+  }
+
+  if (perm === 'applications.archive' || perm === 'applications.restore') {
+    // Create an application tied to property 1 so landlord/company access passes.
+    const browser = adminPage.context().browser();
+    if (browser) {
+      const origin = new URL(adminPage.url()).origin;
+      const ctx = await browser.newContext({ baseURL: origin });
+      const p = await ctx.newPage();
+      try {
+        await p.goto('/applications/create');
+        await p.locator('select[name="property_id"]').selectOption({ index: 1 });
+        await p.locator('input[name="expected_move_in_date"]').fill('2026-07-01');
+        await p.locator('input[name="primary_last_name"]').fill('Applicant');
+        await p.locator('input[name="primary_first_name"]').fill('Perm');
+        await p.locator('input[name="primary_birth_date"]').fill('1990-01-01');
+        await p.locator('input[name="primary_phone"]').fill('(416) 555-1212');
+        await p.locator('input[name="primary_email"]').fill(`perm-${roleKey}-${Date.now()}@example.com`);
+        await p.locator('input[name="primary_address_street"]').fill('1 Test St');
+        await p.locator('input[name="primary_address_city"]').fill('Toronto');
+        await p.getByRole('button', { name: /Submit Application|Submit/i }).click();
+        await p.waitForLoadState('networkidle');
+        const list = await adminPage.request.get('/applications');
+        const body = await list.text();
+        const ids = [...body.matchAll(/\/applications\/(\d+)/g)].map(m => parseInt(m[1], 10));
+        const appId = ids.length ? Math.max(...ids) : null;
+        if (appId) return { ...probe, path: probe.path.replace(/\/applications\/\d+/, `/applications/${appId}`) };
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    }
+  }
+
   return probe;
 }
 

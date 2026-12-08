@@ -432,6 +432,7 @@ const summary = {
   phpunit,
   phpCoverage: phpCoverage ? { linesPct: phpCoverage.linesPct, linesCovered: phpCoverage.linesCovered, linesTotal: phpCoverage.linesTotal, functionsPct: phpCoverage.functionsPct, functionsCovered: phpCoverage.functionsCovered, functionsTotal: phpCoverage.functionsTotal } : null,
   a11yWarnings: Array.isArray(a11yWarnings) ? a11yWarnings.length : 0,
+  permissions: permissionsRuns,
 };
 
 function copyDirIfExists(src, dest) {
@@ -472,7 +473,6 @@ const stability = {
 };
 summary.lastGreenAt = lastGreen?.generatedAt || null;
 summary.stability = stability;
-summary.permissions = permissionsRuns;
 fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(summary, null, 2));
 
 const areaRows = (manifest.areas || []).map(area => {
@@ -924,7 +924,7 @@ const html = `<!doctype html>
   ${renderHistoryChart(passFailHistory)}
   <div class="table-scroll" style="margin-top:14px;">
   <table>
-    <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Status</th></tr></thead>
+    <thead><tr><th>When (local time)</th><th>Commit</th><th>Playwright</th><th>PHPUnit</th><th>PHP coverage</th><th>Default perms</th><th>Custom perms</th><th>Status</th></tr></thead>
     <tbody>
       ${passFailHistory.slice().reverse().map(r => {
         const pr = r.playwright || {};
@@ -933,15 +933,23 @@ const html = `<!doctype html>
         const pText = pr.total != null ? `${pr.passed}/${pr.total} passed${pr.failed ? `, ${pr.failed} failed` : ''}` : '—';
         const uText = u ? `${u.tests - u.failures - u.errors - u.skipped}/${u.tests} passed` : '—';
         const cText = c ? fmtPct(c.linesPct) : '—';
+        const fmtPerm = (p) => {
+          if (!p || p.status === 'not_run' || !p.total) return '<span class="muted">—</span>';
+          const text = `${p.passed}/${p.total} passed${p.failed ? `, ${p.failed} failed` : ''}`;
+          const cls = p.failed > 0 ? 'kpi-fail' : 'kpi-pass';
+          return `<span class="${cls}">${esc(text)}</span>`;
+        };
         return `<tr>
           <td><time data-iso="${esc(r.generatedAt || '')}">${esc(r.generatedAt || '')}</time></td>
           <td><code>${esc((r.sha || r.runNumber || '—').toString())}</code></td>
           <td>${esc(pText)}</td>
           <td>${esc(uText)}</td>
           <td>${esc(cText)}</td>
+          <td>${fmtPerm(r.permissions && r.permissions.default)}</td>
+          <td>${fmtPerm(r.permissions && r.permissions.custom)}</td>
           <td>${badge(r.overallStatus || 'not_run')}</td>
         </tr>`;
-      }).join('') || `<tr><td colspan="6" class="muted">No runs recorded yet.</td></tr>`}
+      }).join('') || `<tr><td colspan="8" class="muted">No runs recorded yet.</td></tr>`}
     </tbody>
   </table>
   </div>
