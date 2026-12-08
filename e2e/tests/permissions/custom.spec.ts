@@ -33,6 +33,61 @@ const DENY_EVEN_WHEN_GRANTED: Record<string, Set<string>> = {
   ]),
 };
 
+// Tenants (primary tenant role, no secondary staff role) must never have these
+// permissions, even if a custom-permissions toggle would grant them. A user who
+// is a tenant but also holds a secondary staff role may gain access via that role.
+const TENANT_NEVER_PERMS = new Set([
+  'properties.create',
+  'properties.edit',
+  'properties.archive',
+  'properties.restore',
+  'properties.delete',
+  'photos.create',
+  'photos.edit',
+  'photos.delete',
+  'tenants.create',
+  'tenants.edit',
+  'tenants.archive',
+  'tenants.restore',
+  'tenants.delete',
+  'leases.create',
+  'leases.archive',
+  'leases.restore',
+  'leases.delete',
+  'tickets.archive',
+  'tickets.restore',
+  'tickets.delete',
+  'tickets.internal_comment',
+  'staff.create',
+  'staff.edit',
+  'staff.archive',
+  'staff.restore',
+  'staff.delete',
+  'resources.edit',
+  'resources.delete',
+  'calendar.access',
+  'preventive_maintenance.access',
+  'preventive_maintenance.create',
+  'preventive_maintenance.edit',
+  'preventive_maintenance.archive',
+  'preventive_maintenance.restore',
+  'preventive_maintenance.delete',
+  'ai_assistant.access',
+  'rents.payments.create',
+  'rents.payments.edit',
+  'rents.payments.archive',
+  'rents.payments.restore',
+  'applications.view',
+  'applications.edit',
+  'applications.archive',
+  'applications.restore',
+  'applications.delete',
+  'guest_chats.access',
+  'guest_chats.archive',
+  'guest_chats.restore',
+  'guest_chats.delete',
+]);
+
 function defaultsFor(role: string): string[] { return [...(DEFAULTS[role] || [])]; }
 function withFlip(role: string, perm: string, grant: boolean): Record<string,string[]> {
   const out: Record<string,string[]> = {};
@@ -403,6 +458,19 @@ test.describe('Permissions matrix (custom)', () => {
       for (const perm of ALL_PERMS) {
         const probe = PROBES[perm];
         const defaultGranted = (DEFAULTS[role.key] || []).includes(perm);
+
+        // Tenants (without a secondary staff role) can never hold these permissions.
+        // A single check confirms access is denied even when the custom toggle is on.
+        if (role.key === 'tenant' && TENANT_NEVER_PERMS.has(perm)) {
+          test(`permissions ${role.key} ${perm}: tenant role cannot access`, async () => {
+            const intended = withFlip(role.key, perm, true);
+            await setCustomPerms(adminPage, adminCsrf, intended);
+            const actualProbe = await resolveProbe(adminPage, probe, role.key, perm, adminCsrf, intended);
+            const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
+            expect(result.allowed, `tenant role denied ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
+          });
+          continue;
+        }
 
         test(`permissions ${role.key} ${perm}: opposite of default permission`, async () => {
           const intended = withFlip(role.key, perm, !defaultGranted);

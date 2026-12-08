@@ -1215,6 +1215,30 @@ function defaultPermissions(): array
     ];
 }
 
+/**
+ * Permissions the tenant role must never hold, even via custom toggles.
+ * Tenant-only users are denied; a user with a secondary staff role may still
+ * gain access through that secondary role's permissions.
+ */
+function tenantNeverPermissions(): array
+{
+    return [
+        'properties.create', 'properties.edit', 'properties.archive', 'properties.restore', 'properties.delete',
+        'photos.create', 'photos.edit', 'photos.delete',
+        'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore', 'tenants.delete',
+        'leases.create', 'leases.archive', 'leases.restore', 'leases.delete',
+        'tickets.archive', 'tickets.restore', 'tickets.delete', 'tickets.internal_comment',
+        'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
+        'resources.edit', 'resources.delete',
+        'calendar.access',
+        'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit', 'preventive_maintenance.archive', 'preventive_maintenance.restore', 'preventive_maintenance.delete',
+        'ai_assistant.access',
+        'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
+        'applications.view', 'applications.edit', 'applications.archive', 'applications.restore', 'applications.delete',
+        'guest_chats.access', 'guest_chats.archive', 'guest_chats.restore', 'guest_chats.delete',
+    ];
+}
+
 function permissionsMode(): string
 {
     try {
@@ -1241,9 +1265,20 @@ function can(string $permission): bool
  */
 function user_can(array $user, string $permission): bool
 {
+    static $tenantNever = null;
+    if ($tenantNever === null) {
+        $tenantNever = array_fill_keys(tenantNeverPermissions(), true);
+    }
+
     foreach (effective_roles($user) as $role) {
         if ($role === 'admin') {
             return true;
+        }
+
+        // Tenant role can never hold these permissions; a secondary staff role
+        // may still grant them (checked in subsequent loop iterations).
+        if ($role === 'tenant' && isset($tenantNever[$permission])) {
+            continue;
         }
 
         if (permissionsMode() === 'custom') {
