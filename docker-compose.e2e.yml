@@ -74,7 +74,7 @@ services:
     entrypoint: []
     # Chromium in the Playwright image fails on Compose DNS names even though
     # curl/Node resolve them, so resolve the IP once and give it to the browser.
-    command: bash -c "export BASE_URL=http://$$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test"
+    command: bash -c "export BASE_URL=http://$$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test --output=test-results/artifacts-e2e"
 
 networks:
   turtle-e2e:

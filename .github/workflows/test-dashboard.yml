@@ -48,20 +48,23 @@ jobs:
         run: |
           mkdir -p e2e/test-results e2e/playwright-report
           docker compose -f docker-compose.e2e.yml run --rm playwright
+          ls -la e2e/test-results/ || true
         continue-on-error: true
 
       - name: Default permissions tests
         if: inputs.run_default_permissions
         run: |
           mkdir -p e2e/test-results
-          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=default playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/permissions-default.json PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/permissions-default.json npx playwright test tests/permissions/default.spec.ts --reporter=line --reporter=json"
+          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=default playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/permissions-default.json npx playwright test tests/permissions/default.spec.ts --reporter=line --reporter=json --output=test-results/artifacts-permissions-default"
+          ls -la e2e/test-results/ || true
         continue-on-error: true
 
       - name: Custom permissions tests
         if: inputs.run_custom_permissions
         run: |
           mkdir -p e2e/test-results
-          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=custom playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/permissions-custom.json PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/permissions-custom.json npx playwright test tests/permissions/custom.spec.ts --reporter=line --reporter=json"
+          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=custom playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/permissions-custom.json npx playwright test tests/permissions/custom.spec.ts --reporter=line --reporter=json --output=test-results/artifacts-permissions-custom"
+          ls -la e2e/test-results/ || true
         continue-on-error: true
 
       - name: Build dashboard
