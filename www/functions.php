@@ -1709,7 +1709,7 @@ function sanitize_privacy_policy_html(string $html): string
                 elseif (str_ends_with($v, 'px')) $ok = ($num >= 10 && $num <= 72);
                 elseif (str_ends_with($v, 'rem')) $ok = ($num >= 0.8 && $num <= 3);
                 else $ok = ($num >= 0.8 && $num <= 3);
-                if ($ok && $num > 0) {
+                if ($ok) {
                     $parts[] = 'line-height:' . $v;
                 }
             }
