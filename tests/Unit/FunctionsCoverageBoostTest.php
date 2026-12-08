@@ -263,7 +263,6 @@ final class FunctionsCoverageBoostTest extends TestCase
         $img = imagecreatetruecolor(1, 1);
         self::assertNotFalse($img);
         imagepng($img, $tmp);
-        imagedestroy($img);
 
         $prepared = prepare_image_upload(['tmp_name' => $tmp]);
         self::assertIsArray($prepared);

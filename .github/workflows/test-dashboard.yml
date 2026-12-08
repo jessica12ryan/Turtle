@@ -67,6 +67,18 @@ jobs:
           ls -la e2e/test-results/ || true
         continue-on-error: true
 
+      - name: Restore dashboard history
+        if: always()
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            docs/test-dashboard/history.json
+            docs/test-dashboard/latest.json
+            docs/test-dashboard/permissions-status.json
+          key: test-dashboard-history-${{ github.run_id }}
+          restore-keys: |
+            test-dashboard-history-
+
       - name: Build dashboard
         if: always()
         run: |
@@ -79,6 +91,17 @@ jobs:
             --permissions-default e2e/test-results/permissions-default.json \
             --permissions-custom e2e/test-results/permissions-custom.json \
             --out docs/test-dashboard
+          test -f docs/test-dashboard/index.html
+
+      - name: Save dashboard history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            docs/test-dashboard/history.json
+            docs/test-dashboard/latest.json
+            docs/test-dashboard/permissions-status.json
+          key: test-dashboard-history-${{ github.run_id }}
 
       - name: Upload Pages artifact
         if: always()
