@@ -1027,10 +1027,16 @@ class SettingsController
         if ($mode === 'custom') {
             if (isset($_POST['perms'])) {
                 $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
+                $blockedByRole = [
+                    'maintenance' => ['staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete'],
+                ];
                 Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
                 foreach ($roles as $role) {
                     $granted = $_POST['perms'][$role] ?? [];
                     foreach ($granted as $perm) {
+                        if (in_array($perm, $blockedByRole[$role] ?? [], true)) {
+                            continue;
+                        }
                         Database::execute("INSERT INTO role_permissions (role, permission) VALUES (?, ?)", [$role, $perm]);
                     }
                 }

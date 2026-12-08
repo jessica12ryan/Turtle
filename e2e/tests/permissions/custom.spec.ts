@@ -14,11 +14,20 @@ const ROLES: Array<{key: string; email: string; password: string}> = [
   { key: 'tenant', email: 'tom@turtleapp.com', password: 'password' },
 ];
 
-// Tenant-only policy exceptions: permission grant must NOT allow these actions
-// unless the user has a secondary staff role that permits it.
-const TENANT_ONLY_DENY_EVEN_WHEN_GRANTED = new Set([
-  'applications.delete',
-]);
+// Policy exceptions: permission grant must NOT allow these actions for the role
+// (UI hides them / role hierarchy or scope rules block them regardless of toggle).
+const DENY_EVEN_WHEN_GRANTED: Record<string, Set<string>> = {
+  tenant: new Set([
+    'applications.delete', // tenant must never have application.delete unless secondary roles permit it
+  ]),
+  maintenance: new Set([
+    'staff.create', // maintenance cannot manage staff (no lower staff role to manage)
+    'staff.edit',
+    'staff.archive',
+    'staff.restore',
+    'staff.delete',
+  ]),
+};
 
 function defaultsFor(role: string): string[] { return [...(DEFAULTS[role] || [])]; }
 function withFlip(role: string, perm: string, grant: boolean): Record<string,string[]> {
@@ -376,8 +385,8 @@ test.describe('Permissions matrix (custom)', () => {
           const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
           const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           if (!defaultGranted) {
-            if (role.key === 'tenant' && TENANT_ONLY_DENY_EVEN_WHEN_GRANTED.has(perm)) {
-              expect(result.allowed, `tenant-only policy denies ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
+            if (DENY_EVEN_WHEN_GRANTED[role.key]?.has(perm)) {
+              expect(result.allowed, `${role.key} policy denies ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
             } else {
               expect(result.allowed, `opposite(grant) ${perm} (${result.status} ${result.url})`).toBeTruthy();
             }
@@ -390,8 +399,8 @@ test.describe('Permissions matrix (custom)', () => {
           await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, true));
           const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
           const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
-          if (role.key === 'tenant' && TENANT_ONLY_DENY_EVEN_WHEN_GRANTED.has(perm)) {
-            expect(result.allowed, `tenant-only policy denies ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
+          if (DENY_EVEN_WHEN_GRANTED[role.key]?.has(perm)) {
+            expect(result.allowed, `${role.key} policy denies ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
           } else {
             expect(result.allowed, `checked allows ${perm} (${result.status} ${result.url})`).toBeTruthy();
           }

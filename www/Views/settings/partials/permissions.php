@@ -119,6 +119,14 @@
             'guest_chats.delete',
         ];
 
+        $hiddenMaintenancePerms = [
+            'staff.create',
+            'staff.edit',
+            'staff.archive',
+            'staff.restore',
+            'staff.delete',
+        ];
+
         $groups = [];
         foreach (array_keys($permissionLabels) as $p) {
             $parts = explode('.', $p, 2);
@@ -199,8 +207,9 @@
                                     <?php $overridden = isset($overrides[$role]) && in_array($perm, $overrides[$role]); ?>
                                     <?php $checked = $isDefault ? $defaultGranted : $overridden; ?>
                                     <?php $isTenantHidden = $role === 'tenant' && in_array($perm, $hiddenTenantPerms); ?>
+                                    <?php $isMaintenanceHidden = $role === 'maintenance' && in_array($perm, $hiddenMaintenancePerms); ?>
                                     <td class="text-center py-1.5 px-3">
-                                        <?php if ($isTenantHidden): ?>
+                                        <?php if ($isTenantHidden || $isMaintenanceHidden): ?>
                                             <span class="text-gray-300">—</span>
                                         <?php else: ?>
                                         <input type="checkbox"
