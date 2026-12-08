@@ -224,6 +224,7 @@
     }
 
     var root = doc.body;
+    if (!root) return '';
     convertWordLists(root);
     walk(root);
     // Second pass: clean leftover Word marker artifacts from LI text if any.
@@ -268,8 +269,18 @@
       var text = cd.getData('text/plain');
       if (html) {
         e.preventDefault();
-        var cleaned = cleanPastedHtml(html);
-        document.execCommand('insertHTML', false, cleaned);
+        try {
+          var cleaned = cleanPastedHtml(html);
+          if (cleaned) {
+            document.execCommand('insertHTML', false, cleaned);
+          } else if (text) {
+            document.execCommand('insertText', false, text);
+          }
+        } catch (err) {
+          if (text) {
+            document.execCommand('insertText', false, text);
+          }
+        }
       } else if (text) {
         e.preventDefault();
         document.execCommand('insertText', false, text);
