@@ -76,8 +76,8 @@ async function probeAs(rolePage: Page, roleCsrf: string, probe: Probe, perm: str
 }
 
 async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm: string): Promise<Probe> {
-  if (perm === 'tickets.comment' || perm === 'tickets.internal_comment') {
-    // Use a fresh open ticket so tenant closed-ticket guard doesn't mask permission checks.
+  if (perm === 'tickets.comment' || perm === 'tickets.internal_comment' || perm === 'tickets.upload_photos') {
+    // Use a fresh open ticket so tenant closed-ticket/assignment guard doesn't mask permission checks.
     const csrf = await getAdminCsrf(adminPage);
     const propsRes = await adminPage.request.get('/properties');
     const propsBody = await propsRes.text();
@@ -89,7 +89,10 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     });
     const loc = res.headers()['location'] || '';
     const m = loc.match(/\/tickets\/(\d+)/);
-    if (m) return { ...probe, path: `/tickets/${m[1]}/comment` };
+    if (m) {
+      const suffix = (perm === 'tickets.upload_photos') ? '/photos' : '/comment';
+      return { ...probe, path: `/tickets/${m[1]}${suffix}` };
+    }
     return probe;
   }
 

@@ -568,6 +568,7 @@ $router->post('/tickets/{id}/restore-resolve', 'TicketController@restoreResolve'
 $router->post('/tickets/{id}/delete', 'TicketController@archive', ['auth', 'perm:tickets.archive']);
 $router->post('/tickets/{id}/hard-delete', 'TicketController@delete', ['auth', 'perm:tickets.delete']);
 $router->post('/tickets/{id}/comment', 'TicketController@comment', ['auth', 'perm:tickets.comment']);
+$router->post('/tickets/{id}/photos', 'TicketController@uploadPhotos', ['auth', 'perm:tickets.upload_photos']);
 $router->get('/tickets/{ticketId}/files/{fileId}/download', 'TicketController@downloadFile', ['auth', 'perm:tickets.download_photos']);
 
 // Documents

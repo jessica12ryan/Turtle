@@ -726,12 +726,6 @@ class ApplicationController
             flash('error', __('Invalid form token. Please try again.'));
             redirectBack();
         }
-        $user = \App\Core\Auth::instance()->user();
-        if (!$user || !is_admin_user($user)) {
-            http_response_code(403);
-            require base_path('www/Views/errors/403.php');
-            return;
-        }
         $this->ensureTable();
         Access::require(Access::application($id));
 

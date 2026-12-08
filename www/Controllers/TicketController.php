@@ -585,6 +585,42 @@ class TicketController
         redirect('/tickets/' . $id);
     }
 
+    public function uploadPhotos(int $id): void
+    {
+        if (!verify_csrf($_POST['_csrf'] ?? '')) {
+            flash('error', __('Invalid form token. Please try again.'));
+            redirectBack();
+        }
+        $ticket = Database::fetch("SELECT * FROM tickets WHERE id = ? AND archived_at IS NULL", [$id]);
+        if (!$ticket) {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            return;
+        }
+        Access::require(Access::ticket($id));
+
+        $user = Auth::instance()->user();
+        if (is_tenant_only_user($user)) {
+            if ($ticket['status'] === 'closed') {
+                http_response_code(403);
+                require base_path('www/Views/errors/403.php');
+                return;
+            }
+            $assigned = Database::fetch(
+                "SELECT 1 FROM property_tenant WHERE tenant_id = ? AND property_id = ? AND moved_out_at IS NULL",
+                [$user['id'], $ticket['property_id']]
+            );
+            if (!$assigned && $ticket['tenant_id'] != $user['id']) {
+                http_response_code(403);
+                require base_path('www/Views/errors/403.php');
+                return;
+            }
+        }
+
+        $this->uploadTicketFiles((int)$id, null);
+        redirect('/tickets/' . $id);
+    }
+
     public function downloadFile(int $ticketId, int $fileId): void
     {
         $auth = Auth::instance();
@@ -651,6 +687,11 @@ class TicketController
             }
         }
         if (!$hasFiles) {
+            return;
+        }
+
+        if (!can('tickets.upload_photos')) {
+            flash('error', __('You do not have permission to upload photos.'));
             return;
         }
 
