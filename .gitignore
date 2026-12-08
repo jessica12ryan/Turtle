@@ -42,3 +42,5 @@ storage/.db_initialized
 # Test / coverage artifacts
 /coverage/
 /test-results/
+/docs/test-dashboard/playwright/
+/docs/test-dashboard/coverage-report/

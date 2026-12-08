@@ -20,6 +20,8 @@ const phpCloverPath = path.resolve(root, getArg('--php-clover', 'coverage/clover
 const permissionsDefaultPath = path.resolve(root, getArg('--permissions-default', 'e2e/test-results/permissions-default.json'));
 const permissionsCustomPath = path.resolve(root, getArg('--permissions-custom', 'e2e/test-results/permissions-custom.json'));
 const permissionsStatusPath = path.resolve(outDir, 'permissions-status.json');
+const playwrightReportDir = path.resolve(root, getArg('--playwright-report-dir', 'e2e/playwright-report'));
+const coverageHtmlDir = path.resolve(root, getArg('--coverage-html-dir', 'coverage/html'));
 const maxHistory = Number(getArg('--max-history', '30'));
 
 function readJson(p) {
@@ -151,7 +153,7 @@ function normClass(v) {
 }
 
 function verificationStatus(v, phpunit, playwright) {
-  if (!v || typeof v !== 'object') return { status: 'not_run', detail: 'No verification mapped.' };
+  if (!v || typeof v !== 'object') return { status: 'not_verified', detail: 'No verification mapped.' };
   if (v.type === 'phpunit') {
     const cases = (phpunit && phpunit.cases) || [];
     const want = normClass(v.class);
@@ -366,29 +368,47 @@ const a11yWarnings = Array.isArray(readJson(a11yPath)) ? readJson(a11yPath) : []
 const phpunit = parsePhpunitJunit(readText(phpunitJunitPath));
 const phpCoverage = readPhpCoverage(readJson(phpCoveragePath)) || parseClover(readText(phpCloverPath));
 
-function summarizePlaywrightReport(p) {
+function collectPlaywrightReport(p) {
   if (!p || !fs.existsSync(p)) return null;
   try {
     const report = collectPlaywright(readJson(p));
     if (!report || !report.stats || report.stats.total === 0) return null;
-    return {
-      status: report.stats.failed > 0 ? 'failed' : 'passed',
-      passed: report.stats.passed || 0,
-      failed: report.stats.failed || 0,
-      skipped: report.stats.skipped || 0,
-      total: report.stats.total || 0,
-      durationMs: report.stats.durationMs || 0,
-      generatedAt: new Date().toISOString(),
-    };
+    return report;
   } catch { return null; }
 }
 
+function summarizeCollectedPlaywright(report) {
+  if (!report || !report.stats || report.stats.total === 0) return null;
+  return {
+    status: report.stats.failed > 0 ? 'failed' : 'passed',
+    passed: report.stats.passed || 0,
+    failed: report.stats.failed || 0,
+    skipped: report.stats.skipped || 0,
+    total: report.stats.total || 0,
+    durationMs: report.stats.durationMs || 0,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 const prevPermissionsStatus = readJson(permissionsStatusPath) || {};
-const defaultPermRun = summarizePlaywrightReport(permissionsDefaultPath);
-const customPermRun = summarizePlaywrightReport(permissionsCustomPath);
+const defaultPermReport = collectPlaywrightReport(permissionsDefaultPath);
+const customPermReport = collectPlaywrightReport(permissionsCustomPath);
+const defaultPermRun = summarizeCollectedPlaywright(defaultPermReport);
+const customPermRun = summarizeCollectedPlaywright(customPermReport);
 const permissionsRuns = {
   default: defaultPermRun || prevPermissionsStatus.default || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
   custom: customPermRun || prevPermissionsStatus.custom || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
+};
+
+// Merge permission-suite results into a verification pool so permission/notification
+// rows can match tests that run in the separate manual permissions suites.
+const verificationPlaywright = {
+  ...playwright,
+  tests: [
+    ...playwright.tests,
+    ...((defaultPermReport && defaultPermReport.tests) || []),
+    ...((customPermReport && customPermReport.tests) || []),
+  ],
 };
 
 
@@ -414,6 +434,13 @@ const summary = {
   a11yWarnings: Array.isArray(a11yWarnings) ? a11yWarnings.length : 0,
 };
 
+function copyDirIfExists(src, dest) {
+  if (!fs.existsSync(src) || !fs.statSync(src).isDirectory()) return false;
+  fs.rmSync(dest, { recursive: true, force: true });
+  fs.cpSync(src, dest, { recursive: true });
+  return true;
+}
+
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(permissionsStatusPath, JSON.stringify(permissionsRuns, null, 2));
 // Copy logo for static dashboard
@@ -421,6 +448,9 @@ for (const logo of ['logo-icon.svg', 'logo.svg']) {
   const src = path.resolve(root, 'www/assets', logo);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.resolve(outDir, logo));
 }
+// Bundle embedded reports so the dashboard's iframes work when served statically.
+copyDirIfExists(playwrightReportDir, path.join(outDir, 'playwright'));
+copyDirIfExists(coverageHtmlDir, path.join(outDir, 'coverage-report'));
 
 // history
 let history = readJson(historyPath);
@@ -454,8 +484,8 @@ const coveredAreas = areaRows.filter(a => a.status === 'passed').length;
 const totalAreas = areaRows.length;
 const functionalPct = totalAreas ? (coveredAreas / totalAreas * 100) : 0;
 
-const inAppNotifStats = notificationStats((manifest.notifications && manifest.notifications.inApp) || [], phpunit, playwright);
-const emailNotifStats = notificationStats((manifest.notifications && manifest.notifications.email) || [], phpunit, playwright);
+const inAppNotifStats = notificationStats((manifest.notifications && manifest.notifications.inApp) || [], phpunit, verificationPlaywright);
+const emailNotifStats = notificationStats((manifest.notifications && manifest.notifications.email) || [], phpunit, verificationPlaywright);
 const permissionRoles = [
   { key: 'admin', label: 'Admin' },
   { key: 'landlord', label: 'Landlord' },
@@ -467,8 +497,8 @@ const permissionRoles = [
 const permissions = (manifest.permissions && typeof manifest.permissions === 'object')
   ? manifest.permissions
   : ((manifest.visibility && typeof manifest.visibility === 'object') ? manifest.visibility : {});
-const permissionStats = Object.fromEntries(permissionRoles.map(r => [r.key, notificationStats(permissions[r.key] || [], phpunit, playwright)]));
-const permissionsTotal = notificationStats(permissionRoles.flatMap(r => permissions[r.key] || []), phpunit, playwright);
+const permissionStats = Object.fromEntries(permissionRoles.map(r => [r.key, notificationStats(permissions[r.key] || [], phpunit, verificationPlaywright)]));
+const permissionsTotal = notificationStats(permissionRoles.flatMap(r => permissions[r.key] || []), phpunit, verificationPlaywright);
 
 const personaCards = (manifest.personas || []).map(p => {
   const st = statusForFiles(p.specs || [], playwright.byFile);
@@ -940,12 +970,12 @@ const html = `<!doctype html>
     <div class="subtab-panel" role="tabpanel" id="subtab-inapp" aria-labelledby="subtabbtn-inapp" data-subtab-panel="inapp" data-subtab-group="notifications">
       <h3>In-app notifications</h3>
       <p class="section-lead">Notifications written to the in-app notification center (bell/notifications list).</p>
-      ${renderNotificationTable((manifest.notifications && manifest.notifications.inApp) || [], phpunit, playwright)}
+      ${renderNotificationTable((manifest.notifications && manifest.notifications.inApp) || [], phpunit, verificationPlaywright)}
     </div>
     <div class="subtab-panel" role="tabpanel" id="subtab-email" aria-labelledby="subtabbtn-email" data-subtab-panel="email" data-subtab-group="notifications" hidden>
       <h3>Email notifications</h3>
       <p class="section-lead">Emails sent by the app (transactional and notification emails). Delivery in tests is verified via local Mailpit unless noted.</p>
-      ${renderNotificationTable((manifest.notifications && manifest.notifications.email) || [], phpunit, playwright)}
+      ${renderNotificationTable((manifest.notifications && manifest.notifications.email) || [], phpunit, verificationPlaywright)}
     </div>
   </section>
 
@@ -961,7 +991,7 @@ const html = `<!doctype html>
     ${permissionRoles.map((r, i) => `<div class="subtab-panel" role="tabpanel" id="subtab-permissions-${esc(r.key)}" aria-labelledby="subtabbtn-permissions-${esc(r.key)}" data-subtab-panel="${esc(r.key)}" data-subtab-group="permissions"${i===0?'':' hidden'}>
       <h3>${esc(r.label)}</h3>
       <p class="section-lead">Verified permission and outside-scope boundaries for the ${esc(r.label.toLowerCase())} role.</p>
-      ${renderVisibilityTable(permissions[r.key] || [], phpunit, playwright)}
+      ${renderVisibilityTable(permissions[r.key] || [], phpunit, verificationPlaywright)}
     </div>`).join('')}
   </section>
 
