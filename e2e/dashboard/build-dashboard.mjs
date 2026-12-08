@@ -17,6 +17,9 @@ const historyPath = path.resolve(outDir, 'history.json');
 const phpunitJunitPath = path.resolve(root, getArg('--phpunit-junit', 'test-results/phpunit-junit.xml'));
 const phpCoveragePath = path.resolve(root, getArg('--php-coverage', 'coverage/coverage-summary.json'));
 const phpCloverPath = path.resolve(root, getArg('--php-clover', 'coverage/clover.xml'));
+const permissionsDefaultPath = path.resolve(root, getArg('--permissions-default', 'e2e/test-results/permissions-default.json'));
+const permissionsCustomPath = path.resolve(root, getArg('--permissions-custom', 'e2e/test-results/permissions-custom.json'));
+const permissionsStatusPath = path.resolve(outDir, 'permissions-status.json');
 const maxHistory = Number(getArg('--max-history', '30'));
 
 function readJson(p) {
@@ -219,7 +222,7 @@ function renderNotificationTable(rows, phpunit, playwright) {
 }
 
 function renderVisibilityTable(rows, phpunit, playwright) {
-  if (!Array.isArray(rows) || rows.length === 0) return '<p class="muted">No visibility rows defined.</p>';
+  if (!Array.isArray(rows) || rows.length === 0) return '<p class="muted">No permission rows defined.</p>';
   return `<div class="table-scroll"><table>
     <thead><tr><th>Area / capability</th><th>Can access / do</th><th>Cannot access (outside scope)</th><th>Verification</th><th>Status</th></tr></thead>
     <tbody>
@@ -363,6 +366,32 @@ const a11yWarnings = Array.isArray(readJson(a11yPath)) ? readJson(a11yPath) : []
 const phpunit = parsePhpunitJunit(readText(phpunitJunitPath));
 const phpCoverage = readPhpCoverage(readJson(phpCoveragePath)) || parseClover(readText(phpCloverPath));
 
+function summarizePlaywrightReport(p) {
+  if (!p || !fs.existsSync(p)) return null;
+  try {
+    const report = collectPlaywright(readJson(p));
+    if (!report || !report.stats || report.stats.total === 0) return null;
+    return {
+      status: report.stats.failed > 0 ? 'failed' : 'passed',
+      passed: report.stats.passed || 0,
+      failed: report.stats.failed || 0,
+      skipped: report.stats.skipped || 0,
+      total: report.stats.total || 0,
+      durationMs: report.stats.durationMs || 0,
+      generatedAt: new Date().toISOString(),
+    };
+  } catch { return null; }
+}
+
+const prevPermissionsStatus = readJson(permissionsStatusPath) || {};
+const defaultPermRun = summarizePlaywrightReport(permissionsDefaultPath);
+const customPermRun = summarizePlaywrightReport(permissionsCustomPath);
+const permissionsRuns = {
+  default: defaultPermRun || prevPermissionsStatus.default || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
+  custom: customPermRun || prevPermissionsStatus.custom || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
+};
+
+
 const now = new Date();
 const runId = process.env.GITHUB_RUN_ID || null;
 const runNumber = process.env.GITHUB_RUN_NUMBER || null;
@@ -386,6 +415,7 @@ const summary = {
 };
 
 fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(permissionsStatusPath, JSON.stringify(permissionsRuns, null, 2));
 // Copy logo for static dashboard
 for (const logo of ['logo-icon.svg', 'logo.svg']) {
   const src = path.resolve(root, 'www/assets', logo);
@@ -412,6 +442,7 @@ const stability = {
 };
 summary.lastGreenAt = lastGreen?.generatedAt || null;
 summary.stability = stability;
+summary.permissions = permissionsRuns;
 fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(summary, null, 2));
 
 const areaRows = (manifest.areas || []).map(area => {
@@ -425,16 +456,19 @@ const functionalPct = totalAreas ? (coveredAreas / totalAreas * 100) : 0;
 
 const inAppNotifStats = notificationStats((manifest.notifications && manifest.notifications.inApp) || [], phpunit, playwright);
 const emailNotifStats = notificationStats((manifest.notifications && manifest.notifications.email) || [], phpunit, playwright);
-const visibilityRoles = [
+const permissionRoles = [
   { key: 'admin', label: 'Admin' },
   { key: 'landlord', label: 'Landlord' },
   { key: 'property_manager', label: 'Property Manager' },
   { key: 'maintenance', label: 'Maintenance' },
+  { key: 'tenant', label: 'Tenant' },
   { key: 'guest', label: 'Guest' },
 ];
-const visibility = (manifest.visibility && typeof manifest.visibility === 'object') ? manifest.visibility : {};
-const visibilityStats = Object.fromEntries(visibilityRoles.map(r => [r.key, notificationStats(visibility[r.key] || [], phpunit, playwright)]));
-const visibilityTotal = notificationStats(visibilityRoles.flatMap(r => visibility[r.key] || []), phpunit, playwright);
+const permissions = (manifest.permissions && typeof manifest.permissions === 'object')
+  ? manifest.permissions
+  : ((manifest.visibility && typeof manifest.visibility === 'object') ? manifest.visibility : {});
+const permissionStats = Object.fromEntries(permissionRoles.map(r => [r.key, notificationStats(permissions[r.key] || [], phpunit, playwright)]));
+const permissionsTotal = notificationStats(permissionRoles.flatMap(r => permissions[r.key] || []), phpunit, playwright);
 
 const personaCards = (manifest.personas || []).map(p => {
   const st = statusForFiles(p.specs || [], playwright.byFile);
@@ -603,7 +637,7 @@ const html = `<!doctype html>
 
   <div class="tabs" role="tablist" aria-label="Dashboard sections">
     <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="tab-overview" id="tabbtn-overview" data-tab="overview">Overview</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-visibility" id="tabbtn-visibility" data-tab="visibility" tabindex="-1">Visibility</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-permissions" id="tabbtn-permissions" data-tab="permissions" tabindex="-1">Permissions</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-notifications" id="tabbtn-notifications" data-tab="notifications" tabindex="-1">Notifications</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-coverage" id="tabbtn-coverage" data-tab="coverage" tabindex="-1">PHP coverage</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-playwright" id="tabbtn-playwright" data-tab="playwright" tabindex="-1">Playwright report</button>
@@ -649,9 +683,19 @@ const html = `<!doctype html>
       <div class="small">Non-blocking serious/moderate findings (critical issues fail)</div>
     </div>
     <div class="card">
-      <h3>Visibility</h3>
-      <div class="big"><span class="kpi-pass">${visibilityTotal.pass}</span> / ${visibilityTotal.total}</div>
-      <div class="small">${visibilityTotal.fail} failed · ${visibilityTotal.notRun} not run · ${visibilityTotal.notVerified} not verified</div>
+      <h3>Permissions</h3>
+      <div class="big"><span class="kpi-pass">${permissionsTotal.pass}</span> / ${permissionsTotal.total}</div>
+      <div class="small">${permissionsTotal.fail} failed · ${permissionsTotal.notRun} not run · ${permissionsTotal.notVerified} not verified</div>
+    </div>
+    <div class="card">
+      <h3>Default permissions</h3>
+      <div class="big">${permissionsRuns.default.status === 'not_run' ? '<span class="muted">NOT RUN</span>' : `<span class="kpi-pass">${permissionsRuns.default.passed}</span> / ${permissionsRuns.default.total} passed`}</div>
+      <div class="small">${permissionsRuns.default.status === 'not_run' ? 'Manual run only (never automatic).' : `${permissionsRuns.default.failed} failed · ${permissionsRuns.default.skipped} skipped · ${fmtDur(permissionsRuns.default.durationMs)}`}</div>
+    </div>
+    <div class="card">
+      <h3>Custom permissions</h3>
+      <div class="big">${permissionsRuns.custom.status === 'not_run' ? '<span class="muted">NOT RUN</span>' : `<span class="kpi-pass">${permissionsRuns.custom.passed}</span> / ${permissionsRuns.custom.total} passed`}</div>
+      <div class="small">${permissionsRuns.custom.status === 'not_run' ? 'Manual run only (never automatic).' : `${permissionsRuns.custom.failed} failed · ${permissionsRuns.custom.skipped} skipped · ${fmtDur(permissionsRuns.custom.durationMs)}`}</div>
     </div>
     <div class="card">
       <h3>In-app notifications</h3>
@@ -905,19 +949,19 @@ const html = `<!doctype html>
     </div>
   </section>
 
-  <section class="tab-panel" role="tabpanel" id="tab-visibility" aria-labelledby="tabbtn-visibility" data-tab-panel="visibility" hidden>
-    <h2>Visibility</h2>
-    <p class="section-lead">What each role can see and do, and what they cannot access outside their scope. Rows are backed by automated PHPUnit and/or Playwright checks when mapped.</p>
+  <section class="tab-panel" role="tabpanel" id="tab-permissions" aria-labelledby="tabbtn-permissions" data-tab-panel="permissions" hidden>
+    <h2>Permissions</h2>
+    <p class="section-lead">What each role can and cannot do based on permissions (including outside-scope boundaries). Rows are backed by automated PHPUnit and/or Playwright checks when mapped.</p>
     <div class="note" style="margin-bottom:14px;">
       <strong>Status key:</strong> PASS = all mapped automated checks passed. FAIL = a mapped check failed. NOT RUN = mapped checks were not found in loaded results. NOT VERIFIED = no automated check is mapped yet.
     </div>
-    <div class="subtabs" role="tablist" aria-label="Visibility roles" data-subtab-group="visibility">
-      ${visibilityRoles.map((r, i) => `<button type="button" class="subtab" role="tab" aria-selected="${i===0?'true':'false'}" aria-controls="subtab-visibility-${esc(r.key)}" id="subtabbtn-visibility-${esc(r.key)}" data-subtab="${esc(r.key)}" data-subtab-group="visibility"${i===0?'':' tabindex="-1"'}>${esc(r.label)}</button>`).join('')}
+    <div class="subtabs" role="tablist" aria-label="Permission roles" data-subtab-group="permissions">
+      ${permissionRoles.map((r, i) => `<button type="button" class="subtab" role="tab" aria-selected="${i===0?'true':'false'}" aria-controls="subtab-permissions-${esc(r.key)}" id="subtabbtn-permissions-${esc(r.key)}" data-subtab="${esc(r.key)}" data-subtab-group="permissions"${i===0?'':' tabindex="-1"'}>${esc(r.label)}</button>`).join('')}
     </div>
-    ${visibilityRoles.map((r, i) => `<div class="subtab-panel" role="tabpanel" id="subtab-visibility-${esc(r.key)}" aria-labelledby="subtabbtn-visibility-${esc(r.key)}" data-subtab-panel="${esc(r.key)}" data-subtab-group="visibility"${i===0?'':' hidden'}>
+    ${permissionRoles.map((r, i) => `<div class="subtab-panel" role="tabpanel" id="subtab-permissions-${esc(r.key)}" aria-labelledby="subtabbtn-permissions-${esc(r.key)}" data-subtab-panel="${esc(r.key)}" data-subtab-group="permissions"${i===0?'':' hidden'}>
       <h3>${esc(r.label)}</h3>
-      <p class="section-lead">Verified access and outside-scope boundaries for the ${esc(r.label.toLowerCase())} role.</p>
-      ${renderVisibilityTable(visibility[r.key] || [], phpunit, playwright)}
+      <p class="section-lead">Verified permission and outside-scope boundaries for the ${esc(r.label.toLowerCase())} role.</p>
+      ${renderVisibilityTable(permissions[r.key] || [], phpunit, playwright)}
     </div>`).join('')}
   </section>
 

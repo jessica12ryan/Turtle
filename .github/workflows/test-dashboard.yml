@@ -1,11 +1,7 @@
 name: Test Dashboard
 
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
-  schedule:
-    - cron: '17 8 * * *'
 
 permissions:
   contents: read
@@ -39,119 +35,28 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm --build test bash -c "composer install --no-interaction --no-progress && php -d pcov.enabled=1 -d pcov.directory=/var/www/html/www vendor/bin/phpunit --log-junit test-results/phpunit-junit.xml --coverage-clover coverage/clover.xml --coverage-html coverage/html"
         continue-on-error: true
 
-      - name: Run Playwright E2E
+      - name: Run E2E (Playwright)
         run: |
+          mkdir -p e2e/test-results e2e/playwright-report
           docker compose -f docker-compose.e2e.yml run --rm playwright
         continue-on-error: true
 
-      - name: Restore dashboard history
-        if: always()
-        uses: actions/cache/restore@v4
-        with:
-          path: docs/test-dashboard/history.json
-          key: dashboard-history-${{ github.run_id }}
-          restore-keys: |
-            dashboard-history-
-
       - name: Build dashboard
         if: always()
-        env:
-          GIT_SHA: ${{ github.sha }}
-          GIT_BRANCH: ${{ github.ref_name }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.workflow_run.head_commit.message || '' }}
         run: |
           node e2e/dashboard/build-dashboard.mjs \
             --manifest e2e/dashboard/scope.manifest.json \
             --playwright e2e/test-results/results.json \
             --phpunit-junit test-results/phpunit-junit.xml \
             --php-clover coverage/clover.xml \
+            --php-coverage coverage/coverage-summary.json \
+            --permissions-default e2e/test-results/permissions-default.json \
+            --permissions-custom e2e/test-results/permissions-custom.json \
             --out docs/test-dashboard
-
-      - name: Publish evidence into dashboard
-        if: always()
-        run: |
-          mkdir -p docs/test-dashboard/playwright docs/test-dashboard/coverage-report
-          if [ -d e2e/playwright-report ]; then cp -r e2e/playwright-report/* docs/test-dashboard/playwright/ || true; fi
-          if [ -d coverage/html ]; then cp -r coverage/html/* docs/test-dashboard/coverage-report/ || true; fi
-
-          python3 - <<'PY'
-          import os, re
-
-          def external_links_new_window(path):
-              if not os.path.isfile(path):
-                  return
-              html = open(path, encoding='utf-8').read()
-
-              def repl(m):
-                  tag = m.group(0)
-                  href = m.group(2)
-                  if not re.match(r'https?://', href, re.IGNORECASE):
-                      return tag
-                  if re.search(r'\btarget\s*=', tag, re.IGNORECASE):
-                      tag = re.sub(r'\btarget\s*=\s*([\'"])[^\'"]*\1', 'target="_blank"', tag, flags=re.IGNORECASE)
-                      tag = re.sub(r'\btarget\s*=\s*[^\s>]+', 'target="_blank"', tag, flags=re.IGNORECASE)
-                  else:
-                      tag = tag[:-1] + ' target="_blank">'
-                  if re.search(r'\brel\s*=', tag, re.IGNORECASE):
-                      def rel_repl(rm):
-                          quote = rm.group(1) or '"'
-                          val = rm.group(2)
-                          parts = val.split()
-                          for needed in ('noopener', 'noreferrer'):
-                              if needed not in parts:
-                                  parts.append(needed)
-                          return 'rel=' + quote + ' '.join(parts) + quote
-                      tag = re.sub(r'''\brel\s*=\s*(["'])([^"']*)\1''', rel_repl, tag, flags=re.IGNORECASE)
-                  else:
-                      tag = tag[:-1] + ' rel="noopener noreferrer">'
-                  return tag
-
-              new_html = re.sub(r'''<a\b[^>]*\bhref\s*=\s*(["'])([^"']*)\1[^>]*>''', repl, html, flags=re.IGNORECASE)
-              if new_html != html:
-                  open(path, 'w', encoding='utf-8').write(new_html)
-                  print(f'Updated external links: {path}')
-
-          # PHP coverage report (all pages): normalize external links only.
-          coverage_root = 'docs/test-dashboard/coverage-report'
-          for root, _, files in os.walk(coverage_root):
-              for name in sorted(files):
-                  if not name.endswith('.html'):
-                      continue
-                  external_links_new_window(os.path.join(root, name))
-          PY
-
-      - name: Save dashboard history
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: docs/test-dashboard/history.json
-          key: dashboard-history-${{ github.run_id }}
-
-      - name: Upload Playwright report artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: e2e/playwright-report/
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload coverage artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: php-coverage
-          path: coverage/
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Setup Pages
-        if: always()
-        uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
         if: always()
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: docs/test-dashboard
 
@@ -159,9 +64,3 @@ jobs:
         if: always()
         id: deployment
         uses: actions/deploy-pages@v4
-
-      - name: Cleanup docker
-        if: always()
-        run: |
-          docker compose -f docker-compose.e2e.yml down -v --remove-orphans || true
-          docker compose -f docker-compose.test.yml down -v --remove-orphans || true

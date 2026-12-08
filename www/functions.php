@@ -1196,6 +1196,7 @@ function defaultPermissions(): array
         'maintenance' => [
             'home.access',
             'properties.access',
+            'photos.download',
             'tenants.access',
             'staff.access',
             'tickets.access', 'tickets.create', 'tickets.assign', 'tickets.update_status', 'tickets.comment', 'tickets.internal_comment', 'tickets.upload_photos', 'tickets.download_photos',
@@ -1255,12 +1256,17 @@ function user_can(array $user, string $permission): bool
                     return true;
                 }
             } catch (\Throwable $e) {
+                // On DB error, fall back to defaults to avoid accidental lockout.
+                $defaults = defaultPermissions();
+                if (in_array($permission, $defaults[$role] ?? [], true)) {
+                    return true;
+                }
             }
-        }
-
-        $defaults = defaultPermissions();
-        if (in_array($permission, $defaults[$role] ?? [], true)) {
-            return true;
+        } else {
+            $defaults = defaultPermissions();
+            if (in_array($permission, $defaults[$role] ?? [], true)) {
+                return true;
+            }
         }
     }
 

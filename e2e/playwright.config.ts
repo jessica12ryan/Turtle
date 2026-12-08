@@ -1,7 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const permMode = process.env.PERMISSIONS_SUITE; // 'default' | 'custom' | 'all'
+const testIgnore = permMode
+  ? (permMode === 'default' ? ['**/permissions/custom.spec.ts']
+    : permMode === 'custom' ? ['**/permissions/default.spec.ts']
+    : [])
+  : ['**/permissions/**'];
+
 export default defineConfig({
   testDir: './tests',
+  testIgnore,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

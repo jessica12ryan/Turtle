@@ -16,12 +16,14 @@ Usage: ./scripts/test.sh [all|phpunit|unit|integration|e2e|dashboard]
   integration   PHPUnit Integration suite only (needs MySQL)
   e2e           Playwright HTTP/UI smoke tests against a fresh stack
   dashboard     Build the static test dashboard from existing results
+  permissions-default  Run default permissions tests only (manual)
+  permissions-custom   Run custom permissions tests only (manual)
 USAGE
 }
 
 MODE="${1:-all}"
 case "$MODE" in
-    all|phpunit|unit|integration|e2e|dashboard) ;;
+    all|phpunit|unit|integration|e2e|dashboard|permissions-default|permissions-custom) ;;
     -h|--help|help) usage; exit 0 ;;
     *) echo "Unknown mode: $MODE" >&2; usage; exit 1 ;;
 esac
@@ -65,13 +67,32 @@ build_dashboard() {
     fi
 }
 
+run_permissions() {
+    local which="$1"
+    local spec="tests/permissions/default.spec.ts"
+    local out="e2e/test-results/permissions-default.json"
+    if [ "$which" = "custom" ]; then
+        spec="tests/permissions/custom.spec.ts"
+        out="e2e/test-results/permissions-custom.json"
+    fi
+    echo "==> Permissions (${which}) E2E (manual only)"
+    cleanup
+    local status=0
+    docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE="$which" playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test ${spec} --reporter=line,json=${out}" || status=$?
+    build_dashboard || true
+    cleanup
+    return $status
+}
+
 case "$MODE" in
-    unit)        run_phpunit Unit ;;
-    integration) run_phpunit Integration ;;
-    phpunit)     run_phpunit ;;
-    e2e)         run_e2e ;;
-    dashboard)   build_dashboard ;;
-    all)         run_phpunit; run_e2e ;;
+    unit)                run_phpunit Unit ;;
+    integration)         run_phpunit Integration ;;
+    phpunit)             run_phpunit ;;
+    e2e)                 run_e2e ;;
+    dashboard)           build_dashboard ;;
+    permissions-default) run_permissions default ;;
+    permissions-custom)  run_permissions custom ;;
+    all)                 run_phpunit; run_e2e ;;
 esac
 
 echo "==> Done: $MODE"

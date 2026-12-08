@@ -556,13 +556,20 @@ class TicketController
             }
         }
 
+        $wantsInternal = !empty($_POST['is_internal']);
+        if ($wantsInternal && !can('tickets.internal_comment')) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
+            return;
+        }
+
         $validator = new Validator();
         if (!$validator->validate($_POST, ['body' => 'required'])) {
             flash('error', __('Comment cannot be empty.'));
             redirect('/tickets/' . $id);
         }
 
-        $isInternal = (!empty($_POST['is_internal']) && Access::staffTicket($id)) ? 1 : 0;
+        $isInternal = ($wantsInternal && Access::staffTicket($id)) ? 1 : 0;
 
         $commentId = Database::insert(
             "INSERT INTO ticket_comments (ticket_id, user_id, body, is_internal, created_at) VALUES (?, ?, ?, ?, NOW())",

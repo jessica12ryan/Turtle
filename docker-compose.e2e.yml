@@ -43,6 +43,7 @@ services:
       # storage/.db_initialized marker happens to be present on the host.
       TURTLE_FORCE_MIGRATIONS: "1"
       TURTLE_E2E_NO_RATE_LIMIT: "1"
+      TELEMETRY_ENABLED: "0"
     depends_on:
       mysql:
         condition: service_healthy

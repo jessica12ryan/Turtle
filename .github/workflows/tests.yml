@@ -5,12 +5,23 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  workflow_dispatch:
+    inputs:
+      run_default_permissions:
+        description: 'Run default permissions tests (manual only)'
+        type: boolean
+        default: false
+      run_custom_permissions:
+        description: 'Run custom permissions tests (manual only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   tests:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,3 +30,48 @@ jobs:
       # run means a green CI run.
       - name: Full test suite (PHPUnit + Playwright)
         run: ./scripts/test.sh
+
+  permissions:
+    if: github.event_name == 'workflow_dispatch' && (inputs.run_default_permissions || inputs.run_custom_permissions)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Prepare results dirs
+        run: mkdir -p e2e/test-results docs/test-dashboard
+
+      - name: Default permissions tests
+        if: inputs.run_default_permissions
+        run: |
+          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=default playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test tests/permissions/default.spec.ts --reporter=line,json=e2e/test-results/permissions-default.json"
+        env:
+          TELEMETRY_ENABLED: "0"
+
+      - name: Custom permissions tests
+        if: inputs.run_custom_permissions
+        run: |
+          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=custom playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test tests/permissions/custom.spec.ts --reporter=line,json=e2e/test-results/permissions-custom.json"
+        env:
+          TELEMETRY_ENABLED: "0"
+
+      - name: Build dashboard (permissions results)
+        if: always()
+        run: |
+          node e2e/dashboard/build-dashboard.mjs \
+            --manifest e2e/dashboard/scope.manifest.json \
+            --playwright e2e/test-results/results.json \
+            --phpunit-junit test-results/phpunit-junit.xml \
+            --php-clover coverage/clover.xml \
+            --php-coverage coverage/coverage-summary.json \
+            --permissions-default e2e/test-results/permissions-default.json \
+            --permissions-custom e2e/test-results/permissions-custom.json \
+            --out docs/test-dashboard
+
+      - name: Upload permissions artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: permissions-test-results
+          path: |
+            e2e/test-results/permissions-*.json
+            docs/test-dashboard/permissions-status.json

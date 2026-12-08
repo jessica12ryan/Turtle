@@ -533,7 +533,7 @@ $router->post('/properties/{id}/photos/{photoId}/main', 'PropertyController@setM
 $router->post('/properties/{id}/photos/reorder', 'PropertyController@reorderPhotos', ['auth', 'perm:photos.edit']);
 $router->post('/properties/{id}/photos/{photoId}/delete', 'PropertyController@deletePhoto', ['auth', 'perm:photos.delete']);
 $router->get('/properties/{id}/photos/{photoId}', 'PropertyController@servePhoto', ['auth', 'perm:properties.access']);
-$router->get('/properties/{id}/photos/{photoId}/download', 'PropertyController@downloadPhoto', ['auth', 'perm:properties.access']);
+$router->get('/properties/{id}/photos/{photoId}/download', 'PropertyController@downloadPhoto', ['auth', 'perm:photos.download']);
 
 // Tenants
 $router->get('/tenants', 'TenantController@index', ['auth', 'perm:tenants.access']);
