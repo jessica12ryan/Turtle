@@ -1,6 +1,6 @@
 (function () {
   function cleanPastedHtml(html) {
-    var doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+    var doc = new DOMParser().parseFromString(html, 'text/html');
     var allowed = {
       'P': ['style'], 'BR': [], 'STRONG': [], 'B': [], 'EM': [], 'I': [], 'U': [], 'S': [],
       'H1': ['style'], 'H2': ['style'], 'H3': ['style'], 'H4': ['style'], 'UL': [], 'OL': [], 'LI': ['style'],
@@ -174,7 +174,7 @@
 
           if (tag === 'A') {
             var href = (child.getAttribute('href') || '').trim();
-            if (!/^https?:|^mailto:|^\/|^#/.test(href)) child.removeAttribute('href');
+            if (!/^https?:\/\/|^mailto:|^\/(?!\/)|^#/.test(href)) child.removeAttribute('href');
             child.setAttribute('target', '_blank');
             child.setAttribute('rel', 'noopener noreferrer');
           }
@@ -223,7 +223,7 @@
       }
     }
 
-    var root = doc.body.firstChild;
+    var root = doc.body;
     convertWordLists(root);
     walk(root);
     // Second pass: clean leftover Word marker artifacts from LI text if any.
