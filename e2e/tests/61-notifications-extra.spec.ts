@@ -91,8 +91,10 @@ test.describe('Notification triggers (extra)', () => {
 
   test('preventive maintenance scheduled reminder creates in-app + email', async ({ request, browser }) => {
     await clearMailpit(request);
+    await page.goto('/settings?tab=general');
+    const tz = (await page.locator('#timezone').inputValue()) || 'UTC';
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: tz });
     const csrf = await getCsrf(page, '/preventive-maintenance/create');
-    const today = new Date().toISOString().slice(0, 10);
     const res = await page.request.post('/preventive-maintenance', {
       form: {
         _csrf: csrf,
