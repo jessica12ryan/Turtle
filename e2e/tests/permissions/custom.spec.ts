@@ -19,6 +19,10 @@ const ROLES: Array<{key: string; email: string; password: string}> = [
 const DENY_EVEN_WHEN_GRANTED: Record<string, Set<string>> = {
   tenant: new Set([
     'applications.delete', // tenant must never have application.delete unless secondary roles permit it
+    'rents.payments.create', // tenant cannot manage rent payments without a secondary staff role
+    'rents.payments.edit',
+    'rents.payments.archive',
+    'rents.payments.restore',
   ]),
   maintenance: new Set([
     'staff.create', // maintenance cannot manage staff (no lower staff role to manage)

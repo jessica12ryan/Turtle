@@ -1029,6 +1029,7 @@ class SettingsController
                 $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
                 $blockedByRole = [
                     'maintenance' => ['staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete'],
+                    'tenant' => ['rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore'],
                 ];
                 Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
                 foreach ($roles as $role) {
