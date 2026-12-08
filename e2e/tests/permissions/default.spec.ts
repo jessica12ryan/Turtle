@@ -82,7 +82,10 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     const propsRes = await adminPage.request.get('/properties');
     const propsBody = await propsRes.text();
     const propIds = [...propsBody.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
-    const propertyId = propIds.length ? String(Math.min(...propIds)) : '1';
+    // Tenant role needs a property they are assigned to (seed: tenant tom -> property 1).
+    const propertyId = (roleKey === 'tenant' && propIds.includes(1))
+      ? '1'
+      : (propIds.length ? String(Math.min(...propIds)) : '1');
     const res = await adminPage.request.post('/tickets', {
       form: { _csrf: csrf, property_id: propertyId, subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
       maxRedirects: 0,

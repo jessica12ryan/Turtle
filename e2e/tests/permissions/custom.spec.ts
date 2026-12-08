@@ -14,6 +14,12 @@ const ROLES: Array<{key: string; email: string; password: string}> = [
   { key: 'tenant', email: 'tom@turtleapp.com', password: 'password' },
 ];
 
+// Tenant-only policy exceptions: permission grant must NOT allow these actions
+// unless the user has a secondary staff role that permits it.
+const TENANT_ONLY_DENY_EVEN_WHEN_GRANTED = new Set([
+  'applications.delete',
+]);
+
 function defaultsFor(role: string): string[] { return [...(DEFAULTS[role] || [])]; }
 function withFlip(role: string, perm: string, grant: boolean): Record<string,string[]> {
   const out: Record<string,string[]> = {};
@@ -82,7 +88,10 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     const propsRes = await adminPage.request.get('/properties');
     const propsBody = await propsRes.text();
     const propIds = [...propsBody.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
-    const propertyId = propIds.length ? String(Math.min(...propIds)) : '1';
+    // Tenant role needs a property they are assigned to (seed: tenant tom -> property 1).
+    const propertyId = (roleKey === 'tenant' && propIds.includes(1))
+      ? '1'
+      : (propIds.length ? String(Math.min(...propIds)) : '1');
     const res = await adminPage.request.post('/tickets', {
       form: { _csrf: csrf, property_id: propertyId, subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
       maxRedirects: 0,
@@ -366,15 +375,26 @@ test.describe('Permissions matrix (custom)', () => {
           await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, !defaultGranted));
           const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
           const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
-          if (!defaultGranted) expect(result.allowed, `opposite(grant) ${perm} (${result.status} ${result.url})`).toBeTruthy();
-          else expect(result.allowed, `opposite(deny) ${perm} (${result.status} ${result.url})`).toBeFalsy();
+          if (!defaultGranted) {
+            if (role.key === 'tenant' && TENANT_ONLY_DENY_EVEN_WHEN_GRANTED.has(perm)) {
+              expect(result.allowed, `tenant-only policy denies ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
+            } else {
+              expect(result.allowed, `opposite(grant) ${perm} (${result.status} ${result.url})`).toBeTruthy();
+            }
+          } else {
+            expect(result.allowed, `opposite(deny) ${perm} (${result.status} ${result.url})`).toBeFalsy();
+          }
         });
 
         test(`permissions ${role.key} ${perm}: custom permission checked allows`, async () => {
           await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, true));
           const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
           const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
-          expect(result.allowed, `checked allows ${perm} (${result.status} ${result.url})`).toBeTruthy();
+          if (role.key === 'tenant' && TENANT_ONLY_DENY_EVEN_WHEN_GRANTED.has(perm)) {
+            expect(result.allowed, `tenant-only policy denies ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
+          } else {
+            expect(result.allowed, `checked allows ${perm} (${result.status} ${result.url})`).toBeTruthy();
+          }
         });
 
         test(`permissions ${role.key} ${perm}: custom permission unchecked denies`, async () => {
