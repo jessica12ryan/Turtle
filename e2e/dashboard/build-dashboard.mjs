@@ -404,7 +404,7 @@ if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEn
 }
 const lastGreen = [...history].reverse().find(r => r.overallStatus === 'passed');
 const passFailHistory = history.filter(r => r.overallStatus === 'passed' || r.overallStatus === 'failed');
-const recent = passFailHistory.slice(-10);
+const recent = passFailHistory.slice(-maxHistory);
 const stability = {
   recentRuns: recent.length,
   passedRuns: recent.filter(r => r.overallStatus === 'passed').length,
@@ -443,7 +443,7 @@ const personaCards = (manifest.personas || []).map(p => {
 });
 
 function renderHistoryChart(history) {
-  const rows = history.slice(-20);
+  const rows = history.slice(-maxHistory);
   if (!rows.length) return '<p class="muted">No history yet.</p>';
   const max = Math.max(1, ...rows.map(r => r.playwright?.total || 0));
   const bars = rows.map(r => {
@@ -603,10 +603,10 @@ const html = `<!doctype html>
 
   <div class="tabs" role="tablist" aria-label="Dashboard sections">
     <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="tab-overview" id="tabbtn-overview" data-tab="overview">Overview</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-notifications" id="tabbtn-notifications" data-tab="notifications" tabindex="-1">Notifications</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-visibility" id="tabbtn-visibility" data-tab="visibility" tabindex="-1">Visibility</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-playwright" id="tabbtn-playwright" data-tab="playwright" tabindex="-1">Playwright report</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-notifications" id="tabbtn-notifications" data-tab="notifications" tabindex="-1">Notifications</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-coverage" id="tabbtn-coverage" data-tab="coverage" tabindex="-1">PHP coverage</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-playwright" id="tabbtn-playwright" data-tab="playwright" tabindex="-1">Playwright report</button>
   </div>
 
   <section class="tab-panel" role="tabpanel" id="tab-overview" aria-labelledby="tabbtn-overview" data-tab-panel="overview">
@@ -649,6 +649,11 @@ const html = `<!doctype html>
       <div class="small">Non-blocking serious/moderate findings (critical issues fail)</div>
     </div>
     <div class="card">
+      <h3>Visibility</h3>
+      <div class="big"><span class="kpi-pass">${visibilityTotal.pass}</span> / ${visibilityTotal.total}</div>
+      <div class="small">${visibilityTotal.fail} failed · ${visibilityTotal.notRun} not run · ${visibilityTotal.notVerified} not verified</div>
+    </div>
+    <div class="card">
       <h3>In-app notifications</h3>
       <div class="big"><span class="kpi-pass">${inAppNotifStats.pass}</span> / ${inAppNotifStats.total}</div>
       <div class="small">${inAppNotifStats.fail} failed · ${inAppNotifStats.notRun} not run · ${inAppNotifStats.notVerified} not verified</div>
@@ -657,11 +662,6 @@ const html = `<!doctype html>
       <h3>Email notifications</h3>
       <div class="big"><span class="kpi-pass">${emailNotifStats.pass}</span> / ${emailNotifStats.total}</div>
       <div class="small">${emailNotifStats.fail} failed · ${emailNotifStats.notRun} not run · ${emailNotifStats.notVerified} not verified</div>
-    </div>
-    <div class="card">
-      <h3>Visibility</h3>
-      <div class="big"><span class="kpi-pass">${visibilityTotal.pass}</span> / ${visibilityTotal.total}</div>
-      <div class="small">${visibilityTotal.fail} failed · ${visibilityTotal.notRun} not run · ${visibilityTotal.notVerified} not verified</div>
     </div>
   </div>
 
