@@ -15,6 +15,32 @@
       return m ? 'text-align:' + m[1] : '';
     }
 
+    function safeLineHeight(el) {
+      var style = (el.getAttribute('style') || '').toLowerCase();
+      var m = style.match(/line-height\s*:\s*(normal|[0-9]+(?:\.[0-9]+)?(?:%|px|em|rem)?)/);
+      if (!m) return '';
+      var v = m[1];
+      if (v === 'normal') return 'line-height:normal';
+      var num = parseFloat(v);
+      if (!isFinite(num) || num <= 0) return '';
+      // Allow common unitless/percent/em values in a sane range; drop px/rem extremes.
+      if (/%$/.test(v)) return (num >= 80 && num <= 300) ? ('line-height:' + Math.round(num) + '%') : '';
+      if (/em$/.test(v)) return (num >= 0.8 && num <= 3) ? ('line-height:' + num + 'em') : '';
+      if (/px$/.test(v)) return (num >= 10 && num <= 72) ? ('line-height:' + Math.round(num) + 'px') : '';
+      if (/rem$/.test(v)) return (num >= 0.8 && num <= 3) ? ('line-height:' + num + 'rem') : '';
+      // unitless
+      return (num >= 0.8 && num <= 3) ? ('line-height:' + v) : '';
+    }
+
+    function safeBlockStyle(el) {
+      var parts = [];
+      var align = safeTextAlign(el);
+      var lh = safeLineHeight(el);
+      if (align) parts.push(align);
+      if (lh) parts.push(lh);
+      return parts.join(';');
+    }
+
     function styleToTags(el) {
       var style = (el.getAttribute('style') || '').toLowerCase();
       if (!style) return [];
@@ -145,6 +171,8 @@
 
           var semantic = styleToTags(child);
           var align = safeTextAlign(child);
+          var blockStyle = safeBlockStyle(child);
+          var headingTag = mapWordHeading(child);
 
           if (!allowed[tag]) {
             // Remove dangerous tags entirely; unwrap others to keep children.
@@ -166,8 +194,8 @@
             var name = attrs[a].name.toLowerCase();
             if (allowed[tag].indexOf(name) === -1) child.removeAttribute(attrs[a].name);
           }
-          if (align && allowed[tag].indexOf('style') !== -1) {
-            child.setAttribute('style', align);
+          if (blockStyle && allowed[tag].indexOf('style') !== -1) {
+            child.setAttribute('style', blockStyle);
           } else {
             child.removeAttribute('style');
           }
@@ -180,11 +208,10 @@
           }
 
           if (tag === 'DIV' || /^H[1-4]$/.test(tag) || tag === 'P') {
-            var newTag = normalizeBlockTag(tag, child);
+            var newTag = headingTag || (tag === 'DIV' ? 'p' : tag.toLowerCase());
             if (newTag !== tag.toLowerCase()) {
               var repl = doc.createElement(newTag);
-              // preserve alignment
-              if (align) repl.setAttribute('style', align);
+              if (blockStyle) repl.setAttribute('style', blockStyle);
               while (child.firstChild) repl.appendChild(child.firstChild);
               node.insertBefore(repl, child);
               node.removeChild(child);
@@ -194,7 +221,7 @@
             }
             if (tag === 'DIV') {
               var p = doc.createElement('p');
-              if (align) p.setAttribute('style', align);
+              if (blockStyle) p.setAttribute('style', blockStyle);
               while (child.firstChild) p.appendChild(child.firstChild);
               node.insertBefore(p, child);
               node.removeChild(child);
@@ -237,6 +264,39 @@
     return root.innerHTML.replace(/\u00a0/g, ' ').trim();
   }
 
+  function insertHtmlAtSelection(editor, html) {
+    editor.focus();
+    var sel = window.getSelection();
+    var range = null;
+    if (sel && sel.rangeCount > 0) {
+      range = sel.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) range = null;
+    }
+    if (!range) {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+    }
+    range.deleteContents();
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var frag = document.createDocumentFragment();
+    var last = null;
+    while (tmp.firstChild) {
+      last = frag.appendChild(tmp.firstChild);
+    }
+    range.insertNode(frag);
+    if (last) {
+      var after = document.createRange();
+      after.setStartAfter(last);
+      after.collapse(true);
+      sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(after);
+    }
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function initEditor(wrap) {
     var editor = wrap.querySelector('[data-rich-editor]');
     var input = wrap.querySelector('[data-rich-input]');
@@ -272,7 +332,7 @@
         try {
           var cleaned = cleanPastedHtml(html);
           if (cleaned) {
-            document.execCommand('insertHTML', false, cleaned);
+            insertHtmlAtSelection(editor, cleaned);
           } else if (text) {
             document.execCommand('insertText', false, text);
           }

@@ -1650,11 +1650,12 @@ function sanitize_privacy_policy_html(string $html): string
     }
 
     $allowedTags = [
-        'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [],
-        'h1' => [], 'h2' => [], 'h3' => [], 'h4' => [], 'ul' => [], 'ol' => [], 'li' => [],
-        'blockquote' => [], 'pre' => [], 'code' => [], 'hr' => [],
+        'p' => ['style'], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [],
+        'h1' => ['style'], 'h2' => ['style'], 'h3' => ['style'], 'h4' => ['style'], 'ul' => [], 'ol' => [], 'li' => ['style'],
+        'blockquote' => ['style'], 'pre' => [], 'code' => [], 'hr' => [],
         'a' => ['href', 'target', 'rel'],
-        'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => [], 'td' => [],
+        'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['style'], 'td' => ['style'],
+        'div' => ['style'],
     ];
 
     $previous = libxml_use_internal_errors(true);
@@ -1687,6 +1688,50 @@ function sanitize_privacy_policy_html(string $html): string
         return array_values(array_unique($tags));
     };
 
+    $safeBlockStyle = static function (\DOMElement $el): string {
+        $style = strtolower((string) $el->getAttribute('style'));
+        if ($style === '') {
+            return '';
+        }
+        $parts = [];
+        if (preg_match('/text-align\s*:\s*(left|center|right|justify)/', $style, $m)) {
+            $parts[] = 'text-align:' . $m[1];
+        }
+        if (preg_match('/line-height\s*:\s*(normal|[0-9]+(?:\.[0-9]+)?(?:%|px|em|rem)?)/', $style, $m)) {
+            $v = $m[1];
+            if ($v === 'normal') {
+                $parts[] = 'line-height:normal';
+            } else {
+                $num = (float) $v;
+                $ok = false;
+                if (str_ends_with($v, '%')) $ok = ($num >= 80 && $num <= 300);
+                elseif (str_ends_with($v, 'em')) $ok = ($num >= 0.8 && $num <= 3);
+                elseif (str_ends_with($v, 'px')) $ok = ($num >= 10 && $num <= 72);
+                elseif (str_ends_with($v, 'rem')) $ok = ($num >= 0.8 && $num <= 3);
+                else $ok = ($num >= 0.8 && $num <= 3);
+                if ($ok && $num > 0) {
+                    $parts[] = 'line-height:' . $v;
+                }
+            }
+        }
+        return implode(';', $parts);
+    };
+
+    $mapWordHeading = static function (\DOMElement $el): ?string {
+        $class = (string) $el->getAttribute('class');
+        $style = strtolower((string) $el->getAttribute('style'));
+        if (preg_match('/MsoTitle|MsoHeading1/i', $class)) return 'h1';
+        if (preg_match('/MsoHeading2/i', $class)) return 'h2';
+        if (preg_match('/MsoHeading3/i', $class)) return 'h3';
+        if (preg_match('/MsoHeading4/i', $class)) return 'h4';
+        // Some Word exports use outline-level in style
+        if (preg_match('/mso-outline-level\s*:\s*1\b/', $style)) return 'h1';
+        if (preg_match('/mso-outline-level\s*:\s*2\b/', $style)) return 'h2';
+        if (preg_match('/mso-outline-level\s*:\s*3\b/', $style)) return 'h3';
+        if (preg_match('/mso-outline-level\s*:\s*4\b/', $style)) return 'h4';
+        return null;
+    };
+
     $wrapChildren = static function (\DOMDocument $doc, \DOMElement $el, array $tags): void {
         if ($tags === [] || !$el->hasChildNodes()) {
             return;
@@ -1709,7 +1754,7 @@ function sanitize_privacy_policy_html(string $html): string
         $el->appendChild($wrapper);
     };
 
-    $normalize = function (\DOMNode $node) use (&$normalize, $allowedTags, $doc, $styleToTags, $wrapChildren): void {
+    $normalize = function (\DOMNode $node) use (&$normalize, $allowedTags, $doc, $styleToTags, $wrapChildren, $safeBlockStyle, $mapWordHeading): void {
         if ($node->hasChildNodes()) {
             $children = [];
             foreach ($node->childNodes as $child) {
@@ -1754,6 +1799,10 @@ function sanitize_privacy_policy_html(string $html): string
                         $child = $replacement;
                     }
 
+                    // Capture Word heading / safe block style before stripping attributes.
+                    $headingTag = $mapWordHeading($child);
+                    $blockStyle = $safeBlockStyle($child);
+
                     // Preserve basic semantic formatting from style attributes (common in Word paste).
                     $semantic = $styleToTags($child);
                     $existing = [];
@@ -1769,6 +1818,21 @@ function sanitize_privacy_policy_html(string $html): string
                         $wrapChildren($doc, $child, $semantic);
                     }
 
+                    // Normalize Word headings / divs to block tags.
+                    if ($tag === 'p' || $tag === 'div' || preg_match('/^h[1-4]$/', $tag)) {
+                        $newTag = $headingTag ?: ($tag === 'div' ? 'p' : $tag);
+                        if ($newTag !== $tag) {
+                            $replacement = $doc->createElement($newTag);
+                            while ($child->firstChild) {
+                                $replacement->appendChild($child->firstChild);
+                            }
+                            $node->insertBefore($replacement, $child);
+                            $node->removeChild($child);
+                            $child = $replacement;
+                            $tag = $newTag;
+                        }
+                    }
+
                     // strip disallowed attributes
                     $attrs = [];
                     if ($child->hasAttributes()) {
@@ -1781,6 +1845,13 @@ function sanitize_privacy_policy_html(string $html): string
                         if (!in_array($lower, $allowedTags[$tag], true)) {
                             $child->removeAttribute($attrName);
                         }
+                    }
+
+                    // Re-apply sanitized block style (alignment / line spacing).
+                    if ($blockStyle !== '' && in_array('style', $allowedTags[$tag], true)) {
+                        $child->setAttribute('style', $blockStyle);
+                    } else {
+                        $child->removeAttribute('style');
                     }
 
                     if ($tag === 'a') {
