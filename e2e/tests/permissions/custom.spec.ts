@@ -76,16 +76,67 @@ async function probeAs(rolePage: Page, roleCsrf: string, probe: Probe, perm: str
 }
 
 async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm: string): Promise<Probe> {
-  if (perm !== 'tickets.comment' && perm !== 'tickets.internal_comment') return probe;
-  // Use a fresh open ticket so tenant closed-ticket guard doesn't mask permission checks.
-  const csrf = await getAdminCsrf(adminPage);
-  const res = await adminPage.request.post('/tickets', {
-    form: { _csrf: csrf, property_id: '1', subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
-    maxRedirects: 0,
-  });
-  const loc = res.headers()['location'] || '';
-  const m = loc.match(/\/tickets\/(\d+)/);
-  if (m) return { ...probe, path: `/tickets/${m[1]}/comment` };
+  if (perm === 'tickets.comment' || perm === 'tickets.internal_comment') {
+    // Use a fresh open ticket so tenant closed-ticket guard doesn't mask permission checks.
+    const csrf = await getAdminCsrf(adminPage);
+    const res = await adminPage.request.post('/tickets', {
+      form: { _csrf: csrf, property_id: '1', subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
+      maxRedirects: 0,
+    });
+    const loc = res.headers()['location'] || '';
+    const m = loc.match(/\/tickets\/(\d+)/);
+    if (m) return { ...probe, path: `/tickets/${m[1]}/comment` };
+    return probe;
+  }
+
+  if (perm === 'photos.download') {
+    // Use an existing photo when possible; upload one if needed so missing-photo 403 doesn't mask permission checks.
+    const findPhotoId = async (): Promise<string | null> => {
+      const res = await adminPage.request.get('/properties/1/edit', { maxRedirects: 0 });
+      const body = await res.text();
+      const m = body.match(/\/properties\/1\/photos\/(\d+)\/download/);
+      return m ? m[1] : null;
+    };
+    let photoId = await findPhotoId();
+    if (!photoId) {
+      const csrf = await getAdminCsrf(adminPage);
+      await adminPage.request.post('/properties/1/photos', {
+        multipart: {
+          _csrf: csrf,
+          photo: { name: 'probe.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') },
+        },
+        maxRedirects: 0,
+      });
+      photoId = await findPhotoId();
+    }
+    if (photoId) return { ...probe, path: `/properties/1/photos/${photoId}/download` };
+  }
+
+  if (perm === 'resources.edit' || perm === 'resources.delete') {
+    // Create a resource owned by PM so landlord (outranks) and PM (owner) can modify it.
+    const browser = adminPage.context().browser();
+    if (browser) {
+      const origin = new URL(adminPage.url()).origin;
+      const ctx = await browser.newContext({ baseURL: origin });
+      const p = await ctx.newPage();
+      try {
+        await login(p, 'manager@turtleapp.com', 'password');
+        await p.goto('/resources/create');
+        const csrf = await p.locator('input[name="_csrf"]').first().inputValue();
+        await p.request.post('/resources', {
+          form: { _csrf: csrf, title: `Perm probe ${roleKey} ${perm}`, url: 'https://example.com', description: 'probe', type: 'general' },
+          maxRedirects: 0,
+        });
+        const list = await p.request.get('/resources');
+        const body = await list.text();
+        const m = body.match(/\/resources\/(\d+)\/edit/);
+        if (m) return { ...probe, path: probe.path.replace(/\/resources\/\d+/, `/resources/${m[1]}`) };
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    }
+  }
+
   return probe;
 }
 
