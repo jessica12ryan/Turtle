@@ -1704,11 +1704,17 @@ function sanitize_privacy_policy_html(string $html): string
             } else {
                 $num = (float) $v;
                 $ok = false;
-                if (str_ends_with($v, '%')) $ok = ($num >= 80 && $num <= 300);
-                elseif (str_ends_with($v, 'em')) $ok = ($num >= 0.8 && $num <= 3);
-                elseif (str_ends_with($v, 'px')) $ok = ($num >= 10 && $num <= 72);
-                elseif (str_ends_with($v, 'rem')) $ok = ($num >= 0.8 && $num <= 3);
-                else $ok = ($num >= 0.8 && $num <= 3);
+                if (str_ends_with($v, '%')) {
+                    $ok = ($num >= 80 && $num <= 300);
+                } elseif (str_ends_with($v, 'em')) {
+                    $ok = ($num >= 0.8 && $num <= 3);
+                } elseif (str_ends_with($v, 'px')) {
+                    $ok = ($num >= 10 && $num <= 72);
+                } elseif (str_ends_with($v, 'rem')) {
+                    $ok = ($num >= 0.8 && $num <= 3);
+                } else {
+                    $ok = ($num >= 0.8 && $num <= 3);
+                }
                 if ($ok) {
                     $parts[] = 'line-height:' . $v;
                 }
@@ -1720,15 +1726,31 @@ function sanitize_privacy_policy_html(string $html): string
     $mapWordHeading = static function (\DOMElement $el): ?string {
         $class = (string) $el->getAttribute('class');
         $style = strtolower((string) $el->getAttribute('style'));
-        if (preg_match('/MsoTitle|MsoHeading1/i', $class)) return 'h1';
-        if (preg_match('/MsoHeading2/i', $class)) return 'h2';
-        if (preg_match('/MsoHeading3/i', $class)) return 'h3';
-        if (preg_match('/MsoHeading4/i', $class)) return 'h4';
+        if (preg_match('/MsoTitle|MsoHeading1/i', $class)) {
+            return 'h1';
+        }
+        if (preg_match('/MsoHeading2/i', $class)) {
+            return 'h2';
+        }
+        if (preg_match('/MsoHeading3/i', $class)) {
+            return 'h3';
+        }
+        if (preg_match('/MsoHeading4/i', $class)) {
+            return 'h4';
+        }
         // Some Word exports use outline-level in style
-        if (preg_match('/mso-outline-level\s*:\s*1\b/', $style)) return 'h1';
-        if (preg_match('/mso-outline-level\s*:\s*2\b/', $style)) return 'h2';
-        if (preg_match('/mso-outline-level\s*:\s*3\b/', $style)) return 'h3';
-        if (preg_match('/mso-outline-level\s*:\s*4\b/', $style)) return 'h4';
+        if (preg_match('/mso-outline-level\s*:\s*1\b/', $style)) {
+            return 'h1';
+        }
+        if (preg_match('/mso-outline-level\s*:\s*2\b/', $style)) {
+            return 'h2';
+        }
+        if (preg_match('/mso-outline-level\s*:\s*3\b/', $style)) {
+            return 'h3';
+        }
+        if (preg_match('/mso-outline-level\s*:\s*4\b/', $style)) {
+            return 'h4';
+        }
         return null;
     };
 
