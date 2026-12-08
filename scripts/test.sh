@@ -78,7 +78,7 @@ run_permissions() {
     echo "==> Permissions (${which}) E2E (manual only)"
     cleanup
     local status=0
-    docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE="$which" playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test ${spec} --reporter=line,json=${out}" || status=$?
+    docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE="$which" playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && PLAYWRIGHT_JSON_OUTPUT_NAME=${out} npx playwright test ${spec} --reporter=line --reporter=json" || status=$?
     build_dashboard || true
     cleanup
     return $status
