@@ -75,6 +75,20 @@ async function probeAs(rolePage: Page, roleCsrf: string, probe: Probe, perm: str
   }
 }
 
+async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm: string): Promise<Probe> {
+  if (perm !== 'tickets.comment' && perm !== 'tickets.internal_comment') return probe;
+  // Use a fresh open ticket so tenant closed-ticket guard doesn't mask permission checks.
+  const csrf = await getAdminCsrf(adminPage);
+  const res = await adminPage.request.post('/tickets', {
+    form: { _csrf: csrf, property_id: '1', subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
+    maxRedirects: 0,
+  });
+  const loc = res.headers()['location'] || '';
+  const m = loc.match(/\/tickets\/(\d+)/);
+  if (m) return { ...probe, path: `/tickets/${m[1]}/comment` };
+  return probe;
+}
+
 test.describe('Permissions matrix (default)', () => {
   for (const role of ROLES) {
     test.describe(`role ${role.key}`, () => {
@@ -109,7 +123,8 @@ test.describe('Permissions matrix (default)', () => {
         const probe = PROBES[perm];
         const defaultGranted = (DEFAULTS[role.key] || []).includes(perm);
         test(`permissions ${role.key} ${perm}: default permission works`, async () => {
-          const result = await probeAs(rolePage, roleCsrf, probe, perm);
+          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
+          const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           if (defaultGranted) expect(result.allowed, `default grants ${perm} (${result.status} ${result.url})`).toBeTruthy();
           else expect(result.allowed, `default denies ${perm} (${result.status} ${result.url})`).toBeFalsy();
         });

@@ -75,6 +75,20 @@ async function probeAs(rolePage: Page, roleCsrf: string, probe: Probe, perm: str
   }
 }
 
+async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm: string): Promise<Probe> {
+  if (perm !== 'tickets.comment' && perm !== 'tickets.internal_comment') return probe;
+  // Use a fresh open ticket so tenant closed-ticket guard doesn't mask permission checks.
+  const csrf = await getAdminCsrf(adminPage);
+  const res = await adminPage.request.post('/tickets', {
+    form: { _csrf: csrf, property_id: '1', subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
+    maxRedirects: 0,
+  });
+  const loc = res.headers()['location'] || '';
+  const m = loc.match(/\/tickets\/(\d+)/);
+  if (m) return { ...probe, path: `/tickets/${m[1]}/comment` };
+  return probe;
+}
+
 test.describe('Permissions matrix (custom)', () => {
   for (const role of ROLES) {
     test.describe(`role ${role.key}`, () => {
@@ -111,20 +125,23 @@ test.describe('Permissions matrix (custom)', () => {
 
         test(`permissions ${role.key} ${perm}: opposite of default permission`, async () => {
           await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, !defaultGranted));
-          const result = await probeAs(rolePage, roleCsrf, probe, perm);
+          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
+          const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           if (!defaultGranted) expect(result.allowed, `opposite(grant) ${perm} (${result.status} ${result.url})`).toBeTruthy();
           else expect(result.allowed, `opposite(deny) ${perm} (${result.status} ${result.url})`).toBeFalsy();
         });
 
         test(`permissions ${role.key} ${perm}: custom permission checked allows`, async () => {
           await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, true));
-          const result = await probeAs(rolePage, roleCsrf, probe, perm);
+          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
+          const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           expect(result.allowed, `checked allows ${perm} (${result.status} ${result.url})`).toBeTruthy();
         });
 
         test(`permissions ${role.key} ${perm}: custom permission unchecked denies`, async () => {
           await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, false));
-          const result = await probeAs(rolePage, roleCsrf, probe, perm);
+          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
+          const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           expect(result.allowed, `unchecked denies ${perm} (${result.status} ${result.url})`).toBeFalsy();
         });
       }
