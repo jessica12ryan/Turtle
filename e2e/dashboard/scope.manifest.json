@@ -1145,5 +1145,195 @@
         ]
       }
     ]
+  },
+  "visibility": {
+    "admin": [
+      {
+        "label": "Admin full system access",
+        "area": "admin/global",
+        "canAccess": "Can access dashboard, settings, users/staff, properties, tenants, tickets, leases, applications, rent, reports, and system tools across the system.",
+        "cannotAccess": "No property/company scope restriction applies; admin-only actions remain gated by admin permissions.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\ControllerIndexSmokeTest",
+            "name": "testAdminIndexPagesRender"
+          }
+        ]
+      },
+      {
+        "label": "Admin sees only intended notification recipients/scope",
+        "area": "admin/notifications",
+        "canAccess": "Receives admin-scoped notifications only when configured/eligible.",
+        "cannotAccess": "Does not receive out-of-scope property/tenant notifications not targeted to admin.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "62-notification-scope.spec.ts",
+            "title": "in-app notifications do not leak outside intended scope"
+          },
+          {
+            "type": "playwright",
+            "file": "62-notification-scope.spec.ts",
+            "title": "email notifications do not leak outside intended scope"
+          }
+        ]
+      }
+    ],
+    "landlord": [
+      {
+        "label": "Landlord property/company access",
+        "area": "landlord/properties",
+        "canAccess": "Can access properties and related records within their own company/scope.",
+        "cannotAccess": "Cannot access properties or records outside their company scope.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\AccessIntegrationTest",
+            "name": "testPropertyAccessHonoursCompanyAndTenancy"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\ScopingIntegrationTest",
+            "name": "testSecondaryPropertyManagerRoleScopesToManagedProperties"
+          }
+        ]
+      },
+      {
+        "label": "Landlord cannot access unrelated tenant/staff records outside scope",
+        "area": "landlord/tenants",
+        "canAccess": "Can access tenant records tied to their scoped properties.",
+        "cannotAccess": "Cannot access unrelated tenants outside their scope.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\AccessIntegrationTest",
+            "name": "testTenantAccessAllowsSelfButNotOtherTenants"
+          }
+        ]
+      }
+    ],
+    "property_manager": [
+      {
+        "label": "Property manager scoped to managed properties",
+        "area": "property_manager/properties",
+        "canAccess": "Can access managed properties and related staff workflows for those properties.",
+        "cannotAccess": "Cannot access unmanaged properties outside assigned/managed scope.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\ScopingIntegrationTest",
+            "name": "testSecondaryPropertyManagerRoleScopesToManagedProperties"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\ScopingIntegrationTest",
+            "name": "testTenantPropertyManagerCanAccessManagedPropertyWithoutCompanyMembership"
+          }
+        ]
+      },
+      {
+        "label": "Property manager with tenant role cannot gain staff authority over residence/co-tenants",
+        "area": "property_manager/tenant-overlap",
+        "canAccess": "Can manage only properties within staff scope.",
+        "cannotAccess": "Cannot use staff/property-manager authority over their own residence or co-tenants outside staff scope.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\ScopingIntegrationTest",
+            "name": "testTenantWithStaffRoleKeepsStaffScopeButNotResidenceStaffAuthority"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\ScopingIntegrationTest",
+            "name": "testTenantPropertyManagerCannotManageCoTenantAtResidence"
+          }
+        ]
+      },
+      {
+        "label": "Property manager cannot see archived PM records without archive/restore permission",
+        "area": "property_manager/preventive-maintenance",
+        "canAccess": "Can access preventive maintenance items within property scope.",
+        "cannotAccess": "Cannot see archived preventive maintenance items when lacking archive/restore permission.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PreventiveMaintenanceArchivedVisibilityTest",
+            "name": "testPropertyManagerWithoutArchiveRestoreCannotSeeArchivedItems"
+          }
+        ]
+      }
+    ],
+    "maintenance": [
+      {
+        "label": "Maintenance access scoped to assigned properties",
+        "area": "maintenance/properties-tickets",
+        "canAccess": "Can access tickets/properties assigned within maintenance scope.",
+        "cannotAccess": "Cannot access unrelated properties or tickets outside assigned scope.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\AccessIntegrationTest",
+            "name": "testTicketAccessUsesTenancyForTenantsAndPropertyForStaff"
+          },
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\AccessIntegrationTest",
+            "name": "testPropertyAccessHonoursCompanyAndTenancy"
+          }
+        ]
+      },
+      {
+        "label": "Maintenance cannot access out-of-scope notifications/messages",
+        "area": "maintenance/notifications",
+        "canAccess": "Receives only notifications/messages for in-scope assignments/properties.",
+        "cannotAccess": "Does not receive out-of-scope in-app or email notifications.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "62-notification-scope.spec.ts",
+            "title": "in-app notifications do not leak outside intended scope"
+          },
+          {
+            "type": "playwright",
+            "file": "62-notification-scope.spec.ts",
+            "title": "email notifications do not leak outside intended scope"
+          }
+        ]
+      }
+    ],
+    "guest": [
+      {
+        "label": "Guest/public visitor access limited to public pages",
+        "area": "guest/public",
+        "canAccess": "Can access public listings and guest chat entry points intended for visitors.",
+        "cannotAccess": "Cannot access authenticated dashboard/admin/staff/tenant pages without signing in.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "00-smoke.spec.ts",
+            "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "label": "Guest chat access is token-scoped to the conversation",
+        "area": "guest/guest-chat",
+        "canAccess": "Can access a guest conversation only with its valid conversation link/token.",
+        "cannotAccess": "Cannot access other guest conversations or staff inbox data without the valid token/scope.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\GuestChatIntegrationTest",
+            "name": "testInboxRowsAndUnreadBadgeAreScopedForStaff"
+          }
+        ]
+      }
+    ]
   }
 }

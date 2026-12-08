@@ -12,7 +12,7 @@ $canDelete = can('preventive_maintenance.delete');
     </div>
     <div class="flex items-center gap-3">
         <?php if ($canArchive || $canRestore): ?>
-            <a href="/preventive-maintenance<?= $showArchived ? '' : '?show_archived=1' ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200' : 'text-gray-600 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white' ?> px-3 py-1.5 rounded-lg border dark:border-slate-600 transition" data-tooltip="<?= __('Show or hide archived') ?>">
+            <a href="/preventive-maintenance<?= $showArchived ? '' : '?show_archived=1' ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide archived') ?>">
                 <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
             </a>
         <?php endif; ?>

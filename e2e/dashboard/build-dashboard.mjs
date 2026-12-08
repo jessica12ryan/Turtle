@@ -218,6 +218,28 @@ function renderNotificationTable(rows, phpunit, playwright) {
   </table></div>`;
 }
 
+function renderVisibilityTable(rows, phpunit, playwright) {
+  if (!Array.isArray(rows) || rows.length === 0) return '<p class="muted">No visibility rows defined.</p>';
+  return `<div class="table-scroll"><table>
+    <thead><tr><th>Area / capability</th><th>Can access / do</th><th>Cannot access (outside scope)</th><th>Verification</th><th>Status</th></tr></thead>
+    <tbody>
+      ${rows.map(r => {
+        const v = rowVerification(r, phpunit, playwright);
+        const details = v.checks.length
+          ? `<ul class="verify-list">${v.checks.map(c => `<li><span class="verify-${esc(c.status)}">${esc(c.status.toUpperCase())}</span> <code>${esc(c.detail)}</code></li>`).join('')}</ul>`
+          : '<span class="muted">No automated check mapped.</span>';
+        return `<tr>
+          <td><strong>${esc(r.label || r.area || '')}</strong>${r.area ? `<div><code>${esc(r.area)}</code></div>` : ''}</td>
+          <td>${esc(r.canAccess || '')}</td>
+          <td>${esc(r.cannotAccess || '')}</td>
+          <td>${details}</td>
+          <td>${badge(v.status)}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table></div>`;
+}
+
 function readPhpCoverage(summary) {
   if (!summary) return null;
   // support PHPUnit coverage-summary.json (clover-like summary) or simple format
@@ -403,6 +425,16 @@ const functionalPct = totalAreas ? (coveredAreas / totalAreas * 100) : 0;
 
 const inAppNotifStats = notificationStats((manifest.notifications && manifest.notifications.inApp) || [], phpunit, playwright);
 const emailNotifStats = notificationStats((manifest.notifications && manifest.notifications.email) || [], phpunit, playwright);
+const visibilityRoles = [
+  { key: 'admin', label: 'Admin' },
+  { key: 'landlord', label: 'Landlord' },
+  { key: 'property_manager', label: 'Property Manager' },
+  { key: 'maintenance', label: 'Maintenance' },
+  { key: 'guest', label: 'Guest' },
+];
+const visibility = (manifest.visibility && typeof manifest.visibility === 'object') ? manifest.visibility : {};
+const visibilityStats = Object.fromEntries(visibilityRoles.map(r => [r.key, notificationStats(visibility[r.key] || [], phpunit, playwright)]));
+const visibilityTotal = notificationStats(visibilityRoles.flatMap(r => visibility[r.key] || []), phpunit, playwright);
 
 const personaCards = (manifest.personas || []).map(p => {
   const st = statusForFiles(p.specs || [], playwright.byFile);
@@ -572,6 +604,7 @@ const html = `<!doctype html>
   <div class="tabs" role="tablist" aria-label="Dashboard sections">
     <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="tab-overview" id="tabbtn-overview" data-tab="overview">Overview</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-notifications" id="tabbtn-notifications" data-tab="notifications" tabindex="-1">Notifications</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-visibility" id="tabbtn-visibility" data-tab="visibility" tabindex="-1">Visibility</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-playwright" id="tabbtn-playwright" data-tab="playwright" tabindex="-1">Playwright report</button>
     <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-coverage" id="tabbtn-coverage" data-tab="coverage" tabindex="-1">PHP coverage</button>
   </div>
@@ -624,6 +657,11 @@ const html = `<!doctype html>
       <h3>Email notifications</h3>
       <div class="big"><span class="kpi-pass">${emailNotifStats.pass}</span> / ${emailNotifStats.total}</div>
       <div class="small">${emailNotifStats.fail} failed · ${emailNotifStats.notRun} not run · ${emailNotifStats.notVerified} not verified</div>
+    </div>
+    <div class="card">
+      <h3>Visibility</h3>
+      <div class="big"><span class="kpi-pass">${visibilityTotal.pass}</span> / ${visibilityTotal.total}</div>
+      <div class="small">${visibilityTotal.fail} failed · ${visibilityTotal.notRun} not run · ${visibilityTotal.notVerified} not verified</div>
     </div>
   </div>
 
@@ -851,20 +889,36 @@ const html = `<!doctype html>
     <div class="note" style="margin-bottom:14px;">
       <strong>Status key:</strong> PASS = all mapped automated checks passed. FAIL = a mapped check failed. NOT RUN = mapped checks were not found in loaded results. NOT VERIFIED = no automated check is mapped yet.
     </div>
-    <div class="subtabs" role="tablist" aria-label="Notification channels">
-      <button type="button" class="subtab" role="tab" aria-selected="true" aria-controls="subtab-inapp" id="subtabbtn-inapp" data-subtab="inapp">In-app</button>
-      <button type="button" class="subtab" role="tab" aria-selected="false" aria-controls="subtab-email" id="subtabbtn-email" data-subtab="email" tabindex="-1">Email</button>
+    <div class="subtabs" role="tablist" aria-label="Notification channels" data-subtab-group="notifications">
+      <button type="button" class="subtab" role="tab" aria-selected="true" aria-controls="subtab-inapp" id="subtabbtn-inapp" data-subtab="inapp" data-subtab-group="notifications">In-app</button>
+      <button type="button" class="subtab" role="tab" aria-selected="false" aria-controls="subtab-email" id="subtabbtn-email" data-subtab="email" data-subtab-group="notifications" tabindex="-1">Email</button>
     </div>
-    <div class="subtab-panel" role="tabpanel" id="subtab-inapp" aria-labelledby="subtabbtn-inapp" data-subtab-panel="inapp">
+    <div class="subtab-panel" role="tabpanel" id="subtab-inapp" aria-labelledby="subtabbtn-inapp" data-subtab-panel="inapp" data-subtab-group="notifications">
       <h3>In-app notifications</h3>
       <p class="section-lead">Notifications written to the in-app notification center (bell/notifications list).</p>
       ${renderNotificationTable((manifest.notifications && manifest.notifications.inApp) || [], phpunit, playwright)}
     </div>
-    <div class="subtab-panel" role="tabpanel" id="subtab-email" aria-labelledby="subtabbtn-email" data-subtab-panel="email" hidden>
+    <div class="subtab-panel" role="tabpanel" id="subtab-email" aria-labelledby="subtabbtn-email" data-subtab-panel="email" data-subtab-group="notifications" hidden>
       <h3>Email notifications</h3>
       <p class="section-lead">Emails sent by the app (transactional and notification emails). Delivery in tests is verified via local Mailpit unless noted.</p>
       ${renderNotificationTable((manifest.notifications && manifest.notifications.email) || [], phpunit, playwright)}
     </div>
+  </section>
+
+  <section class="tab-panel" role="tabpanel" id="tab-visibility" aria-labelledby="tabbtn-visibility" data-tab-panel="visibility" hidden>
+    <h2>Visibility</h2>
+    <p class="section-lead">What each role can see and do, and what they cannot access outside their scope. Rows are backed by automated PHPUnit and/or Playwright checks when mapped.</p>
+    <div class="note" style="margin-bottom:14px;">
+      <strong>Status key:</strong> PASS = all mapped automated checks passed. FAIL = a mapped check failed. NOT RUN = mapped checks were not found in loaded results. NOT VERIFIED = no automated check is mapped yet.
+    </div>
+    <div class="subtabs" role="tablist" aria-label="Visibility roles" data-subtab-group="visibility">
+      ${visibilityRoles.map((r, i) => `<button type="button" class="subtab" role="tab" aria-selected="${i===0?'true':'false'}" aria-controls="subtab-visibility-${esc(r.key)}" id="subtabbtn-visibility-${esc(r.key)}" data-subtab="${esc(r.key)}" data-subtab-group="visibility"${i===0?'':' tabindex="-1"'}>${esc(r.label)}</button>`).join('')}
+    </div>
+    ${visibilityRoles.map((r, i) => `<div class="subtab-panel" role="tabpanel" id="subtab-visibility-${esc(r.key)}" aria-labelledby="subtabbtn-visibility-${esc(r.key)}" data-subtab-panel="${esc(r.key)}" data-subtab-group="visibility"${i===0?'':' hidden'}>
+      <h3>${esc(r.label)}</h3>
+      <p class="section-lead">Verified access and outside-scope boundaries for the ${esc(r.label.toLowerCase())} role.</p>
+      ${renderVisibilityTable(visibility[r.key] || [], phpunit, playwright)}
+    </div>`).join('')}
   </section>
 
   <section class="tab-panel" role="tabpanel" id="tab-playwright" aria-labelledby="tabbtn-playwright" data-tab-panel="playwright" hidden>
@@ -1132,10 +1186,11 @@ const html = `<!doctype html>
     if(opts && opts.scroll) window.scrollTo({top:0, behavior:'smooth'});
   }
 
-  function selectSubtab(name){
-    const tabs = Array.from(document.querySelectorAll('[data-subtab]'));
-    const panels = Array.from(document.querySelectorAll('[data-subtab-panel]'));
-    if(!tabs.some(t => t.dataset.subtab === name)) name = 'inapp';
+  function selectSubtab(group, name){
+    const tabs = Array.from(document.querySelectorAll('[data-subtab][data-subtab-group="' + group + '"]'));
+    const panels = Array.from(document.querySelectorAll('[data-subtab-panel][data-subtab-group="' + group + '"]'));
+    if(!tabs.length) return;
+    if(!tabs.some(t => t.dataset.subtab === name)) name = tabs[0].dataset.subtab;
     tabs.forEach(t => {
       const on = t.dataset.subtab === name;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -1158,14 +1213,15 @@ const html = `<!doctype html>
   });
 
   document.querySelectorAll('[data-subtab]').forEach(tab => {
-    tab.addEventListener('click', () => selectSubtab(tab.dataset.subtab));
+    const group = tab.dataset.subtabGroup || 'default';
+    tab.addEventListener('click', () => selectSubtab(group, tab.dataset.subtab));
     tab.addEventListener('keydown', (e) => {
       if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const tabs = Array.from(document.querySelectorAll('[data-subtab]'));
+      const tabs = Array.from(document.querySelectorAll('[data-subtab][data-subtab-group="' + group + '"]'));
       const i = tabs.indexOf(tab);
       const next = e.key === 'ArrowRight' ? tabs[(i+1)%tabs.length] : tabs[(i-1+tabs.length)%tabs.length];
       next.focus();
-      selectSubtab(next.dataset.subtab);
+      selectSubtab(group, next.dataset.subtab);
       e.preventDefault();
     });
   });

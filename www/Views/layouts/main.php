@@ -233,7 +233,7 @@ $themePref = $themeUser['theme'] ?? 'system';
         <?php endif; ?>
         <?= $content ?>
         <?php
-        $footerClass = 'mt-10 pb-2 text-center text-xs text-gray-500 dark:text-slate-400';
+        $footerClass = 'mt-16 pt-6 pb-4 text-center text-xs text-gray-500 dark:text-slate-400';
         $linkClass = 'text-blue-600 hover:underline dark:text-blue-400';
         $sepClass = 'mx-2 text-gray-400 dark:text-slate-500';
         require base_path('www/Views/partials/site_footer.php');
