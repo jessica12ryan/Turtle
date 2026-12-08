@@ -151,7 +151,8 @@ class ApplicationController
 
     public function index(): void
     {
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('applications.archive') || can('applications.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $showApproved = !empty($_GET['show_approved']);
         $showRejected = !empty($_GET['show_rejected']);
         $archivedClause = $showArchived ? '' : ' AND a.archived_at IS NULL';
@@ -276,7 +277,8 @@ class ApplicationController
             return;
         }
 
-        if (!$application) {
+        $canSeeArchived = can('applications.archive') || can('applications.restore');
+        if (!$application || (!empty($application['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;

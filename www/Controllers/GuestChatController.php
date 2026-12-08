@@ -81,7 +81,8 @@ class GuestChatController
 
     public function index(): void
     {
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('guest_chats.archive') || can('guest_chats.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $view = new View();
         $view->layout('layouts/main', ['title' => __('Guest Chats')]);
         $view->render('guest_chats/index', [
@@ -93,7 +94,8 @@ class GuestChatController
     public function show(int $id): void
     {
         $chat = $this->findScoped($id);
-        if ($chat === null) {
+        $canSeeArchived = can('guest_chats.archive') || can('guest_chats.restore');
+        if ($chat === null || (!empty($chat['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
@@ -114,7 +116,8 @@ class GuestChatController
         header('Cache-Control: no-store');
 
         $chat = $this->findScoped($id);
-        if ($chat === null) {
+        $canSeeArchived = can('guest_chats.archive') || can('guest_chats.restore');
+        if ($chat === null || (!empty($chat['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             echo json_encode(['error' => 'Conversation not found.']);
             return;

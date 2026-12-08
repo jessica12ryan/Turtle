@@ -54,7 +54,7 @@
 <div class="bg-white rounded-lg shadow mt-6">
     <div class="px-6 py-4 border-b flex items-center justify-between">
         <h2 class="text-lg font-semibold text-gray-800"><?= __('Documents') ?> (<?= count($documents) ?>)</h2>
-        <?php if (can('leases.restore')): ?>
+        <?php if (can('leases.archive') || can('leases.restore')): ?>
             <a href="/leases/<?= $lease['id'] ?>?show_archived=<?= $showArchived ? '0' : '1' ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition">
                 <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
             </a>

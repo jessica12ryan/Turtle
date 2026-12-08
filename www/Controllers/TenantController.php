@@ -129,7 +129,8 @@ class TenantController
     public function index(): void
     {
         $user = Auth::instance()->user();
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('tenants.archive') || can('tenants.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND u.archived_at IS NULL';
         $orderBy = $showArchived ? 'ORDER BY u.archived_at IS NULL ASC, u.name' : 'ORDER BY u.name';
 

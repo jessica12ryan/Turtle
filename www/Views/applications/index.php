@@ -18,9 +18,11 @@
                 $approvedUrl = '/applications' . ($approvedParams ? '?' . http_build_query($approvedParams) : '');
                 $rejectedUrl = '/applications' . ($rejectedParams ? '?' . http_build_query($rejectedParams) : '');
             ?>
-            <a href="<?= h($archivedUrl) ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide archived') ?>">
-                <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
-            </a>
+            <?php if (can('applications.archive') || can('applications.restore')): ?>
+                <a href="<?= h($archivedUrl) ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide archived') ?>">
+                    <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
+                </a>
+            <?php endif; ?>
             <a href="<?= h($approvedUrl) ?>" class="text-sm <?= $showApproved ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-700' ?> px-3 py-1.5 rounded-lg border transition" data-tooltip="<?= __('Show or hide approved') ?>">
                 <?= $showApproved ? __('Showing approved') : __('Show approved') ?>
             </a>

@@ -15,7 +15,8 @@ class LeaseController
     {
         $auth = Auth::instance();
         $user = $auth->user();
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('leases.archive') || can('leases.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND l.archived_at IS NULL';
 
         if (is_tenant_only_user($user)) {
@@ -370,14 +371,16 @@ class LeaseController
              WHERE l.id = ?",
             [$id]
         );
-        if (!$lease) {
+        $canSeeArchived = can('leases.archive') || can('leases.restore');
+        if (!$lease || (!empty($lease['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
         Access::require(Access::lease($id));
 
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('leases.archive') || can('leases.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND archived_at IS NULL';
         $documents = Database::fetchAll(
             "SELECT * FROM documents WHERE documentable_type = 'lease' AND documentable_id = ?{$archivedClause} ORDER BY archived_at IS NULL DESC, created_at DESC",

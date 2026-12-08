@@ -39,7 +39,8 @@ class StaffController
     }
     public function index(): void
     {
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('staff.archive') || can('staff.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND u.archived_at IS NULL';
 
         $viewer = Auth::instance()->user();

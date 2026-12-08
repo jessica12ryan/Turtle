@@ -13,7 +13,8 @@ class PreventiveMaintenanceController
     {
         $user = Auth::instance()->user();
         $this->denyIfTenantOnly($user);
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('preventive_maintenance.archive') || can('preventive_maintenance.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND pm.archived_at IS NULL';
 
         $params = [];
@@ -108,7 +109,8 @@ class PreventiveMaintenanceController
         $user = Auth::instance()->user();
         $this->denyIfTenantOnly($user);
         $item = $this->findItem($id);
-        if (!$item) {
+        $canSeeArchived = can('preventive_maintenance.archive') || can('preventive_maintenance.restore');
+        if (!$item || (!empty($item['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             exit;
@@ -134,7 +136,8 @@ class PreventiveMaintenanceController
         $user = Auth::instance()->user();
         $this->denyIfTenantOnly($user);
         $item = $this->findItem($id);
-        if (!$item) {
+        $canSeeArchived = can('preventive_maintenance.archive') || can('preventive_maintenance.restore');
+        if (!$item || (!empty($item['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             exit;

@@ -15,7 +15,8 @@ class TicketController
     {
         $auth = Auth::instance();
         $user = $auth->user();
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('tickets.archive') || can('tickets.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND t.archived_at IS NULL';
 
         $query = "SELECT t.*, p.name as property_name, u.name as tenant_name, a.name as assignee_name,
@@ -200,7 +201,8 @@ class TicketController
              WHERE t.id = ?",
             [$id]
         );
-        if (!$ticket) {
+        $canSeeArchived = can('tickets.archive') || can('tickets.restore');
+        if (!$ticket || (!empty($ticket['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;

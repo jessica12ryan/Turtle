@@ -38,7 +38,8 @@ class PropertyController
         $this->ensurePhotosTable();
         $auth = Auth::instance();
         $user = $auth->user();
-        $showArchived = !empty($_GET['show_archived']);
+        $canSeeArchived = can('properties.archive') || can('properties.restore');
+        $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
 
         $baseQuery = "p.*, u.name as landlord_name";
         if (is_staff_access_user($user)) {
