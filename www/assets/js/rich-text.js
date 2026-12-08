@@ -33,8 +33,8 @@
         var child = children[i];
         if (child.nodeType === 1) {
           var tag = child.tagName.toUpperCase();
-          if (tag === 'B') { replaceTag(child, 'strong'); tag = 'STRONG'; }
-          else if (tag === 'I') { replaceTag(child, 'em'); tag = 'EM'; }
+          if (tag === 'B') { child = replaceTag(child, 'strong'); tag = 'STRONG'; }
+          else if (tag === 'I') { child = replaceTag(child, 'em'); tag = 'EM'; }
           var semantic = styleToTags(child);
           if (!allowed[tag]) {
             // Remove dangerous tags entirely; unwrap others to keep children.
@@ -42,8 +42,10 @@
               node.removeChild(child);
             } else {
               wrapChildrenWithTags(child, semantic);
-              while (child.firstChild) node.insertBefore(child.firstChild, child);
+              var moved = [];
+              while (child.firstChild) { moved.push(child.firstChild); node.insertBefore(child.firstChild, child); }
               node.removeChild(child);
+              for (var m = 0; m < moved.length; m++) walk(moved[m]);
             }
             continue;
           }
@@ -150,5 +152,8 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-rich-text-wrap]').forEach(initEditor);
+  });
+})();
+r);
   });
 })();

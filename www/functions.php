@@ -1725,10 +1725,15 @@ function sanitize_privacy_policy_html(string $html): string
                         } else {
                             $semantic = $styleToTags($child);
                             $wrapChildren($doc, $child, $semantic);
+                            $moved = [];
                             while ($child->firstChild) {
+                                $moved[] = $child->firstChild;
                                 $node->insertBefore($child->firstChild, $child);
                             }
                             $node->removeChild($child);
+                            foreach ($moved as $m) {
+                                $normalize($m);
+                            }
                         }
                         continue;
                     }

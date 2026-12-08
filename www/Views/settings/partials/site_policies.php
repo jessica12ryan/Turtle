@@ -52,7 +52,7 @@
             <textarea id="privacy_policy_content" name="privacy_policy_content" data-rich-input class="hidden"><?= h((string) ($sitePolicies['privacy_policy_content'] ?? '')) ?></textarea>
             <p class="mt-1 text-xs text-gray-500"><?= __('Use the toolbar to format text. Pasting from Word or web pages keeps basic formatting.') ?></p>
         </div>
-        <script src="/assets/js/rich-text.js" nonce="<?= h(csp_nonce()) ?>"></script>
+        <script src="/assets/js/rich-text.js?v=<?= h((string) @filemtime(base_path('www/assets/js/rich-text.js'))) ?>" nonce="<?= h(csp_nonce()) ?>"></script>
 
         <div class="flex items-center gap-3">
             <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"><?= __('Save Site Policies') ?></button>

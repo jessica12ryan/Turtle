@@ -11,7 +11,7 @@ $themePref = $themeUser['theme'] ?? 'system';
     <link rel="icon" type="image/svg+xml" href="/assets/logo-icon.svg">
     <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" sizes="any">
     <script nonce="<?= h(csp_nonce()) ?>">window.baseUrl = '<?= h(base_url()) ?>';</script>
-    <link rel="stylesheet" href="/assets/css/turtle.css">
+    <link rel="stylesheet" href="/assets/css/turtle.css?v=<?= h((string) @filemtime(base_path('www/assets/css/turtle.css'))) ?>">
     <title><?= h($title ?? 'Home') ?> - <?= h(site_name()) ?></title>
     <script nonce="<?= h(csp_nonce()) ?>">
         (function() {
