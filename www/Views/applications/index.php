@@ -72,21 +72,21 @@
                             <?php if (can('applications.archive')): ?>
                                 <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-orange-700 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
+                                    <button type="submit" class="text-orange-700 dark:text-orange-400 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php else: ?>
                             <?php if (can('applications.restore')): ?>
                                 <form method="POST" action="/applications/<?= $app['id'] ?>/restore" class="inline">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-green-700 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
+                                    <button type="submit" class="text-green-700 dark:text-green-400 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php endif; ?>
                         <?php if (is_admin_user($user ?? \App\Core\Auth::instance()->user())): ?>
                             <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
                                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                <button type="submit" class="text-red-700 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                <button type="submit" class="text-red-700 dark:text-red-400 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
                             </form>
                         <?php endif; ?>
                     </div>
@@ -144,21 +144,21 @@
                                 <?php if (can('applications.archive')): ?>
                                     <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-orange-700 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
+                                        <button type="submit" class="text-orange-700 dark:text-orange-400 hover:underline text-sm" data-tooltip="<?= __('Archive this item') ?>"><?= __('Archive') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <?php if (can('applications.restore')): ?>
                                     <form method="POST" action="/applications/<?= $app['id'] ?>/restore" class="inline">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-green-700 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
+                                        <button type="submit" class="text-green-700 dark:text-green-400 hover:underline text-sm" data-tooltip="<?= __('Restore this item') ?>"><?= __('Restore') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php endif; ?>
                             <?php if (is_admin_user($user ?? \App\Core\Auth::instance()->user())): ?>
                                 <form method="POST" action="/applications/<?= $app['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this application? This cannot be undone.') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" class="text-red-700 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
+                                    <button type="submit" class="text-red-700 dark:text-red-400 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         </td>

@@ -38,26 +38,26 @@
                             <?php if (can('tickets.archive')): ?>
                                 <form method="POST" action="/tickets/<?= $ticket['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this ticket. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 dark:text-orange-400 hover:underline text-sm"><?= __('Archive') ?></button>
                                 </form>
                             <?php endif; ?>
                             <?php if (can('tickets.delete')): ?>
                                 <form method="POST" action="/tickets/<?= $ticket['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this ticket and all associated data. This action cannot be undone. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php else: ?>
                             <?php if (can('tickets.restore')): ?>
                                 <form method="POST" action="/tickets/<?= $ticket['id'] ?>/restore" class="inline">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 dark:text-green-400 hover:underline text-sm"><?= __('Restore') ?></button>
                                 </form>
                             <?php endif; ?>
                             <?php if (can('tickets.delete')): ?>
                                 <form method="POST" action="/tickets/<?= $ticket['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this ticket and all associated data. This action cannot be undone. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -102,26 +102,26 @@
                                 <?php if (can('tickets.archive')): ?>
                                     <form method="POST" action="/tickets/<?= $ticket['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this ticket. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 dark:text-orange-400 hover:underline text-sm"><?= __('Archive') ?></button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if (can('tickets.delete')): ?>
                                     <form method="POST" action="/tickets/<?= $ticket['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this ticket and all associated data. This action cannot be undone. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <?php if (can('tickets.restore')): ?>
                                     <form method="POST" action="/tickets/<?= $ticket['id'] ?>/restore" class="inline">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 dark:text-green-400 hover:underline text-sm"><?= __('Restore') ?></button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if (can('tickets.delete')): ?>
                                     <form method="POST" action="/tickets/<?= $ticket['id'] ?>/hard-delete" class="inline" data-confirm="<?= __('WARNING: This will permanently delete this ticket and all associated data. This action cannot be undone. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
+                                        <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                                     </form>
                                 <?php endif; ?>
                             <?php endif; ?>

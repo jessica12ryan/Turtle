@@ -30,13 +30,13 @@
             <?php if ($canManageLease && can('leases.restore')): ?>
                 <form method="POST" action="/leases/<?= $lease['id'] ?>/restore" class="inline">
                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
+                    <button type="submit" data-tooltip="<?= __('Restore this item') ?>" class="text-green-700 dark:text-green-400 hover:underline text-sm"><?= __('Restore') ?></button>
                 </form>
             <?php endif; ?>
         <?php elseif ($canManageLease && can('leases.archive')): ?>
             <form method="POST" action="/leases/<?= $lease['id'] ?>/delete" class="inline" data-confirm="<?= __('Archive this lease?') ?>">
                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
+                <button type="submit" data-tooltip="<?= __('Archive this item') ?>" class="text-orange-700 dark:text-orange-400 hover:underline text-sm"><?= __('Archive') ?></button>
             </form>
         <?php endif; ?>
         <?php if ($canManageLease && can('leases.delete')): ?>

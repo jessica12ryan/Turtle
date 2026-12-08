@@ -46,7 +46,7 @@
                             <?php if (can('resources.delete')): ?>
                                 <form method="POST" action="/resources/<?= $link['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this resource?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         </div>
@@ -93,7 +93,7 @@
                             <?php if (can('resources.delete')): ?>
                                 <form method="POST" action="/resources/<?= $link['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this resource?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
+                                    <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
                         </div>

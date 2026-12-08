@@ -11,11 +11,9 @@ $canDelete = can('preventive_maintenance.delete');
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><?= __('Track maintenance items and upcoming service dates for your properties.') ?></p>
     </div>
     <div class="flex items-center gap-3">
-        <?php if ($showArchived): ?>
-            <a href="/preventive-maintenance" class="text-sm text-blue-600 hover:underline"><?= __('Hide archived') ?></a>
-        <?php else: ?>
-            <a href="/preventive-maintenance?show_archived=1" class="text-sm text-gray-500 hover:underline"><?= __('Show archived') ?></a>
-        <?php endif; ?>
+        <a href="/preventive-maintenance<?= $showArchived ? '' : '?show_archived=1' ?>" class="text-sm <?= $showArchived ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200' : 'text-gray-600 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white' ?> px-3 py-1.5 rounded-lg border dark:border-slate-600 transition" data-tooltip="<?= __('Show or hide archived') ?>">
+            <?= $showArchived ? __('Showing archived') : __('Show archived') ?>
+        </a>
         <?php if ($canCreate): ?>
             <a href="/preventive-maintenance/create" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium"><?= __('Add Item') ?></a>
         <?php endif; ?>
@@ -72,19 +70,19 @@ $canDelete = can('preventive_maintenance.delete');
                         <?php if ($canArchive && !$isArchived): ?>
                             <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/delete" class="inline" onsubmit="return confirm('<?= h(__('Archive this item?')) ?>')">
                                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                <button type="submit" class="text-orange-700 hover:underline text-sm"><?= __('Archive') ?></button>
+                                <button type="submit" class="text-orange-700 dark:text-orange-400 hover:underline text-sm"><?= __('Archive') ?></button>
                             </form>
                         <?php endif; ?>
                         <?php if ($canRestore && $isArchived): ?>
                             <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/restore" class="inline">
                                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                <button type="submit" class="text-green-700 hover:underline text-sm"><?= __('Restore') ?></button>
+                                <button type="submit" class="text-green-700 dark:text-green-400 hover:underline text-sm"><?= __('Restore') ?></button>
                             </form>
                         <?php endif; ?>
                         <?php if ($canDelete): ?>
                             <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/hard-delete" class="inline" onsubmit="return confirm('<?= h(__('Permanently delete this item? This cannot be undone.')) ?>')">
                                 <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                <button type="submit" class="text-red-700 hover:underline text-sm"><?= __('Delete') ?></button>
+                                <button type="submit" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                             </form>
                         <?php endif; ?>
                     </div>
@@ -149,19 +147,19 @@ $canDelete = can('preventive_maintenance.delete');
                                 <?php if ($canArchive && !$isArchived): ?>
                                     <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/delete" class="inline" onsubmit="return confirm('<?= h(__('Archive this item?')) ?>')">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-orange-700 hover:underline"><?= __('Archive') ?></button>
+                                        <button type="submit" class="text-orange-700 dark:text-orange-400 hover:underline"><?= __('Archive') ?></button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if ($canRestore && $isArchived): ?>
                                     <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/restore" class="inline">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-green-700 hover:underline"><?= __('Restore') ?></button>
+                                        <button type="submit" class="text-green-700 dark:text-green-400 hover:underline"><?= __('Restore') ?></button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if ($canDelete): ?>
                                     <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/hard-delete" class="inline" onsubmit="return confirm('<?= h(__('Permanently delete this item? This cannot be undone.')) ?>')">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
-                                        <button type="submit" class="text-red-700 hover:underline"><?= __('Delete') ?></button>
+                                        <button type="submit" class="text-red-700 dark:text-red-400 hover:underline"><?= __('Delete') ?></button>
                                     </form>
                                 <?php endif; ?>
                             </td>
