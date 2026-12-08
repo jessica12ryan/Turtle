@@ -74,7 +74,6 @@ jobs:
           path: |
             docs/test-dashboard/history.json
             docs/test-dashboard/latest.json
-            docs/test-dashboard/permissions-status.json
           key: test-dashboard-history-${{ github.run_id }}
           restore-keys: |
             test-dashboard-history-
@@ -100,7 +99,6 @@ jobs:
           path: |
             docs/test-dashboard/history.json
             docs/test-dashboard/latest.json
-            docs/test-dashboard/permissions-status.json
           key: test-dashboard-history-${{ github.run_id }}
 
       - name: Upload Pages artifact

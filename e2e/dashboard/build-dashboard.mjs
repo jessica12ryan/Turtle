@@ -390,14 +390,13 @@ function summarizeCollectedPlaywright(report) {
   };
 }
 
-const prevPermissionsStatus = readJson(permissionsStatusPath) || {};
 const defaultPermReport = collectPlaywrightReport(permissionsDefaultPath);
 const customPermReport = collectPlaywrightReport(permissionsCustomPath);
 const defaultPermRun = summarizeCollectedPlaywright(defaultPermReport);
 const customPermRun = summarizeCollectedPlaywright(customPermReport);
 const permissionsRuns = {
-  default: defaultPermRun || prevPermissionsStatus.default || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
-  custom: customPermRun || prevPermissionsStatus.custom || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
+  default: defaultPermRun || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
+  custom: customPermRun || { status: 'not_run', passed: 0, failed: 0, skipped: 0, total: 0, durationMs: 0, generatedAt: null },
 };
 
 // Merge permission-suite results into a verification pool so permission/notification
