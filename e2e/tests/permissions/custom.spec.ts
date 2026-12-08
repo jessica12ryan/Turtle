@@ -89,7 +89,7 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     return probe;
   }
 
-  if (perm === 'photos.download') {
+  if (perm === 'photos.download' || perm === 'photos.edit' || perm === 'photos.delete') {
     // Use an existing photo when possible; upload one if needed so missing-photo 403 doesn't mask permission checks.
     const findPhotoId = async (): Promise<string | null> => {
       const res = await adminPage.request.get('/properties/1/edit', { maxRedirects: 0 });
@@ -109,7 +109,11 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
       });
       photoId = await findPhotoId();
     }
-    if (photoId) return { ...probe, path: `/properties/1/photos/${photoId}/download` };
+    if (photoId) {
+      if (perm === 'photos.download') return { ...probe, path: `/properties/1/photos/${photoId}/download` };
+      if (perm === 'photos.edit') return { ...probe, path: `/properties/1/photos/${photoId}/main` };
+      return { ...probe, path: `/properties/1/photos/${photoId}/delete` };
+    }
   }
 
   if (perm === 'resources.edit' || perm === 'resources.delete') {
@@ -141,8 +145,9 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     // Use a real tenant record (id 1 is admin in seeded env) so access checks can evaluate.
     const list = await adminPage.request.get('/tenants');
     const body = await list.text();
-    const ids = [...body.matchAll(/\/tenants\/(\d+)/g)].map(m => parseInt(m[1], 10));
-    const tenantId = ids.length ? Math.max(...ids) : null;
+    const ids = [...body.matchAll(/\/tenants\/(\d+)/g)].map(m => parseInt(m[1], 10)).filter(n => n > 0);
+    // Tenant-role probes need a tenant record they can access (self); seeded Tom is the lowest tenant id.
+    const tenantId = roleKey === 'tenant' ? (ids.length ? Math.min(...ids) : null) : (ids.length ? Math.max(...ids) : null);
     if (tenantId) return { ...probe, path: probe.path.replace(/\/tenants\/\d+/, `/tenants/${tenantId}`) };
     return probe;
   }
@@ -163,7 +168,33 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     return probe;
   }
 
-  if (perm === 'applications.archive' || perm === 'applications.restore') {
+  if (perm === 'documents.download') {
+    const list = await adminPage.request.get('/leases');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/documents\/(\d+)\/download/g)].map(m => parseInt(m[1], 10));
+    let docId = ids.length ? Math.max(...ids) : null;
+    if (!docId) {
+      const leaseIds = [...body.matchAll(/\/leases\/(\d+)/g)].map(m => parseInt(m[1], 10));
+      for (const lid of leaseIds.slice(0, 3)) {
+        const show = await adminPage.request.get(`/leases/${lid}`);
+        const m = (await show.text()).match(/\/documents\/(\d+)\/download/);
+        if (m) { docId = parseInt(m[1], 10); break; }
+      }
+    }
+    if (docId) return { ...probe, path: `/documents/${docId}/download` };
+    return probe;
+  }
+
+  if (perm === 'leases.archive' || perm === 'leases.restore' || perm === 'leases.delete') {
+    const list = await adminPage.request.get('/leases');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/leases\/(\d+)/g)].map(m => parseInt(m[1], 10));
+    const leaseId = ids.length ? Math.max(...ids) : null;
+    if (leaseId) return { ...probe, path: probe.path.replace(/\/leases\/\d+/, `/leases/${leaseId}`) };
+    return probe;
+  }
+
+  if (perm === 'applications.archive' || perm === 'applications.restore' || perm === 'applications.edit') {
     // Create an application tied to property 1 so landlord/company access passes.
     await adminPage.request.post('/applications', {
       form: {
