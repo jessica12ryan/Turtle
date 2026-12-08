@@ -602,6 +602,7 @@ const html = `<!doctype html>
   .b-warn { background:var(--badge-warn-bg); color:var(--badge-warn-fg); }
   .kpi-pass { color:var(--pass); }
   .kpi-fail { color:var(--fail); }
+  .kpi-warn { color:var(--warn); }
   .persona-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px, 100%),1fr)); gap:14px; }
   .persona .head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:8px; }
   .persona .name { font-size:17px; font-weight:700; margin:0; }
@@ -701,7 +702,7 @@ const html = `<!doctype html>
     </div>
     <div class="card">
       <h3>Functional coverage (app areas)</h3>
-      <div class="big">${coveredAreas} / ${totalAreas}</div>
+      <div class="big"><span class="kpi-pass">${coveredAreas}</span> / ${totalAreas}</div>
       <div class="small">${fmtPct(functionalPct)} of listed app areas verified by passing E2E checks</div>
     </div>
     <div class="card">
@@ -711,7 +712,7 @@ const html = `<!doctype html>
     </div>
     <div class="card">
       <h3>A11y warnings</h3>
-      <div class="big">${Array.isArray(a11yWarnings) ? a11yWarnings.length : 0}</div>
+      ${(() => { const n = Array.isArray(a11yWarnings) ? a11yWarnings.length : 0; return `<div class="big"><span class="${n > 0 ? 'kpi-warn' : 'kpi-pass'}">${n}</span></div>`; })()}
       <div class="small">Non-blocking serious/moderate findings (critical issues fail)</div>
     </div>
     <div class="card">
@@ -935,6 +936,10 @@ const html = `<!doctype html>
         const pText = pr.total != null ? `${pr.passed}/${pr.total} passed${pr.failed ? `, ${pr.failed} failed` : ''}` : '—';
         const uText = u ? `${u.tests - u.failures - u.errors - u.skipped}/${u.tests} passed` : '—';
         const cText = c ? fmtPct(c.linesPct) : '—';
+        const fmtRun = (text, hasData, hasFailures) => {
+          if (!hasData) return '<span class="muted">—</span>';
+          return `<span class="${hasFailures ? 'kpi-fail' : 'kpi-pass'}">${esc(text)}</span>`;
+        };
         const fmtPerm = (p) => {
           if (!p || p.status === 'not_run' || !p.total) return '<span class="muted">—</span>';
           const text = `${p.passed}/${p.total} passed${p.failed ? `, ${p.failed} failed` : ''}`;
@@ -944,8 +949,8 @@ const html = `<!doctype html>
         return `<tr>
           <td><time data-iso="${esc(r.generatedAt || '')}">${esc(r.generatedAt || '')}</time></td>
           <td><code>${esc((r.sha || r.runNumber || '—').toString())}</code></td>
-          <td>${esc(pText)}</td>
-          <td>${esc(uText)}</td>
+          <td>${fmtRun(pText, pr.total != null, (pr.failed || 0) > 0)}</td>
+          <td>${fmtRun(uText, !!u, !!u && ((u.failures || 0) + (u.errors || 0) > 0))}</td>
           <td>${esc(cText)}</td>
           <td>${fmtPerm(r.permissions && r.permissions.default)}</td>
           <td>${fmtPerm(r.permissions && r.permissions.custom)}</td>

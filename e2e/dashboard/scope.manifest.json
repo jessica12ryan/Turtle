@@ -1156,7 +1156,7 @@
         "verifications": [
           {
             "type": "playwright",
-            "file": "permissions/custom.spec.ts",
+            "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
           },
           {
@@ -1174,12 +1174,12 @@
         "verifications": [
           {
             "type": "playwright",
-            "file": "permissions/custom.spec.ts",
+            "file": "62-notification-scope.spec.ts",
             "title": "in-app notifications do not leak outside intended scope"
           },
           {
             "type": "playwright",
-            "file": "permissions/custom.spec.ts",
+            "file": "62-notification-scope.spec.ts",
             "title": "email notifications do not leak outside intended scope"
           }
         ]
@@ -6660,7 +6660,7 @@
         "verifications": [
           {
             "type": "playwright",
-            "file": "permissions/custom.spec.ts",
+            "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
         ]
