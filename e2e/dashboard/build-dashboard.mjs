@@ -420,9 +420,11 @@ const ref = process.env.GITHUB_REF_NAME || process.env.GIT_BRANCH || null;
 const commitMessage = process.env.GITHUB_COMMIT_MESSAGE || process.env.COMMIT_MESSAGE || null;
 const repo = process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : (manifest.repo || '');
 
-const overallStatus = playwright.stats.total === 0 ? 'not_run'
+const baseOverallStatus = playwright.stats.total === 0 ? 'not_run'
   : (playwright.stats.failed > 0 ? 'failed'
   : (playwright.stats.passed === 0 && playwright.stats.skipped > 0 ? 'skipped' : 'passed'));
+const permissionsFailed = permissionsRuns.default.status === 'failed' || permissionsRuns.custom.status === 'failed';
+const overallStatus = permissionsFailed ? 'failed' : baseOverallStatus;
 
 const summary = {
   generatedAt: now.toISOString(),
