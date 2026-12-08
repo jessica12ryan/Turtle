@@ -106,7 +106,10 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: docs/test-dashboard
-
+          
+      - name: Wait for upload
+        run: sleep 5
+        
       - name: Deploy to GitHub Pages
         if: always()
         id: deployment
