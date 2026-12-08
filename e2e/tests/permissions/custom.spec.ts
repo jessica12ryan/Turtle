@@ -79,8 +79,12 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
   if (perm === 'tickets.comment' || perm === 'tickets.internal_comment') {
     // Use a fresh open ticket so tenant closed-ticket guard doesn't mask permission checks.
     const csrf = await getAdminCsrf(adminPage);
+    const propsRes = await adminPage.request.get('/properties');
+    const propsBody = await propsRes.text();
+    const propIds = [...propsBody.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
+    const propertyId = propIds.length ? String(Math.min(...propIds)) : '1';
     const res = await adminPage.request.post('/tickets', {
-      form: { _csrf: csrf, property_id: '1', subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
+      form: { _csrf: csrf, property_id: propertyId, subject: `Perm probe ${roleKey} ${perm}`, description: 'probe', category: 'general_repair', priority: 'low' },
       maxRedirects: 0,
     });
     const loc = res.headers()['location'] || '';
@@ -89,18 +93,73 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     return probe;
   }
 
+  if (perm === 'properties.edit' || perm === 'properties.archive' || perm === 'properties.restore' || perm === 'properties.delete') {
+    const csrf = await getAdminCsrf(adminPage);
+    if (perm === 'properties.edit') {
+      const list = await adminPage.request.get('/properties');
+      const body = await list.text();
+      const ids = [...body.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
+      const pid = ids.length ? Math.min(...ids) : null;
+      if (pid) return { ...probe, path: `/properties/${pid}/edit` };
+      return probe;
+    }
+    // Use a disposable property so destructive probes never mutate seeded property 1.
+    const createRes = await adminPage.request.post('/properties', {
+      form: {
+        _csrf: csrf,
+        landlord_id: '6',
+        property_manager_id: '2',
+        name: `Perm Probe ${roleKey} ${Date.now()}`,
+        address: '1 Probe St',
+        city: 'Toronto',
+        province: 'ON',
+        postal_code: 'M5V 1A1',
+        country: 'CA',
+      },
+      maxRedirects: 0,
+    });
+    const loc = createRes.headers()['location'] || '';
+    const m = loc.match(/\/properties\/(\d+)/);
+    const pid = m ? m[1] : null;
+    if (pid) {
+      if (perm === 'properties.restore' || perm === 'properties.delete') {
+        // archive first so restore/hard-delete have a valid target
+        const csrf2 = await getAdminCsrf(adminPage);
+        await adminPage.request.post(`/properties/${pid}/delete`, { form: { _csrf: csrf2 }, maxRedirects: 0 });
+      }
+      if (perm === 'properties.archive') return { ...probe, path: `/properties/${pid}/delete` };
+      if (perm === 'properties.restore') return { ...probe, path: `/properties/${pid}/restore` };
+      if (perm === 'properties.delete') return { ...probe, path: `/properties/${pid}/hard-delete` };
+    }
+    return probe;
+  }
+
+  if (perm === 'rents.payments.create') {
+    const list = await adminPage.request.get('/properties');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
+    const pid = ids.length ? Math.min(...ids) : null;
+    if (pid) return { ...probe, path: `/properties/${pid}/rent` };
+    return probe;
+  }
+
   if (perm === 'photos.download' || perm === 'photos.edit' || perm === 'photos.delete') {
     // Use an existing photo when possible; upload one if needed so missing-photo 403 doesn't mask permission checks.
+    const list = await adminPage.request.get('/properties');
+    const propsBody = await list.text();
+    const propIds = [...propsBody.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
+    const pid = propIds.length ? String(Math.min(...propIds)) : '1';
     const findPhotoId = async (): Promise<string | null> => {
-      const res = await adminPage.request.get('/properties/1/edit', { maxRedirects: 0 });
+      const res = await adminPage.request.get(`/properties/${pid}/edit`, { maxRedirects: 0 });
       const body = await res.text();
-      const m = body.match(/\/properties\/1\/photos\/(\d+)\/download/);
+      const m = body.match(new RegExp(`/properties/${pid}/photos/(\\d+)/download`));
       return m ? m[1] : null;
     };
     let photoId = await findPhotoId();
-    if (!photoId) {
+    if (!photoId || perm === 'photos.delete') {
+      // For delete, always upload a fresh photo so we don't destroy the last shared one.
       const csrf = await getAdminCsrf(adminPage);
-      await adminPage.request.post('/properties/1/photos', {
+      await adminPage.request.post(`/properties/${pid}/photos`, {
         multipart: {
           _csrf: csrf,
           photo: { name: 'probe.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') },
@@ -110,9 +169,9 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
       photoId = await findPhotoId();
     }
     if (photoId) {
-      if (perm === 'photos.download') return { ...probe, path: `/properties/1/photos/${photoId}/download` };
-      if (perm === 'photos.edit') return { ...probe, path: `/properties/1/photos/${photoId}/main` };
-      return { ...probe, path: `/properties/1/photos/${photoId}/delete` };
+      if (perm === 'photos.download') return { ...probe, path: `/properties/${pid}/photos/${photoId}/download` };
+      if (perm === 'photos.edit') return { ...probe, path: `/properties/${pid}/photos/${photoId}/main` };
+      return { ...probe, path: `/properties/${pid}/photos/${photoId}/delete` };
     }
   }
 
@@ -186,15 +245,43 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
   }
 
   if (perm === 'leases.archive' || perm === 'leases.restore' || perm === 'leases.delete') {
-    const list = await adminPage.request.get('/leases');
-    const body = await list.text();
-    const ids = [...body.matchAll(/\/leases\/(\d+)/g)].map(m => parseInt(m[1], 10));
-    const leaseId = ids.length ? Math.max(...ids) : null;
-    if (leaseId) return { ...probe, path: probe.path.replace(/\/leases\/\d+/, `/leases/${leaseId}`) };
+    const findLeaseId = async (): Promise<number | null> => {
+      const list = await adminPage.request.get('/leases?show_archived=1');
+      const body = await list.text();
+      const ids = [...body.matchAll(/\/leases\/(\d+)/g)].map(m => parseInt(m[1], 10));
+      return ids.length ? Math.max(...ids) : null;
+    };
+    let leaseId = await findLeaseId();
+    if (!leaseId) {
+      // No seeded lease; create one (property 1 has tenant 4 Tom in seed).
+      const csrf = await getAdminCsrf(adminPage);
+      await adminPage.request.post('/leases', {
+        multipart: {
+          _csrf: csrf,
+          property_id: '1',
+          tenant_id: '4',
+          document_type: 'lease',
+          title: `Perm probe lease ${roleKey}`,
+          description: 'probe',
+          'documents[]': { name: 'lease.txt', mimeType: 'text/plain', buffer: Buffer.from('lease probe') },
+        },
+        maxRedirects: 0,
+      });
+      leaseId = await findLeaseId();
+    }
+    if (leaseId) {
+      const csrf = await getAdminCsrf(adminPage);
+      if (perm === 'leases.archive') {
+        await adminPage.request.post(`/leases/${leaseId}/restore`, { form: { _csrf: csrf }, maxRedirects: 0 });
+      } else {
+        await adminPage.request.post(`/leases/${leaseId}/delete`, { form: { _csrf: csrf }, maxRedirects: 0 });
+      }
+      return { ...probe, path: probe.path.replace(/\/leases\/\d+/, `/leases/${leaseId}`) };
+    }
     return probe;
   }
 
-  if (perm === 'applications.archive' || perm === 'applications.restore' || perm === 'applications.edit') {
+  if (perm === 'applications.archive' || perm === 'applications.restore' || perm === 'applications.edit' || perm === 'applications.delete') {
     // Create an application tied to a listed property so landlord/company access passes.
     // Use a fresh guest context: /applications routes are guest-only.
     const browser = adminPage.context().browser();
