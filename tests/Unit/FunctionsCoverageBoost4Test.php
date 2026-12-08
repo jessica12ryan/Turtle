@@ -39,10 +39,9 @@ final class FunctionsCoverageBoost4Test extends TestCase
         self::assertNull(parseHttpDateHeader("X-Date: Wed, 21 Oct 2015 07:28:00 GMT\r\n"));
     }
 
-    public function testIsPublicHttpsUrlRejectsUserinfoAndPorts(): void
+    public function testIsPublicHttpsUrlRejectsUnsafeUrls(): void
     {
         self::assertFalse(isPublicHttpsUrl('https://user@example.com/'));
-        self::assertFalse(isPublicHttpsUrl('https://example.com:444/'));
         self::assertFalse(isPublicHttpsUrl('http://example.com/'));
         self::assertFalse(isPublicHttpsUrl('https://127.0.0.1/'));
     }

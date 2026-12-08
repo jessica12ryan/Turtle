@@ -94,7 +94,7 @@ async function probeAs(rolePage: Page, roleCsrf: string, probe: Probe, perm: str
   }
 }
 
-async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm: string): Promise<Probe> {
+async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm: string, adminCsrf?: string, intendedPerms?: Record<string, string[]>): Promise<Probe> {
   if (perm === 'tickets.comment' || perm === 'tickets.internal_comment' || perm === 'tickets.upload_photos') {
     // Use a fresh open ticket so tenant closed-ticket/assignment guard doesn't mask permission checks.
     const csrf = await getAdminCsrf(adminPage);
@@ -201,14 +201,28 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
   }
 
   if (perm === 'resources.edit' || perm === 'resources.delete') {
-    // Create a resource owned by PM so landlord (outranks) and PM (owner) can modify it.
+    // Create a resource owned by a user the role can manage: PM for landlord/PM/tenant cases,
+    // maintenance for maintenance (maintenance can modify own resources but not PM-owned ones).
+    // Only use maintenance-owned probe when the perm is being granted; deny cases don't need a manageable resource.
+    const needsMaintenanceOwner = roleKey === 'maintenance' && !!intendedPerms?.maintenance?.includes(perm);
     const browser = adminPage.context().browser();
     if (browser) {
       const origin = new URL(adminPage.url()).origin;
       const ctx = await browser.newContext({ baseURL: origin });
       const p = await ctx.newPage();
+      const owner = needsMaintenanceOwner
+        ? { email: 'bob@turtleapp.com', password: 'password' }
+        : { email: 'manager@turtleapp.com', password: 'password' };
+      let boosted = false;
       try {
-        await login(p, 'manager@turtleapp.com', 'password');
+        // Maintenance defaults lack resources.create/access; temporarily grant them so the probe can be created.
+        if (needsMaintenanceOwner && intendedPerms && adminCsrf) {
+          const boostedPerms = JSON.parse(JSON.stringify(intendedPerms));
+          boostedPerms.maintenance = [...new Set([...(boostedPerms.maintenance || []), 'resources.access', 'resources.create', perm])];
+          await setCustomPerms(adminPage, adminCsrf, boostedPerms);
+          boosted = true;
+        }
+        await login(p, owner.email, owner.password);
         await p.goto('/resources/create');
         const csrf = await p.locator('input[name="_csrf"]').first().inputValue();
         await p.request.post('/resources', {
@@ -217,9 +231,15 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
         });
         const list = await p.request.get('/resources');
         const body = await list.text();
-        const m = body.match(/\/resources\/(\d+)\/edit/);
-        if (m) return { ...probe, path: probe.path.replace(/\/resources\/\d+/, `/resources/${m[1]}`) };
+        const m = body.match(/\/resources\/(\d+)\/(?:edit|delete)/);
+        if (m) {
+          if (boosted && intendedPerms && adminCsrf) await setCustomPerms(adminPage, adminCsrf, intendedPerms);
+          return { ...probe, path: probe.path.replace(/\/resources\/\d+/, `/resources/${m[1]}`) };
+        }
       } finally {
+        if (boosted && intendedPerms && adminCsrf) {
+          try { await setCustomPerms(adminPage, adminCsrf, intendedPerms); } catch {}
+        }
         await ctx.close().catch(() => {});
       }
     }
@@ -385,8 +405,9 @@ test.describe('Permissions matrix (custom)', () => {
         const defaultGranted = (DEFAULTS[role.key] || []).includes(perm);
 
         test(`permissions ${role.key} ${perm}: opposite of default permission`, async () => {
-          await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, !defaultGranted));
-          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
+          const intended = withFlip(role.key, perm, !defaultGranted);
+          await setCustomPerms(adminPage, adminCsrf, intended);
+          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm, adminCsrf, intended);
           const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           if (!defaultGranted) {
             if (DENY_EVEN_WHEN_GRANTED[role.key]?.has(perm)) {
@@ -400,8 +421,9 @@ test.describe('Permissions matrix (custom)', () => {
         });
 
         test(`permissions ${role.key} ${perm}: custom permission checked allows`, async () => {
-          await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, true));
-          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
+          const intended = withFlip(role.key, perm, true);
+          await setCustomPerms(adminPage, adminCsrf, intended);
+          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm, adminCsrf, intended);
           const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           if (DENY_EVEN_WHEN_GRANTED[role.key]?.has(perm)) {
             expect(result.allowed, `${role.key} policy denies ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
@@ -411,8 +433,9 @@ test.describe('Permissions matrix (custom)', () => {
         });
 
         test(`permissions ${role.key} ${perm}: custom permission unchecked denies`, async () => {
-          await setCustomPerms(adminPage, adminCsrf, withFlip(role.key, perm, false));
-          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm);
+          const intended = withFlip(role.key, perm, false);
+          await setCustomPerms(adminPage, adminCsrf, intended);
+          const actualProbe = await resolveProbe(adminPage, probe, role.key, perm, adminCsrf, intended);
           const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
           expect(result.allowed, `unchecked denies ${perm} (${result.status} ${result.url})`).toBeFalsy();
         });
