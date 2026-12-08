@@ -195,21 +195,38 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
   }
 
   if (perm === 'applications.archive' || perm === 'applications.restore' || perm === 'applications.edit') {
-    // Create an application tied to property 1 so landlord/company access passes.
-    await adminPage.request.post('/applications', {
-      form: {
-        property_id: '1',
-        expected_move_in_date: '2026-07-01',
-        primary_last_name: 'Applicant',
-        primary_first_name: 'Perm',
-        primary_birth_date: '1990-01-01',
-        primary_phone: '(416) 555-1212',
-        primary_email: `perm-${roleKey}-${Date.now()}@example.com`,
-        primary_address_street: '1 Test St',
-        primary_address_city: 'Toronto',
-      },
-      maxRedirects: 0,
-    });
+    // Create an application tied to a listed property so landlord/company access passes.
+    // Use a fresh guest context: /applications routes are guest-only.
+    const browser = adminPage.context().browser();
+    if (browser) {
+      const origin = new URL(adminPage.url()).origin;
+      const ctx = await browser.newContext({ baseURL: origin });
+      try {
+        const createPage = await ctx.request.get('/applications/create');
+        const createHtml = await createPage.text();
+        const csrfMatch = createHtml.match(/name="_csrf"\s+value="([^"]+)"/);
+        const csrf = csrfMatch ? csrfMatch[1] : '';
+        const propMatch = createHtml.match(/<option\s+value="(\d+)"/);
+        const propertyId = propMatch ? propMatch[1] : '1';
+        await ctx.request.post('/applications', {
+          form: {
+            _csrf: csrf,
+            property_id: propertyId,
+            expected_move_in_date: '2026-07-01',
+            primary_last_name: 'Applicant',
+            primary_first_name: 'Perm',
+            primary_birth_date: '1990-01-01',
+            primary_phone: '(416) 555-1212',
+            primary_email: `perm-${roleKey}-${Date.now()}@example.com`,
+            primary_address_street: '1 Test St',
+            primary_address_city: 'Toronto',
+          },
+          maxRedirects: 0,
+        });
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    }
     const list = await adminPage.request.get('/applications');
     const body = await list.text();
     const ids = [...body.matchAll(/\/applications\/(\d+)/g)].map(m => parseInt(m[1], 10));
