@@ -2,6 +2,15 @@ name: Test Dashboard
 
 on:
   workflow_dispatch:
+    inputs:
+      run_default_permissions:
+        description: 'Run default permissions tests (manual only)'
+        type: boolean
+        default: false
+      run_custom_permissions:
+        description: 'Run custom permissions tests (manual only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,6 +48,20 @@ jobs:
         run: |
           mkdir -p e2e/test-results e2e/playwright-report
           docker compose -f docker-compose.e2e.yml run --rm playwright
+        continue-on-error: true
+
+      - name: Default permissions tests
+        if: inputs.run_default_permissions
+        run: |
+          mkdir -p e2e/test-results
+          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=default playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test tests/permissions/default.spec.ts --reporter=line,json=e2e/test-results/permissions-default.json"
+        continue-on-error: true
+
+      - name: Custom permissions tests
+        if: inputs.run_custom_permissions
+        run: |
+          mkdir -p e2e/test-results
+          docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE=custom playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && npx playwright test tests/permissions/custom.spec.ts --reporter=line,json=e2e/test-results/permissions-custom.json"
         continue-on-error: true
 
       - name: Build dashboard
