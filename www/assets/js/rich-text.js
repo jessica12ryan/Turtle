@@ -8,6 +8,25 @@
       'TABLE': [], 'THEAD': [], 'TBODY': [], 'TR': [], 'TH': [], 'TD': [],
       'DIV': [], 'SPAN': []
     };
+    function styleToTags(el) {
+      var style = (el.getAttribute("style") || "").toLowerCase();
+      if (!style) return [];
+      var tags = [];
+      if (/font-weight\s*:\s*(bold|[6-9]00)/.test(style)) tags.push("STRONG");
+      if (/font-style\s*:\s*italic/.test(style)) tags.push("EM");
+      if (/text-decoration[^:]*:\s*[^;]*underline/.test(style) || /text-decoration-line\s*:\s*[^;]*underline/.test(style)) tags.push("U");
+      return tags.filter(function(v, i){ return tags.indexOf(v) === i; });
+    }
+    function wrapChildrenWithTags(el, tags) {
+      if (!tags.length || !el.firstChild) return;
+      var wrapper = null, inner = null;
+      tags.forEach(function(t) {
+        var n = doc.createElement(t.toLowerCase());
+        if (!wrapper) { wrapper = n; inner = n; } else { inner.appendChild(n); inner = n; }
+      });
+      while (el.firstChild) inner.appendChild(el.firstChild);
+      el.appendChild(wrapper);
+    }
     function walk(node) {
       var children = Array.prototype.slice.call(node.childNodes);
       for (var i = 0; i < children.length; i++) {
@@ -16,11 +35,13 @@
           var tag = child.tagName.toUpperCase();
           if (tag === 'B') { replaceTag(child, 'strong'); tag = 'STRONG'; }
           else if (tag === 'I') { replaceTag(child, 'em'); tag = 'EM'; }
+          var semantic = styleToTags(child);
           if (!allowed[tag]) {
             // Remove dangerous tags entirely; unwrap others to keep children.
             if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'META', 'LINK'].indexOf(tag) !== -1) {
               node.removeChild(child);
             } else {
+              wrapChildrenWithTags(child, semantic);
               while (child.firstChild) node.insertBefore(child.firstChild, child);
               node.removeChild(child);
             }
@@ -38,13 +59,7 @@
             child.setAttribute('target', '_blank');
             child.setAttribute('rel', 'noopener noreferrer');
           }
-          // remove empty spans/divs wrappers with no useful attrs
-          if ((tag === 'SPAN') && !child.attributes.length) {
-            while (child.firstChild) node.insertBefore(child.firstChild, child);
-            node.removeChild(child);
-            continue;
-          }
-          if (tag === 'DIV') {
+          if ((tag === 'DIV')) {
             // convert divs to paragraphs for simpler output
             var p = doc.createElement('p');
             while (child.firstChild) p.appendChild(child.firstChild);
@@ -52,6 +67,15 @@
             node.removeChild(child);
             walk(p);
             continue;
+          }
+          if ((tag === 'SPAN')) {
+            wrapChildrenWithTags(child, semantic);
+            while (child.firstChild) node.insertBefore(child.firstChild, child);
+            node.removeChild(child);
+            continue;
+          }
+          if (semantic.length) {
+            wrapChildrenWithTags(child, semantic);
           }
           walk(child);
         } else if (child.nodeType === 3) {

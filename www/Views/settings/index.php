@@ -1,52 +1,52 @@
-<div class="flex gap-6">
+<div class="flex flex-col lg:flex-row gap-4 lg:gap-6">
     <!-- Sidebar -->
-    <div class="w-56 flex-shrink-0">
-        <div class="bg-white dark:bg-slate-900 rounded-lg shadow divide-y dark:divide-slate-700">
-            <a href="/settings?tab=general" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'general' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?> rounded-t-lg">
+    <div class="w-full lg:w-56 lg:flex-shrink-0">
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow divide-x lg:divide-x-0 lg:divide-y divide-gray-200 dark:divide-slate-700 flex lg:block overflow-x-auto lg:overflow-visible overflow-hidden">
+            <a href="/settings?tab=general" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'general' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?> lg:rounded-t-lg">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 <span><?= __('General') ?></span>
             </a>
-            <a href="/settings?tab=applications" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'applications' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=applications" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'applications' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span><?= __('Applications') ?></span>
             </a>
-            <a href="/settings?tab=site_policies" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'site_policies' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=site_policies" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'site_policies' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                 <span><?= __('Site Policies') ?></span>
             </a>
-            <a href="/settings?tab=notifications" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'notifications' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=notifications" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'notifications' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                 <span><?= __('Notifications') ?></span>
             </a>
-            <a href="/settings?tab=messenger" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'messenger' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=messenger" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'messenger' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                 <span><?= __('Messenger') ?></span>
             </a>
-            <a href="/settings?tab=guest_chats" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'guest_chats' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=guest_chats" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'guest_chats' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2v-3m12-9V6a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h3m9-9l-5 4-5-4"/></svg>
                 <span><?= __('Guest Chats') ?></span>
             </a>
-            <a href="/settings?tab=permissions" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'permissions' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=permissions" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'permissions' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                 <span><?= __('Permissions') ?></span>
             </a>
-            <a href="/settings?tab=ai_assistant" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'ai_assistant' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=ai_assistant" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'ai_assistant' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023-.501.05-.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.61A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
                 <span><?= __('AI Assistant') ?></span>
             </a>
-            <a href="/settings?tab=logging" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'logging' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=logging" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'logging' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 <span><?= __('Logging') ?></span>
             </a>
-            <a href="/settings?tab=backup" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'backup' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=backup" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'backup' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L5 8m4-4v12"/></svg>
                 <span><?= __('Backup & Restore') ?></span>
             </a>
-            <a href="/settings?tab=updates" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'updates' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
+            <a href="/settings?tab=updates" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'updates' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?>">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 <span><?= __('Updates') ?></span>
             </a>
-            <a href="/settings?tab=reset" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium <?= $tab === 'reset' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?> rounded-b-lg">
+            <a href="/settings?tab=reset" class="flex items-center space-x-3 px-4 py-3 text-sm font-medium whitespace-nowrap <?= $tab === 'reset' ? 'bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-slate-800' ?> lg:rounded-b-lg">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                 <span><?= __('Reset') ?></span>
             </a>

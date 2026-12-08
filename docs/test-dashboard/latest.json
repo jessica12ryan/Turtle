@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T10:26:45.476Z",
+  "generatedAt": "2026-12-08T02:08:23.379Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
@@ -12,10 +12,10 @@
     "skipped": 0,
     "flaky": 0,
     "total": 93,
-    "durationMs": 161753.28
+    "durationMs": 199258.715
   },
   "phpunit": {
-    "tests": 349,
+    "tests": 352,
     "assertions": null,
     "failures": 0,
     "errors": 0,
@@ -31,8 +31,8 @@
       },
       {
         "name": "Integration",
-        "tests": 145,
-        "assertions": 645,
+        "tests": 148,
+        "assertions": 654,
         "failures": 0,
         "errors": 0,
         "skipped": 0
@@ -1786,6 +1786,24 @@
         "status": "passed"
       },
       {
+        "name": "testPropertyManagerWithoutArchiveRestoreCannotSeeArchivedItems",
+        "classname": "Tests.Integration.PreventiveMaintenanceArchivedVisibilityTest",
+        "classAttr": "Tests\\Integration\\PreventiveMaintenanceArchivedVisibilityTest",
+        "status": "passed"
+      },
+      {
+        "name": "testAdminCanSeeArchivedItemsWhenRequested",
+        "classname": "Tests.Integration.PreventiveMaintenanceArchivedVisibilityTest",
+        "classAttr": "Tests\\Integration\\PreventiveMaintenanceArchivedVisibilityTest",
+        "status": "passed"
+      },
+      {
+        "name": "testShowArchivedIgnoredWithoutPermission",
+        "classname": "Tests.Integration.PreventiveMaintenanceArchivedVisibilityTest",
+        "classAttr": "Tests\\Integration\\PreventiveMaintenanceArchivedVisibilityTest",
+        "status": "passed"
+      },
+      {
         "name": "testManagerReceivesPropertyNotificationWithLandlordFallback",
         "classname": "Tests.Integration.PropertyNotificationIntegrationTest",
         "classAttr": "Tests\\Integration\\PropertyNotificationIntegrationTest",
@@ -2136,18 +2154,18 @@
     ]
   },
   "phpCoverage": {
-    "linesPct": 67.84979423868313,
-    "linesCovered": 2638,
-    "linesTotal": 3888,
-    "functionsPct": 53.47826086956522,
-    "functionsCovered": 123,
+    "linesPct": 67.8727226071337,
+    "linesCovered": 2645,
+    "linesTotal": 3897,
+    "functionsPct": 53.91304347826087,
+    "functionsCovered": 124,
     "functionsTotal": 230
   },
   "a11yWarnings": 0,
-  "lastGreenAt": "2026-12-07T10:26:45.476Z",
+  "lastGreenAt": "2026-12-08T02:08:23.379Z",
   "stability": {
-    "recentRuns": 10,
-    "passedRuns": 1,
-    "failedRuns": 9
+    "recentRuns": 30,
+    "passedRuns": 17,
+    "failedRuns": 13
   }
 }

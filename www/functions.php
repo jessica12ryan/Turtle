@@ -1663,7 +1663,47 @@ function sanitize_privacy_policy_html(string $html): string
         return '';
     }
 
-    $normalize = function (\DOMNode $node) use (&$normalize, $allowedTags, $doc): void {
+    $styleToTags = static function (\DOMElement $el): array {
+        $style = strtolower((string) $el->getAttribute('style'));
+        if ($style === '') {
+            return [];
+        }
+        $tags = [];
+        if (preg_match('/font-weight\s*:\s*(bold|[6-9]00)/', $style)) {
+            $tags[] = 'strong';
+        }
+        if (preg_match('/font-style\s*:\s*italic/', $style)) {
+            $tags[] = 'em';
+        }
+        if (preg_match('/text-decoration[^:]*:\s*[^;]*underline/', $style) || preg_match('/text-decoration-line\s*:\s*[^;]*underline/', $style)) {
+            $tags[] = 'u';
+        }
+        return array_values(array_unique($tags));
+    };
+
+    $wrapChildren = static function (\DOMDocument $doc, \DOMElement $el, array $tags): void {
+        if ($tags === [] || !$el->hasChildNodes()) {
+            return;
+        }
+        $wrapper = null;
+        $inner = null;
+        foreach ($tags as $tag) {
+            $node = $doc->createElement($tag);
+            if ($wrapper === null) {
+                $wrapper = $node;
+                $inner = $node;
+            } else {
+                $inner->appendChild($node);
+                $inner = $node;
+            }
+        }
+        while ($el->firstChild) {
+            $inner->appendChild($el->firstChild);
+        }
+        $el->appendChild($wrapper);
+    };
+
+    $normalize = function (\DOMNode $node) use (&$normalize, $allowedTags, $doc, $styleToTags, $wrapChildren): void {
         if ($node->hasChildNodes()) {
             $children = [];
             foreach ($node->childNodes as $child) {
@@ -1683,6 +1723,8 @@ function sanitize_privacy_policy_html(string $html): string
                         if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'form', 'meta', 'link'], true)) {
                             $node->removeChild($child);
                         } else {
+                            $semantic = $styleToTags($child);
+                            $wrapChildren($doc, $child, $semantic);
                             while ($child->firstChild) {
                                 $node->insertBefore($child->firstChild, $child);
                             }
@@ -1699,6 +1741,21 @@ function sanitize_privacy_policy_html(string $html): string
                         $node->insertBefore($replacement, $child);
                         $node->removeChild($child);
                         $child = $replacement;
+                    }
+
+                    // Preserve basic semantic formatting from style attributes (common in Word paste).
+                    $semantic = $styleToTags($child);
+                    $existing = [];
+                    foreach ($child->childNodes as $gc) {
+                        if ($gc instanceof \DOMElement) {
+                            $existing[] = strtolower($gc->tagName);
+                        }
+                    }
+                    $semantic = array_values(array_filter($semantic, static function ($t) use ($existing, $tag) {
+                        return $t !== $tag && !in_array($t, $existing, true);
+                    }));
+                    if ($semantic !== []) {
+                        $wrapChildren($doc, $child, $semantic);
                     }
 
                     // strip disallowed attributes
