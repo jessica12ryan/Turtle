@@ -1093,11 +1093,12 @@ const html = `<!doctype html>
             + 'span.success,span.covered{background:#163a2a !important;color:#b7f0d0 !important;}'
             + 'span.warning{background:#5a4300 !important;color:#ffe9a8 !important;}'
             + 'span.danger,span.uncovered{background:#4a1f26 !important;color:#ffd0d6 !important;}'
-            + 'pre .keyword,code .keyword{color:#93c5fd !important;}'
-            + 'pre .comment,code .comment{color:#8b9eb0 !important;}'
-            + 'pre .string,code .string{color:#86efac !important;}'
-            + 'pre .default,code .default,pre .html,code .html{color:#e5edf5 !important;}'
+            + 'pre .keyword,code .keyword,span.keyword,.keyword{color:#93c5fd !important;}'
+            + 'pre .comment,code .comment,span.comment,.comment{color:#8b9eb0 !important;}'
+            + 'pre .string,code .string,span.string,.string{color:#86efac !important;}'
+            + 'pre .default,code .default,pre .html,code .html,span.default,.default,span.html,.html{color:#e5edf5 !important;}'
             + '.token-keyword{color:#93c5fd !important;}.token-string{color:#86efac !important;}.token-comment{color:#8b9eb0 !important;}'
+            + 'td.codeLine,.codeLine,td.lineNumber a,td.text-end a{color:#e5edf5 !important;}'
             + '.text-muted,small,.small{color:#a8b8c8 !important;}';
         } else {
           style.textContent = ':root{color-scheme:light !important;} html,body{background:#ffffff !important;color:#1f2937 !important;} a{color:#2563eb !important;}';

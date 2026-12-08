@@ -1758,6 +1758,10 @@ class SettingsController
 
         $enabled = ($_POST['privacy_policy_enabled'] ?? '0') === '1' ? '1' : '0';
         $content = trim((string) ($_POST['privacy_policy_content'] ?? ''));
+        if ($content !== '' && !privacy_policy_looks_like_html($content)) {
+            $content = '<p>' . nl2br(h($content)) . '</p>';
+        }
+        $content = sanitize_privacy_policy_html($content);
         if (mb_strlen($content) > 50000) {
             $content = mb_substr($content, 0, 50000);
         }

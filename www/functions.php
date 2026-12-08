@@ -1631,6 +1631,142 @@ function site_logo(): string
     return '/assets/logo.svg';
 }
 
+function privacy_policy_looks_like_html(string $content): bool
+{
+    return $content !== '' && preg_match('/<(p|br|strong|em|ul|ol|li|h[1-4]|table|blockquote|div|a|b|i|u|s|pre|code)\b/i', $content) === 1;
+}
+
+function sanitize_privacy_policy_html(string $html): string
+{
+    $html = trim($html);
+    if ($html === '') {
+        return '';
+    }
+
+    $allowedTags = [
+        'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [],
+        'h1' => [], 'h2' => [], 'h3' => [], 'h4' => [], 'ul' => [], 'ol' => [], 'li' => [],
+        'blockquote' => [], 'pre' => [], 'code' => [], 'hr' => [],
+        'a' => ['href', 'target', 'rel'],
+        'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => [], 'td' => [],
+    ];
+
+    $previous = libxml_use_internal_errors(true);
+    $doc = new \DOMDocument('1.0', 'UTF-8');
+    $wrapped = '<div id="policy-root">' . $html . '</div>';
+    $doc->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+
+    $root = $doc->getElementById('policy-root');
+    if (!$root) {
+        return '';
+    }
+
+    $normalize = function (\DOMNode $node) use (&$normalize, $allowedTags, $doc): void {
+        if ($node->hasChildNodes()) {
+            $children = [];
+            foreach ($node->childNodes as $child) {
+                $children[] = $child;
+            }
+            foreach ($children as $child) {
+                if ($child instanceof \DOMElement) {
+                    $tag = strtolower($child->tagName);
+                    if ($tag === 'b') {
+                        $tag = 'strong';
+                    } elseif ($tag === 'i') {
+                        $tag = 'em';
+                    }
+
+                    if (!array_key_exists($tag, $allowedTags)) {
+                        // Remove dangerous tags entirely; unwrap others to keep text/children.
+                        if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'form', 'meta', 'link'], true)) {
+                            $node->removeChild($child);
+                        } else {
+                            while ($child->firstChild) {
+                                $node->insertBefore($child->firstChild, $child);
+                            }
+                            $node->removeChild($child);
+                        }
+                        continue;
+                    }
+
+                    if ($tag !== strtolower($child->tagName)) {
+                        $replacement = $doc->createElement($tag);
+                        while ($child->firstChild) {
+                            $replacement->appendChild($child->firstChild);
+                        }
+                        $node->insertBefore($replacement, $child);
+                        $node->removeChild($child);
+                        $child = $replacement;
+                    }
+
+                    // strip disallowed attributes
+                    $attrs = [];
+                    if ($child->hasAttributes()) {
+                        foreach ($child->attributes as $attr) {
+                            $attrs[] = $attr->name;
+                        }
+                    }
+                    foreach ($attrs as $attrName) {
+                        $lower = strtolower($attrName);
+                        if (!in_array($lower, $allowedTags[$tag], true)) {
+                            $child->removeAttribute($attrName);
+                        }
+                    }
+
+                    if ($tag === 'a') {
+                        $href = trim((string) $child->getAttribute('href'));
+                        if ($href === '' || !preg_match('/^(https?:|mailto:|\/|#)/i', $href)) {
+                            $child->removeAttribute('href');
+                        }
+                        $target = $child->getAttribute('target');
+                        if ($target !== '' && $target !== '_blank') {
+                            $child->removeAttribute('target');
+                        }
+                        $rel = $child->getAttribute('rel');
+                        if ($rel !== '' && $rel !== 'noopener noreferrer') {
+                            $child->setAttribute('rel', 'noopener noreferrer');
+                        }
+                        if ($child->getAttribute('target') === '_blank') {
+                            $child->setAttribute('rel', 'noopener noreferrer');
+                        }
+                    }
+
+                    $normalize($child);
+                } elseif ($child instanceof \DOMComment) {
+                    $node->removeChild($child);
+                }
+            }
+        }
+    };
+
+    $normalize($root);
+
+    $out = '';
+    foreach ($root->childNodes as $child) {
+        $out .= $doc->saveHTML($child);
+    }
+    $out = trim($out);
+    // Normalize common empty outputs
+    if (in_array($out, ['<p></p>', '<p><br></p>', '<p><br/></p>'], true)) {
+        return '';
+    }
+    return $out;
+}
+
+function render_privacy_policy_html(string $content): string
+{
+    $content = trim($content);
+    if ($content === '') {
+        return '';
+    }
+    if (!privacy_policy_looks_like_html($content)) {
+        return nl2br(h($content));
+    }
+    return sanitize_privacy_policy_html($content);
+}
+
 function privacy_policy_content(): string
 {
     try {
