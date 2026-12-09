@@ -73,6 +73,17 @@ test.describe('Admin settings and system (safe checks)', () => {
     await expect(page.locator('.policy-content')).toContainText('Quill policy content for E2E');
     await expect(page.locator('.policy-content strong')).toContainText('Quill policy content for E2E');
 
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    const darkCard = await page.locator('.policy-content').evaluate(
+      (el) => getComputedStyle(el.parentElement as HTMLElement).backgroundColor,
+    );
+    expect(darkCard).toBe('rgb(30, 41, 59)');
+    const darkText = await page.locator('.policy-content').evaluate((el) => getComputedStyle(el).color);
+    expect(darkText).toBe('rgb(203, 213, 225)');
+    await page.emulateMedia({ colorScheme: 'light' });
+
     // Restore so later suites see a disabled, empty policy.
     await page.goto('/settings?tab=site_policies');
     await page.locator('input[name="privacy_policy_enabled"]').uncheck();
