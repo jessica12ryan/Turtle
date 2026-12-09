@@ -703,7 +703,7 @@ test('security headers apply to static files and dotfiles are blocked', async ({
   expect(csp).toContain("'unsafe-eval'");
   expect(csp).not.toContain('https://');
 
-  for (const path of ['/assets/css/turtle.css', '/assets/vendor/alpine.min.js', '/assets/vendor/marked.min.js', '/assets/vendor/purify.min.js']) {
+  for (const path of ['/assets/css/turtle.css', '/assets/vendor/alpine.min.js', '/assets/vendor/marked.min.js', '/assets/vendor/purify.min.js', '/assets/vendor/quill/quill.js', '/assets/vendor/quill/quill.snow.css']) {
     const response = await page.request.get(path);
     expect(response.ok(), `${path} should be served locally`).toBeTruthy();
   }

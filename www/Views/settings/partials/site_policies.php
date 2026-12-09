@@ -1,8 +1,14 @@
+<?php
+$quillCss = '/assets/vendor/quill/quill.snow.css?v=' . (string) @filemtime(base_path('www/assets/vendor/quill/quill.snow.css'));
+$quillJs = '/assets/vendor/quill/quill.js?v=' . (string) @filemtime(base_path('www/assets/vendor/quill/quill.js'));
+$policyContent = (string) ($sitePolicies['privacy_policy_content'] ?? '');
+?>
+<link rel="stylesheet" href="<?= h($quillCss) ?>">
 <div class="bg-white rounded-lg shadow p-6">
     <h2 class="text-lg font-semibold text-gray-800 mb-1"><?= __('Site Policies') ?></h2>
     <p class="text-sm text-gray-500 mb-6"><?= __('Manage the privacy policy shown on your site. When enabled and configured, a Privacy Policy link appears in the site footer.') ?></p>
 
-    <form method="POST" action="/settings/site-policies" class="space-y-6">
+    <form method="POST" action="/settings/site-policies" id="site-policies-form" class="space-y-6">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
 
         <label class="flex items-center gap-3">
@@ -11,48 +17,36 @@
             <span class="text-sm font-medium text-gray-700"><?= __('Enable Privacy Policy') ?></span>
         </label>
 
-        <div class="pt-2" data-rich-text-wrap>
+        <div class="pt-2">
             <label for="privacy_policy_content" class="block text-sm font-medium text-gray-700 mb-2"><?= __('Privacy Policy') ?></label>
             <div class="border border-gray-300 rounded-lg overflow-hidden bg-white dark:bg-slate-900 dark:border-slate-600">
-                <div class="flex flex-wrap gap-1 p-2 border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
-                    <button type="button" class="px-2 py-1 text-xs font-semibold border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="bold" title="<?= __('Bold') ?>">B</button>
-                    <button type="button" class="px-2 py-1 text-xs italic border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="italic" title="<?= __('Italic') ?>">I</button>
-                    <button type="button" class="px-2 py-1 text-xs underline border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="underline" title="<?= __('Underline') ?>">U</button>
-                    <span class="mx-1 self-stretch border-l border-gray-300 dark:border-slate-600"></span>
-                    <button type="button" class="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="formatBlock" data-rich-value="H2" title="<?= __('Heading') ?>">H2</button>
-                    <button type="button" class="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="formatBlock" data-rich-value="H3" title="<?= __('Subheading') ?>">H3</button>
-                    <button type="button" class="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="formatBlock" data-rich-value="P" title="<?= __('Paragraph') ?>">P</button>
-                    <span class="mx-1 self-stretch border-l border-gray-300 dark:border-slate-600"></span>
-                    <button type="button" class="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="insertUnorderedList" title="<?= __('Bullet list') ?>">• List</button>
-                    <button type="button" class="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="insertOrderedList" title="<?= __('Numbered list') ?>">1. List</button>
-                    <button type="button" class="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="createLink" title="<?= __('Link') ?>"><?= __('Link') ?></button>
-                    <button type="button" class="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-100 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-200" data-rich-cmd="removeFormat" title="<?= __('Clear formatting') ?>"><?= __('Clear') ?></button>
+                <div id="privacy_policy_toolbar">
+                    <span class="ql-formats">
+                        <button type="button" class="ql-header" value="2" title="<?= __('Heading') ?> 2" aria-label="<?= __('Heading') ?> 2"></button>
+                        <button type="button" class="ql-header" value="3" title="<?= __('Subheading') ?>" aria-label="<?= __('Subheading') ?>"></button>
+                        <button type="button" class="ql-header" value="" title="<?= __('Paragraph') ?>" aria-label="<?= __('Paragraph') ?>">P</button>
+                    </span>
+                    <span class="ql-formats">
+                        <button type="button" class="ql-bold" title="<?= __('Bold') ?>" aria-label="<?= __('Bold') ?>"></button>
+                        <button type="button" class="ql-italic" title="<?= __('Italic') ?>" aria-label="<?= __('Italic') ?>"></button>
+                        <button type="button" class="ql-underline" title="<?= __('Underline') ?>" aria-label="<?= __('Underline') ?>"></button>
+                        <button type="button" class="ql-strike" title="<?= __('Strikethrough') ?>" aria-label="<?= __('Strikethrough') ?>"></button>
+                    </span>
+                    <span class="ql-formats">
+                        <button type="button" class="ql-list" value="ordered" title="<?= __('Numbered list') ?>" aria-label="<?= __('Numbered list') ?>"></button>
+                        <button type="button" class="ql-list" value="bullet" title="<?= __('Bullet list') ?>" aria-label="<?= __('Bullet list') ?>"></button>
+                    </span>
+                    <span class="ql-formats">
+                        <button type="button" class="ql-blockquote" title="<?= __('Quote') ?>" aria-label="<?= __('Quote') ?>"></button>
+                        <button type="button" class="ql-link" title="<?= __('Link') ?>" aria-label="<?= __('Link') ?>"></button>
+                        <button type="button" class="ql-clean" title="<?= __('Clear formatting') ?>" aria-label="<?= __('Clear formatting') ?>"></button>
+                    </span>
                 </div>
-                <style nonce="<?= h(csp_nonce()) ?>">
-                    #privacy_policy_editor{line-height:1.6;}
-                    #privacy_policy_editor h1{font-size:1.5rem;font-weight:700;margin:0.75rem 0;}
-                    #privacy_policy_editor h2{font-size:1.25rem;font-weight:700;margin:0.75rem 0;}
-                    #privacy_policy_editor h3{font-size:1.1rem;font-weight:600;margin:0.75rem 0;}
-                    #privacy_policy_editor p{margin:0.5rem 0;}
-                    #privacy_policy_editor ul{list-style:disc;margin:0.5rem 0 0.5rem 1.25rem;}
-                    #privacy_policy_editor ol{list-style:decimal;margin:0.5rem 0 0.5rem 1.25rem;}
-                    #privacy_policy_editor blockquote{border-left:3px solid #d1d5db;padding-left:0.75rem;margin:0.5rem 0;color:#4b5563;}
-                    #privacy_policy_editor a{color:#2563eb;text-decoration:underline;}
-                </style>
-                <div id="privacy_policy_editor" data-rich-editor contenteditable="true"
-                     class="min-h-[320px] max-h-[60vh] overflow-y-auto px-3 py-3 text-sm text-gray-800 dark:text-gray-100 focus:outline-none"><?php
-                    $policyContent = (string) ($sitePolicies['privacy_policy_content'] ?? '');
-                    if ($policyContent !== '' && !privacy_policy_looks_like_html($policyContent)) {
-                        echo nl2br(h($policyContent));
-                    } else {
-                        echo sanitize_privacy_policy_html($policyContent);
-                    }
-                ?></div>
+                <div id="privacy_policy_editor"><?= render_privacy_policy_html($policyContent) ?></div>
             </div>
-            <textarea id="privacy_policy_content" name="privacy_policy_content" data-rich-input class="hidden"><?= h((string) ($sitePolicies['privacy_policy_content'] ?? '')) ?></textarea>
+            <textarea id="privacy_policy_content" name="privacy_policy_content" class="hidden"><?= h($policyContent) ?></textarea>
             <p class="mt-1 text-xs text-gray-500"><?= __('Use the toolbar to format text. Pasting from Word or web pages keeps basic formatting.') ?></p>
         </div>
-        <script src="/assets/js/rich-text.js?v=<?= h((string) @filemtime(base_path('www/assets/js/rich-text.js'))) ?>" nonce="<?= h(csp_nonce()) ?>"></script>
 
         <div class="flex items-center gap-3">
             <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"><?= __('Save Site Policies') ?></button>
@@ -62,3 +56,58 @@
         </div>
     </form>
 </div>
+<style nonce="<?= h(csp_nonce()) ?>">
+    #privacy_policy_toolbar.ql-toolbar.ql-snow{border:0;border-bottom:1px solid #e5e7eb;background:#f9fafb;}
+    #privacy_policy_editor.ql-container.ql-snow{border:0;font-family:inherit;font-size:0.875rem;}
+    #privacy_policy_editor .ql-editor{min-height:320px;max-height:60vh;overflow-y:auto;line-height:1.6;padding:0.75rem;}
+    #privacy_policy_editor .ql-editor h1{font-size:1.5rem;font-weight:700;margin:0.75rem 0;}
+    #privacy_policy_editor .ql-editor h2{font-size:1.25rem;font-weight:700;margin:0.75rem 0;}
+    #privacy_policy_editor .ql-editor h3{font-size:1.1rem;font-weight:600;margin:0.75rem 0;}
+    #privacy_policy_editor .ql-editor p{margin:0.5rem 0;}
+    #privacy_policy_editor .ql-editor blockquote{border-left:3px solid #d1d5db;padding-left:0.75rem;margin:0.5rem 0;color:#4b5563;}
+    #privacy_policy_editor .ql-editor a{color:#2563eb;text-decoration:underline;}
+    .dark #privacy_policy_toolbar.ql-toolbar.ql-snow{background:#1e293b;border-bottom-color:#475569;}
+    .dark #privacy_policy_editor.ql-container.ql-snow{background:#0f172a;color:#e2e8f0;}
+    .dark #privacy_policy_editor .ql-editor{color:#e2e8f0;}
+    .dark #privacy_policy_editor .ql-editor.ql-blank::before{color:#94a3b8;}
+    .dark #privacy_policy_toolbar .ql-stroke{stroke:#cbd5e1;}
+    .dark #privacy_policy_toolbar .ql-fill{fill:#cbd5e1;}
+    .dark #privacy_policy_toolbar .ql-picker{color:#cbd5e1;}
+    .dark #privacy_policy_toolbar .ql-picker-options{background:#1e293b;border-color:#475569;}
+</style>
+<script src="<?= h($quillJs) ?>"></script>
+<script nonce="<?= h(csp_nonce()) ?>">
+(function () {
+    var form = document.getElementById('site-policies-form');
+    var editorEl = document.getElementById('privacy_policy_editor');
+    var input = document.getElementById('privacy_policy_content');
+    if (!form || !editorEl || !input || typeof window.Quill !== 'function') {
+        return;
+    }
+
+    var quill = new window.Quill(editorEl, {
+        theme: 'snow',
+        placeholder: <?= json_encode(__('Enter your privacy policy text here...'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+        modules: {
+            toolbar: '#privacy_policy_toolbar'
+        },
+        formats: ['bold', 'italic', 'underline', 'strike', 'header', 'list', 'blockquote', 'link']
+    });
+
+    var dirty = false;
+    quill.on('text-change', function (delta, oldDelta, source) {
+        if (source === 'user') {
+            dirty = true;
+        }
+    });
+
+    form.addEventListener('submit', function () {
+        if (!dirty) {
+            return;
+        }
+        // Quill 2.0.3 emits non-breaking spaces from getSemanticHTML(); use
+        // regular spaces so long policy paragraphs still word-wrap.
+        input.value = quill.getSemanticHTML().replace(/&nbsp;/g, ' ');
+    });
+})();
+</script>

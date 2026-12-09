@@ -30,6 +30,18 @@ final class ViewTest extends TestCase
         self::assertSame('LAYOUT:value:value', $output);
     }
 
+    public function testViewVariableNamedContentDoesNotShadowLayoutContent(): void
+    {
+        $view = new View();
+        $view->layout('../../tests/fixtures/layout_content_collision');
+
+        ob_start();
+        $view->render('../../tests/fixtures/view_content_collision', ['content' => 'SHADOW']);
+        $output = ob_get_clean();
+
+        self::assertSame('LAYOUT:RENDERED:SHADOW', $output);
+    }
+
     public function testRenderPartialOutputsDirectly(): void
     {
         ob_start();

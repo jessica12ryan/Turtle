@@ -12,7 +12,7 @@ test.describe('Admin settings and system (safe checks)', () => {
   test.afterAll(async () => { await page.close(); });
 
   test('settings tabs render', async () => {
-    for (const tab of ['general', 'mail', 'notifications', 'permissions', 'logging', 'applications', 'backup', 'ai_assistant']) {
+    for (const tab of ['general', 'mail', 'notifications', 'permissions', 'logging', 'applications', 'backup', 'ai_assistant', 'site_policies']) {
       const res = await page.goto(`/settings?tab=${tab}`);
       expect(res?.status(), `settings tab ${tab}`).toBe(200);
       await expect(page.locator('body')).not.toContainText('An unexpected error occurred');
@@ -51,6 +51,37 @@ test.describe('Admin settings and system (safe checks)', () => {
     } else {
       expect(csrf).toBeTruthy();
     }
+  });
+
+  test('site policy editor saves rich text and renders on the public page', async () => {
+    await page.goto('/settings?tab=site_policies');
+    await expect(page.locator('#privacy_policy_editor .ql-editor')).toBeVisible();
+
+    await page.locator('input[name="privacy_policy_enabled"]').check();
+    const editor = page.locator('#privacy_policy_editor .ql-editor');
+    await editor.click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Backspace');
+    await editor.type('Quill policy content for E2E');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Control+B');
+    await page.getByRole('button', { name: /Save Site Policies/i }).click();
+    await expect(page.locator('body')).toContainText(/saved|success/i);
+
+    const response = await page.goto('/privacy-policy');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('.policy-content')).toContainText('Quill policy content for E2E');
+    await expect(page.locator('.policy-content strong')).toContainText('Quill policy content for E2E');
+
+    // Restore so later suites see a disabled, empty policy.
+    await page.goto('/settings?tab=site_policies');
+    await page.locator('input[name="privacy_policy_enabled"]').uncheck();
+    await page.evaluate(() => {
+      const textarea = document.querySelector('textarea[name="privacy_policy_content"]') as HTMLTextAreaElement | null;
+      if (textarea) textarea.value = '';
+    });
+    await page.getByRole('button', { name: /Save Site Policies/i }).click();
+    await expect(page.locator('body')).toContainText(/saved|success/i);
   });
 });
 

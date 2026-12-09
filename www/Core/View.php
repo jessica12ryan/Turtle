@@ -28,12 +28,16 @@ class View
         $this->content = ob_get_clean();
 
         if ($this->layout) {
-            $data = $this->layoutData;
-            $data['content'] = $this->content;
-            $__layoutData = $data;
+            $__layoutData = $this->layoutData;
+            $__layoutData['content'] = $this->content;
             unset($data);
-            extract($__layoutData, EXTR_SKIP);
-            require base_path("www/Views/{$this->layout}.php");
+
+            // Render the layout in its own scope: view variables (including a
+            // view variable named "content") must not shadow layout data.
+            (static function (string $__layoutFile, array $__layoutData): void {
+                extract($__layoutData, EXTR_SKIP);
+                require $__layoutFile;
+            })(base_path("www/Views/{$this->layout}.php"), $__layoutData);
         } else {
             echo $this->content;
         }
