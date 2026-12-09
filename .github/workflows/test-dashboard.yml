@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       run_default_permissions:
-        description: 'Run default permissions tests (manual only)'
+        description: 'Default Permissions Test'
         type: boolean
         default: false
       run_custom_permissions:
-        description: 'Run custom permissions tests (manual only)'
+        description: 'Custom Permissions Test'
         type: boolean
         default: false
 
