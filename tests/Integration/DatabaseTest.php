@@ -53,4 +53,36 @@ final class DatabaseTest extends IntegrationTestCase
         Database::execute('DELETE FROM companies WHERE id = ?', [$id]);
         self::assertNull(Database::fetch('SELECT id FROM companies WHERE id = ?', [$id]));
     }
+
+    public function testDumpSqlAndExecuteSqlFile(): void
+    {
+        $id = $this->insertCompany('DumpMe');
+        $dump = Database::dumpSql();
+
+        self::assertStringContainsString('Turtle Database Backup', $dump);
+        self::assertStringContainsString('DROP TABLE IF EXISTS `companies`;', $dump);
+        self::assertStringContainsString('DumpMe', $dump);
+        self::assertStringContainsString('SET FOREIGN_KEY_CHECKS = 1;', $dump);
+
+        $path = tempnam(sys_get_temp_dir(), 'turtle-sql-');
+        self::assertIsString($path);
+        Database::dumpSqlToFile($path);
+        $fileDump = (string) file_get_contents($path);
+        self::assertStringContainsString('CREATE TABLE', $fileDump);
+        self::assertStringContainsString('DumpMe', $fileDump);
+
+        $sqlFile = tempnam(sys_get_temp_dir(), 'turtle-import-');
+        self::assertIsString($sqlFile);
+        file_put_contents($sqlFile, "INSERT INTO companies (name, created_at, updated_at) VALUES ('FromFile', NOW(), NOW());\n");
+        Database::executeSqlFile($sqlFile);
+
+        $row = Database::fetch('SELECT name FROM companies WHERE name = ?', ['FromFile']);
+        self::assertSame('FromFile', $row['name'] ?? null);
+
+        Database::executeSql("UPDATE companies SET name = 'FromFile2' WHERE name = 'FromFile'");
+        self::assertSame('FromFile2', Database::fetch("SELECT name FROM companies WHERE name = 'FromFile2'")['name'] ?? null);
+
+        @unlink($path);
+        @unlink($sqlFile);
+    }
 }
