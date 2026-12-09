@@ -6722,17 +6722,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.create: custom permission unchecked denies"
+            "title": "permissions tenant properties.create: tenant role cannot access"
           }
         ]
       },
@@ -6750,17 +6740,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.edit: custom permission unchecked denies"
+            "title": "permissions tenant properties.edit: tenant role cannot access"
           }
         ]
       },
@@ -6778,17 +6758,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.archive: custom permission unchecked denies"
+            "title": "permissions tenant properties.archive: tenant role cannot access"
           }
         ]
       },
@@ -6806,17 +6776,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.restore: custom permission unchecked denies"
+            "title": "permissions tenant properties.restore: tenant role cannot access"
           }
         ]
       },
@@ -6834,17 +6794,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.delete: custom permission unchecked denies"
+            "title": "permissions tenant properties.delete: tenant role cannot access"
           }
         ]
       },
@@ -6862,17 +6812,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.create: custom permission unchecked denies"
+            "title": "permissions tenant photos.create: tenant role cannot access"
           }
         ]
       },
@@ -6890,17 +6830,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.edit: custom permission unchecked denies"
+            "title": "permissions tenant photos.edit: tenant role cannot access"
           }
         ]
       },
@@ -6946,17 +6876,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.delete: custom permission unchecked denies"
+            "title": "permissions tenant photos.delete: tenant role cannot access"
           }
         ]
       },
@@ -7002,17 +6922,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.create: custom permission unchecked denies"
+            "title": "permissions tenant tenants.create: tenant role cannot access"
           }
         ]
       },
@@ -7030,17 +6940,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.edit: custom permission unchecked denies"
+            "title": "permissions tenant tenants.edit: tenant role cannot access"
           }
         ]
       },
@@ -7058,17 +6958,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.archive: custom permission unchecked denies"
+            "title": "permissions tenant tenants.archive: tenant role cannot access"
           }
         ]
       },
@@ -7086,17 +6976,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.restore: custom permission unchecked denies"
+            "title": "permissions tenant tenants.restore: tenant role cannot access"
           }
         ]
       },
@@ -7114,17 +6994,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.delete: custom permission unchecked denies"
+            "title": "permissions tenant tenants.delete: tenant role cannot access"
           }
         ]
       },
@@ -7170,17 +7040,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.create: custom permission unchecked denies"
+            "title": "permissions tenant leases.create: tenant role cannot access"
           }
         ]
       },
@@ -7198,17 +7058,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.archive: custom permission unchecked denies"
+            "title": "permissions tenant leases.archive: tenant role cannot access"
           }
         ]
       },
@@ -7226,17 +7076,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.restore: custom permission unchecked denies"
+            "title": "permissions tenant leases.restore: tenant role cannot access"
           }
         ]
       },
@@ -7254,17 +7094,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant leases.delete: custom permission unchecked denies"
+            "title": "permissions tenant leases.delete: tenant role cannot access"
           }
         ]
       },
@@ -7422,17 +7252,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.archive: custom permission unchecked denies"
+            "title": "permissions tenant tickets.archive: tenant role cannot access"
           }
         ]
       },
@@ -7450,17 +7270,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.restore: custom permission unchecked denies"
+            "title": "permissions tenant tickets.restore: tenant role cannot access"
           }
         ]
       },
@@ -7478,17 +7288,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.delete: custom permission unchecked denies"
+            "title": "permissions tenant tickets.delete: tenant role cannot access"
           }
         ]
       },
@@ -7534,17 +7334,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.internal_comment: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.internal_comment: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tickets.internal_comment: custom permission unchecked denies"
+            "title": "permissions tenant tickets.internal_comment: tenant role cannot access"
           }
         ]
       },
@@ -7646,17 +7436,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.create: custom permission unchecked denies"
+            "title": "permissions tenant staff.create: tenant role cannot access"
           }
         ]
       },
@@ -7674,17 +7454,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.edit: custom permission unchecked denies"
+            "title": "permissions tenant staff.edit: tenant role cannot access"
           }
         ]
       },
@@ -7702,17 +7472,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.archive: custom permission unchecked denies"
+            "title": "permissions tenant staff.archive: tenant role cannot access"
           }
         ]
       },
@@ -7730,17 +7490,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.restore: custom permission unchecked denies"
+            "title": "permissions tenant staff.restore: tenant role cannot access"
           }
         ]
       },
@@ -7758,17 +7508,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.delete: custom permission unchecked denies"
+            "title": "permissions tenant staff.delete: tenant role cannot access"
           }
         ]
       },
@@ -7842,17 +7582,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.edit: custom permission unchecked denies"
+            "title": "permissions tenant resources.edit: tenant role cannot access"
           }
         ]
       },
@@ -7870,17 +7600,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.delete: custom permission unchecked denies"
+            "title": "permissions tenant resources.delete: tenant role cannot access"
           }
         ]
       },
@@ -7898,17 +7618,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant calendar.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant calendar.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant calendar.access: custom permission unchecked denies"
+            "title": "permissions tenant calendar.access: tenant role cannot access"
           }
         ]
       },
@@ -7926,17 +7636,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.access: custom permission unchecked denies"
+            "title": "permissions tenant preventive_maintenance.access: tenant role cannot access"
           }
         ]
       },
@@ -7954,17 +7654,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.create: custom permission unchecked denies"
+            "title": "permissions tenant preventive_maintenance.create: tenant role cannot access"
           }
         ]
       },
@@ -7982,17 +7672,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.edit: custom permission unchecked denies"
+            "title": "permissions tenant preventive_maintenance.edit: tenant role cannot access"
           }
         ]
       },
@@ -8010,17 +7690,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.archive: custom permission unchecked denies"
+            "title": "permissions tenant preventive_maintenance.archive: tenant role cannot access"
           }
         ]
       },
@@ -8038,17 +7708,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.restore: custom permission unchecked denies"
+            "title": "permissions tenant preventive_maintenance.restore: tenant role cannot access"
           }
         ]
       },
@@ -8066,17 +7726,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant preventive_maintenance.delete: custom permission unchecked denies"
+            "title": "permissions tenant preventive_maintenance.delete: tenant role cannot access"
           }
         ]
       },
@@ -8094,17 +7744,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant ai_assistant.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant ai_assistant.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant ai_assistant.access: custom permission unchecked denies"
+            "title": "permissions tenant ai_assistant.access: tenant role cannot access"
           }
         ]
       },
@@ -8150,17 +7790,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.create: custom permission unchecked denies"
+            "title": "permissions tenant rents.payments.create: tenant role cannot access"
           }
         ]
       },
@@ -8178,17 +7808,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.edit: custom permission unchecked denies"
+            "title": "permissions tenant rents.payments.edit: tenant role cannot access"
           }
         ]
       },
@@ -8206,17 +7826,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.archive: custom permission unchecked denies"
+            "title": "permissions tenant rents.payments.archive: tenant role cannot access"
           }
         ]
       },
@@ -8234,17 +7844,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant rents.payments.restore: custom permission unchecked denies"
+            "title": "permissions tenant rents.payments.restore: tenant role cannot access"
           }
         ]
       },
@@ -8262,17 +7862,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.view: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.view: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.view: custom permission unchecked denies"
+            "title": "permissions tenant applications.view: tenant role cannot access"
           }
         ]
       },
@@ -8290,17 +7880,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.edit: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.edit: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.edit: custom permission unchecked denies"
+            "title": "permissions tenant applications.edit: tenant role cannot access"
           }
         ]
       },
@@ -8318,17 +7898,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.archive: custom permission unchecked denies"
+            "title": "permissions tenant applications.archive: tenant role cannot access"
           }
         ]
       },
@@ -8346,17 +7916,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.restore: custom permission unchecked denies"
+            "title": "permissions tenant applications.restore: tenant role cannot access"
           }
         ]
       },
@@ -8374,17 +7934,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant applications.delete: custom permission unchecked denies"
+            "title": "permissions tenant applications.delete: tenant role cannot access"
           }
         ]
       },
@@ -8402,17 +7952,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.access: custom permission unchecked denies"
+            "title": "permissions tenant guest_chats.access: tenant role cannot access"
           }
         ]
       },
@@ -8430,17 +7970,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.archive: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.archive: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.archive: custom permission unchecked denies"
+            "title": "permissions tenant guest_chats.archive: tenant role cannot access"
           }
         ]
       },
@@ -8458,17 +7988,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.restore: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.restore: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.restore: custom permission unchecked denies"
+            "title": "permissions tenant guest_chats.restore: tenant role cannot access"
           }
         ]
       },
@@ -8486,17 +8006,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.delete: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.delete: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant guest_chats.delete: custom permission unchecked denies"
+            "title": "permissions tenant guest_chats.delete: tenant role cannot access"
           }
         ]
       }
