@@ -70,7 +70,6 @@ class SettingsController
                 $data['ai']['opencode_server_base_url'] = \App\Core\AiProviders::baseUrl('opencode_server', '');
             }
         } elseif ($tab === 'updates') {
-            $currentVersion = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'app_version'");
             $latestVersion = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'latest_version'");
             $lastCheck = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'last_update_check'");
             $channel = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
@@ -78,7 +77,7 @@ class SettingsController
             $telemetryInstallId = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'telemetry_install_id'");
             $telemetryLastSent = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'last_telemetry_sent'");
 
-            $data['currentVersion'] = $currentVersion['value'] ?? '0.0.0';
+            $data['currentVersion'] = current_app_version();
             $data['latestVersion'] = $latestVersion['value'] ?? '';
             $data['lastCheck'] = $lastCheck['value'] ?? '';
             $data['channel'] = $channel['value'] ?? 'stable';
@@ -882,6 +881,16 @@ class SettingsController
                 }
             } finally {
                 $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+            }
+
+            // Preserve installed app version so the post-reset setup/UI does not
+            // fall back to 0.0.0 and so update checks keep a real baseline.
+            $appVersion = detect_app_version();
+            if ($appVersion !== '' && $appVersion !== '0.0.0') {
+                Database::execute(
+                    "INSERT INTO settings (`key`, `value`) VALUES ('app_version', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+                    [$appVersion, $appVersion]
+                );
             }
 
             if (session_status() === PHP_SESSION_ACTIVE) {

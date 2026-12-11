@@ -689,6 +689,55 @@ function run_database_migrations(): bool
     return true;
 }
 
+/** Detect the installed app version from git (same source as migrate.sh). */
+function detect_app_version(): string
+{
+    static $detected = null;
+    if ($detected !== null) {
+        return $detected;
+    }
+
+    $repo = dirname(__DIR__);
+    $git = 'git -c safe.directory=' . escapeshellarg($repo) . ' -C ' . escapeshellarg($repo);
+    $version = trim((string)@shell_exec($git . ' describe --tags 2>/dev/null'));
+    if ($version === '') {
+        $version = trim((string)@shell_exec($git . ' log --oneline -1 --format=%h 2>/dev/null'));
+    }
+    $version = ltrim($version, 'v');
+    $detected = $version !== '' ? substr($version, 0, 32) : '0.0.0';
+    return $detected;
+}
+
+/**
+ * Current app version from settings, falling back to git detection.
+ * If settings are missing the version (e.g. after a data reset), the detected
+ * version is persisted so update checks and the UI recover automatically.
+ */
+function current_app_version(): string
+{
+    try {
+        $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'app_version'");
+        $value = trim((string)($row['value'] ?? ''));
+        if ($value !== '' && $value !== '0.0.0') {
+            return substr($value, 0, 32);
+        }
+    } catch (\Throwable $e) {
+    }
+
+    $detected = detect_app_version();
+    if ($detected !== '0.0.0') {
+        try {
+            \App\Core\Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('app_version', ?)
+                 ON DUPLICATE KEY UPDATE `value` = ?",
+                [$detected, $detected]
+            );
+        } catch (\Throwable $e) {
+        }
+    }
+    return $detected;
+}
+
 /** Reject private/reserved IPv4 ranges (SSRF protection). */
 function isPrivateIpv4(string $ip): bool
 {

@@ -163,8 +163,7 @@ class HomeController
 
             // Use the result of the last check (manual or periodic).
             $latestFromGit = trim((string)(Database::fetch("SELECT `value` FROM settings WHERE `key` = 'latest_version'")['value'] ?? ''));
-            $currentVer = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'app_version'");
-            $current = $currentVer['value'] ?? '0.0.0';
+            $current = current_app_version();
             if ($latestFromGit !== '') {
                 if ($channel === 'development') {
                     // app_version is a tag while latest_version is a commit

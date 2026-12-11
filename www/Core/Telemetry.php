@@ -198,10 +198,7 @@ class Telemetry
         $language = '';
         $timezone = '';
         try {
-            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'app_version'");
-            if ($row && trim($row['value'] ?? '') !== '') {
-                $appVersion = substr(trim($row['value']), 0, 32);
-            }
+            $appVersion = current_app_version();
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
             if ($row && in_array($row['value'] ?? '', ['stable', 'development'], true)) {
                 $channel = $row['value'];

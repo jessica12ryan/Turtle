@@ -86,12 +86,18 @@ class UpdateController
     /** Persist a check result; shared by manual and periodic checks. */
     public static function persistCheckResult(array $result, ?string $checkedAt = null): void
     {
+        $checked = $checkedAt ?? gmdate('Y-m-d H:i:s');
         Database::execute(
-            "UPDATE settings SET `value` = ? WHERE `key` = 'last_update_check'",
-            [$checkedAt ?? gmdate('Y-m-d H:i:s')]
+            "INSERT INTO settings (`key`, `value`) VALUES ('last_update_check', ?)
+             ON DUPLICATE KEY UPDATE `value` = ?",
+            [$checked, $checked]
         );
         if (isset($result['latest_version'])) {
-            Database::execute("UPDATE settings SET `value` = ? WHERE `key` = 'latest_version'", [$result['latest_version']]);
+            Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('latest_version', ?)
+                 ON DUPLICATE KEY UPDATE `value` = ?",
+                [$result['latest_version'], $result['latest_version']]
+            );
         }
         if (array_key_exists('update_available', $result)) {
             Database::execute(
@@ -114,8 +120,7 @@ class UpdateController
     {
         $channelRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
         $channel = (string)($channelRow['value'] ?? 'stable');
-        $currentRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'app_version'");
-        $currentVersion = (string)($currentRow['value'] ?? '0.0.0');
+        $currentVersion = current_app_version();
 
         $result = $channel === 'development'
             ? $this->checkDevChannel($currentVersion)
@@ -138,8 +143,7 @@ class UpdateController
 
         $channelRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
         $channel = (string)($channelRow['value'] ?? 'stable');
-        $currentRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'app_version'");
-        $currentVersion = (string)($currentRow['value'] ?? '0.0.0');
+        $currentVersion = current_app_version();
 
         $result = $this->refresh();
 

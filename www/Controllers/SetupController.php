@@ -189,6 +189,16 @@ class SetupController
                 );
             }
 
+            // Ensure app version is present after setup (e.g. after a data reset
+            // or fresh install where migrations were not run in this process).
+            $appVersion = detect_app_version();
+            if ($appVersion !== '' && $appVersion !== '0.0.0') {
+                Database::execute(
+                    "INSERT INTO settings (`key`, `value`) VALUES ('app_version', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+                    [$appVersion, $appVersion]
+                );
+            }
+
             Auth::instance()->login($_POST['email'], $_POST['password']);
             redirect('/home');
         } catch (\Throwable $e) {

@@ -108,6 +108,14 @@ final class SettingsResetIntegrationTest extends IntegrationTestCase
         self::assertNull(Database::fetch("SELECT id FROM companies LIMIT 1"));
         self::assertNull(Database::fetch("SELECT id FROM notifications LIMIT 1"));
         self::assertNull(Database::fetch("SELECT `key` FROM settings WHERE `key` = 'site_name'"));
+
+        $versionRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'app_version'");
+        $detected = detect_app_version();
+        if ($detected !== '0.0.0') {
+            self::assertSame($detected, $versionRow['value'] ?? null);
+        } else {
+            self::assertNull($versionRow);
+        }
         self::assertFalse(is_dir($uploadRoot));
     }
 }
