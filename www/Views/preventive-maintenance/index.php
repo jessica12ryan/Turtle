@@ -4,6 +4,14 @@ $canEdit = can('preventive_maintenance.edit');
 $canArchive = can('preventive_maintenance.archive');
 $canRestore = can('preventive_maintenance.restore');
 $canDelete = can('preventive_maintenance.delete');
+$showActions = false;
+foreach (($items ?? []) as $pmItem) {
+    $pmArchived = !empty($pmItem['archived_at']);
+    if (!$pmArchived && $canEdit) { $showActions = true; break; }
+    if (!$pmArchived && $canArchive) { $showActions = true; break; }
+    if ($pmArchived && $canRestore) { $showActions = true; break; }
+    if ($canDelete) { $showActions = true; break; }
+}
 ?>
 <div class="flex justify-between items-center mb-6">
     <div>
@@ -101,7 +109,7 @@ $canDelete = can('preventive_maintenance.delete');
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Next Service') ?></th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Initial Service') ?></th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Status') ?></th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Actions') ?></th>
+                        <?php if ($showActions): ?><th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"><?= __('Actions') ?></th><?php endif; ?>
                     </tr>
                 </thead>
                 <tbody class="bg-white dark:bg-slate-900 divide-y divide-gray-200 dark:divide-slate-700">
@@ -142,7 +150,7 @@ $canDelete = can('preventive_maintenance.delete');
                                     <span class="inline-flex px-2 py-1 text-xs rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"><?= __('Active') ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3 text-sm text-right space-x-2 whitespace-nowrap">
+<?php if ($showActions): ?>                            <td class="px-4 py-3 text-sm text-right space-x-2 whitespace-nowrap">
                                 <?php if ($canEdit && !$isArchived): ?>
                                     <a href="/preventive-maintenance/<?= (int)$item['id'] ?>/edit" class="text-blue-600 hover:underline"><?= __('Edit') ?></a>
                                 <?php endif; ?>
@@ -164,7 +172,7 @@ $canDelete = can('preventive_maintenance.delete');
                                         <button type="submit" class="text-red-700 dark:text-red-400 hover:underline"><?= __('Delete') ?></button>
                                     </form>
                                 <?php endif; ?>
-                            </td>
+                            </td><?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

@@ -578,7 +578,44 @@ class TicketController
 
         $this->uploadTicketFiles((int)$id, $commentId);
 
-        notifyTicketInApp($id, 'ticket_comment', 'New comment on ticket: ' . $ticket['subject'], (int)Auth::instance()->id(), $isInternal !== 1);
+        $actorId = (int)Auth::instance()->id();
+        if ($isInternal === 1) {
+            $event = 'ticket_internal_comment';
+            $data = 'New internal comment on ticket: ' . $ticket['subject'];
+            foreach (ticketNotificationRecipients($id, $event, false) as $recipient) {
+                $recipientId = (int)($recipient['id'] ?? 0);
+                if ($recipientId <= 0 || $recipientId === $actorId) {
+                    continue;
+                }
+                $roleOverride = is_string($recipient['_notify_role_override'] ?? null) ? $recipient['_notify_role_override'] : null;
+                notifyInApp($recipientId, $event, $data, null, $roleOverride);
+
+                $sendEmail = false;
+                if ($roleOverride !== null) {
+                    $sendEmail = shouldNotifyEmail($event, $roleOverride);
+                } else {
+                    foreach (effective_roles($recipient) as $role) {
+                        if (shouldNotifyEmail($event, $role)) {
+                            $sendEmail = true;
+                            break;
+                        }
+                    }
+                }
+
+                if ($sendEmail && !empty($recipient['email'])) {
+                    Mailer::sendTemplate(
+                        $recipient['email'],
+                        'Internal Comment: ' . $ticket['subject'],
+                        'Hello ' . h($recipient['name'] ?? 'User') . ',',
+                        'A new internal comment was posted on a ticket you have access to.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
+                        \site_url() . '/tickets/' . $id,
+                        'View Ticket'
+                    );
+                }
+            }
+        } else {
+            notifyTicketInApp($id, 'ticket_comment', 'New comment on ticket: ' . $ticket['subject'], $actorId, true);
+        }
 
         log_activity('ticket.comment_added', "Comment added to ticket #{$id}");
         flash('success', __('Comment added successfully.'));

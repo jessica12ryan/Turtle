@@ -74,7 +74,7 @@
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Property') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Documents') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Uploaded') ?></th>
-                    <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th>
+                    <?php if ($showActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
@@ -90,7 +90,7 @@
                         <td class="px-6 py-4 text-sm text-gray-600"><?= h($lease['property_name']) ?></td>
                         <td class="px-6 py-4 text-sm text-gray-600"><?= count($lease['documents']) ?></td>
                         <td class="px-6 py-4 text-sm text-gray-500"><?= display_time($lease['created_at'], 'M j, Y') ?></td>
-                        <td class="px-6 py-4 space-x-2">
+<?php if ($showActions): ?>                        <td class="px-6 py-4 space-x-2">
                             <?php if (!$lease['archived_at'] && can('leases.archive')): ?>
                                 <form method="POST" action="/leases/<?= $lease['id'] ?>/delete" class="inline" data-confirm="<?= __('WARNING: This will archive this lease and is not reversible. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -109,7 +109,7 @@
                                     <button type="submit" data-tooltip="<?= __('Delete this item permanently') ?>" class="text-red-700 dark:text-red-400 hover:underline text-sm"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
-                        </td>
+                        </td><?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

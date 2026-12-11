@@ -15,6 +15,15 @@
     <?php if (empty($tickets)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No tickets found.') ?></div>
     <?php else: ?>
+        <?php
+        $showActions = can('tickets.delete');
+        if (!$showActions) {
+            foreach ($tickets as $ticket) {
+                if (!$ticket['archived_at'] && can('tickets.archive')) { $showActions = true; break; }
+                if ($ticket['archived_at'] && can('tickets.restore')) { $showActions = true; break; }
+            }
+        }
+        ?>
         <div class="md:hidden divide-y divide-gray-200">
             <?php foreach ($tickets as $ticket): ?>
                 <div class="p-4 space-y-2 <?= $ticket['archived_at'] ? 'opacity-60' : '' ?>">
@@ -76,7 +85,7 @@
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Status') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Priority') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Assigned To') ?></th>
-                    <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th>
+                    <?php if ($showActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
@@ -97,6 +106,7 @@
                             <span class="px-2 py-1 text-xs rounded-full <?= $ticket['priority'] === 'emergency' ? 'bg-red-100 text-red-800' : ($ticket['priority'] === 'high' ? 'bg-orange-100 text-orange-800' : ($ticket['priority'] === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800')) ?>"><?= ucfirst($ticket['priority']) ?></span>
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600"><?= h($ticket['assignee_name'] ?? __('Unassigned')) ?></td>
+<?php if ($showActions): ?>
                         <td class="px-6 py-4 space-x-2 whitespace-nowrap">
                             <?php if (!$ticket['archived_at']): ?>
                                 <?php if (can('tickets.archive')): ?>
@@ -125,7 +135,7 @@
                                     </form>
                                 <?php endif; ?>
                             <?php endif; ?>
-                        </td>
+                        </td><?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

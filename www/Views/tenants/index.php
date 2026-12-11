@@ -15,6 +15,19 @@
     <?php if (empty($tenants)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No tenants found.') ?></div>
     <?php else: ?>
+        <?php
+        $showActions = false;
+        foreach ($tenants as $tenant) {
+            if (!$tenant['archived_at']) {
+                $showActions = true;
+                break;
+            }
+            if (can('tenants.restore') || can('tenants.delete')) {
+                $showActions = true;
+                break;
+            }
+        }
+        ?>
         <div class="md:hidden divide-y divide-gray-200">
             <?php foreach ($tenants as $tenant): ?>
                 <div class="p-4 space-y-2 <?= $tenant['archived_at'] ? 'opacity-60' : '' ?>">
@@ -98,7 +111,7 @@
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Phone') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Property') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Status') ?></th>
-                    <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th>
+                    <?php if ($showActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
@@ -137,6 +150,7 @@
                                 <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded"><?= __('Active') ?></span>
                             <?php endif; ?>
                         </td>
+                        <?php if ($showActions): ?>
                         <td class="px-6 py-4 space-x-2">
                             <?php if (!$tenant['archived_at']): ?>
                                 <?php $tenantOnly = is_tenant_only_user($tenant); ?>
@@ -168,6 +182,7 @@
                                 <?php endif; ?>
                             <?php endif; ?>
                         </td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

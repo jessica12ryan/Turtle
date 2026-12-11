@@ -13,6 +13,15 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
     <?php if (empty($entries)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No entries added yet.') ?></div>
     <?php else: ?>
+        <?php
+        $showActions = false;
+        if (can('resources.edit') || can('resources.delete')) {
+            foreach ($entries as $entry) {
+                $canModifyEntry = $user !== null && can_modify_resource($entry, $user);
+                if ($canModifyEntry) { $showActions = true; break; }
+            }
+        }
+        ?>
         <div class="md:hidden divide-y divide-gray-200">
             <?php foreach ($entries as $entry): ?>
                 <div class="p-4 space-y-2">
@@ -67,7 +76,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                         <?php endif; ?>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Added by') ?></th>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Created') ?></th>
-                        <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th>
+                        <?php if ($showActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -94,7 +103,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                                     <div class="text-xs text-gray-400"><?= __('Last updated') ?> <?= h(display_time($entry['updated_at'], 'M j, Y')) ?></div>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-6 py-4 space-x-2">
+<?php if ($showActions): ?>                            <td class="px-6 py-4 space-x-2">
                                 <?php $canModifyEntry = $user !== null && can_modify_resource($entry, $user); ?>
                                 <?php if ((can('resources.edit') || can('resources.delete')) && $canModifyEntry): ?>
                                     <?php if (can('resources.edit')): ?>
@@ -107,7 +116,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                                         </form>
                                     <?php endif; ?>
                                 <?php endif; ?>
-                            </td>
+                            </td><?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

@@ -127,7 +127,8 @@
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Type') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Notes') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Recorded By') ?></th>
-                    <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Actions') ?></th>
+                    <?php $rentViewer = \App\Core\Auth::instance()->user(); $showPaymentActions = ($canManageRent && (can('rents.payments.edit') || can('rents.payments.archive'))) || ($rentViewer !== null && is_admin_user($rentViewer)); ?>
+                    <?php if ($showPaymentActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -149,7 +150,7 @@
                         <td class="px-6 py-4 text-sm text-gray-900 dark:text-gray-200"><?= !empty($pym['is_security_deposit']) ? '<span class="text-xs bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 px-2 py-0.5 rounded font-medium">' . __('Deposit Paid') . '</span>' : '—' ?></td>
                         <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-[200px] truncate"><?= h($pym['notes'] ?? '—') ?></td>
                         <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400"><?= h($pym['recorded_by_name']) ?></td>
-                        <td class="px-6 py-4 text-sm space-x-2">
+                        <?php if ($showPaymentActions): ?><td class="px-6 py-4 text-sm space-x-2">
                             <?php if ($canManageRent && can('rents.payments.edit')): ?>
                                 <button type="button" data-toggle-target="edit-form-<?= $pym['id'] ?>" data-toggle-mode="toggle" class="text-blue-600 dark:text-blue-400 hover:underline"><?= __('Edit') ?></button>
                             <?php endif; ?>
@@ -159,18 +160,17 @@
                                     <button type="submit" class="text-orange-600 dark:text-orange-400 hover:underline"><?= __('Archive') ?></button>
                                 </form>
                             <?php endif; ?>
-                            <?php $rentViewer = \App\Core\Auth::instance()->user(); ?>
                             <?php if ($rentViewer !== null && is_admin_user($rentViewer)): ?>
                                 <form method="POST" action="/payments/<?= $pym['id'] ?>/delete" class="inline" data-confirm="<?= __('Permanently delete this payment? This cannot be undone.') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                     <button type="submit" class="text-red-600 dark:text-red-400 hover:underline"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
-                        </td>
+                        </td><?php endif; ?>
                     </tr>
                     <?php if (can('rents.payments.edit')): ?>
                         <tr id="edit-form-<?= $pym['id'] ?>" class="hidden bg-blue-50 dark:bg-gray-700">
-                            <td colspan="10" class="px-6 py-4">
+                            <td colspan="<?= $showPaymentActions ? '10' : '9' ?>" class="px-6 py-4">
                                 <form method="POST" action="/payments/<?= $pym['id'] ?>/edit" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                     <div>
@@ -237,7 +237,8 @@
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Payments') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Amount') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Status') ?></th>
-                    <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Actions') ?></th>
+                    <?php $showPeriodActions = !empty($canExempt); ?>
+                    <?php if ($showPeriodActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -264,7 +265,7 @@
                                 <span class="text-xs bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-1 rounded-full font-medium"><?= __('Unpaid') ?></span>
                             <?php endif; ?>
                         </td>
-                        <td class="px-6 py-4 text-sm">
+                        <?php if ($showPeriodActions): ?><td class="px-6 py-4 text-sm">
                             <?php if ($canExempt): ?>
                                 <?php if ($period['exempt']): ?>
                                     <form method="POST" action="/properties/<?= $property['id'] ?>/rent/periods/unexempt" class="inline">
@@ -283,7 +284,7 @@
                             <?php else: ?>
                                 <span class="text-gray-400 dark:text-gray-500">—</span>
                             <?php endif; ?>
-                        </td>
+                        </td><?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

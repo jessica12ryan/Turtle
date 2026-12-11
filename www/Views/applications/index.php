@@ -36,6 +36,17 @@
     <?php if (empty($applications)): ?>
         <div class="p-6 text-center text-gray-500 dark:text-gray-400"><?= __('No applications found.') ?></div>
     <?php else: ?>
+        <?php
+        $showActions = false;
+        $isAdminUser = is_admin_user($user ?? \App\Core\Auth::instance()->user());
+        foreach ($applications as $app) {
+            if (!empty($app['archived_at'])) {
+                if (can('applications.restore') || $isAdminUser) { $showActions = true; break; }
+            } else {
+                if (can('applications.archive') || $isAdminUser) { $showActions = true; break; }
+            }
+        }
+        ?>
         <div class="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
             <?php foreach ($applications as $app): ?>
                 <?php $data = json_decode($app['data'], true); ?>
@@ -105,7 +116,7 @@
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Property') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Submitted') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Status') ?></th>
-                    <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Actions') ?></th>
+                    <?php if ($showActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-300 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -141,7 +152,7 @@
                                 <?= h(ucfirst(str_replace('_', ' ', $status))) ?>
                             </span>
                         </td>
-                        <td class="px-6 py-4 space-x-2 whitespace-nowrap">
+<?php if ($showActions): ?>                        <td class="px-6 py-4 space-x-2 whitespace-nowrap">
                             <?php if (!$app['archived_at']): ?>
                                 <?php if (can('applications.archive')): ?>
                                     <form method="POST" action="/applications/<?= $app['id'] ?>/archive" class="inline" data-confirm="<?= __('Archive this application?') ?>">
@@ -163,7 +174,7 @@
                                     <button type="submit" class="text-red-700 dark:text-red-400 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
                                 </form>
                             <?php endif; ?>
-                        </td>
+                        </td><?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

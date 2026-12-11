@@ -2039,6 +2039,7 @@ function defaultNotifications(): array
         'ticket_assigned' => ['landlord', 'property_manager', 'maintenance'],
         'ticket_created' => ['landlord', 'property_manager', 'maintenance'],
         'ticket_comment' => ['landlord', 'property_manager', 'maintenance', 'tenant'],
+        'ticket_internal_comment' => ['landlord', 'property_manager', 'maintenance'],
         'new_message' => ['landlord', 'property_manager', 'maintenance', 'tenant'],
         'ticket_status_updated' => ['tenant'],
         'document_uploaded' => ['tenant'],
@@ -2353,7 +2354,8 @@ function notification_setting_hidden(string $event, string $role): bool
     return ($event === 'staff_welcome' && $role === 'tenant')
         || ($event === 'tenant_welcome' && in_array($role, ['admin', 'landlord', 'property_manager', 'maintenance'], true))
         || (in_array($event, propertyNotificationEvents(), true) && in_array($role, ['tenant', 'admin', 'maintenance'], true))
-        || ($role === 'tenant' && $event === 'preventive_maintenance_scheduled');
+        || ($role === 'tenant' && $event === 'preventive_maintenance_scheduled')
+        || ($role === 'tenant' && $event === 'ticket_internal_comment');
 }
 
 function notificationEventLabels(): array
@@ -2362,6 +2364,7 @@ function notificationEventLabels(): array
         'ticket_assigned' => __('Ticket Assigned'),
         'ticket_created' => __('Ticket Created'),
         'ticket_comment' => __('Ticket Comment'),
+        'ticket_internal_comment' => __('Internal Comments on Tickets'),
         'new_message' => __('New Message'),
         'ticket_status_updated' => __('Ticket Status Updated'),
         'document_uploaded' => __('Document Uploaded'),

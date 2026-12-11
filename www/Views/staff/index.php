@@ -15,6 +15,28 @@
     <?php if (empty($staff)): ?>
         <div class="p-6 text-center text-gray-500"><?= __('No staff found.') ?></div>
     <?php else: ?>
+        <?php
+        $showActions = false;
+        $viewer = \App\Core\Auth::instance()->user();
+        foreach ($staff as $member) {
+            $isTenantAccount = (bool)($member['is_tenancy_linked'] ?? false) || (($member['role'] ?? '') === 'tenant');
+            $canManageRow = $isTenantAccount
+                ? \App\Core\Access::tenant((int)$member['id'], $viewer)
+                : \App\Core\Access::canManageUser($member, $viewer);
+            $rowHasAction = false;
+            if ($isTenantAccount) {
+                if ($canManageRow && can('tenants.edit')) $rowHasAction = true;
+            } elseif (!$member['archived_at']) {
+                if ($canManageRow && can('staff.edit')) $rowHasAction = true;
+                if ($canManageRow && can('staff.archive')) $rowHasAction = true;
+                if ($canManageRow && can('staff.delete')) $rowHasAction = true;
+            } else {
+                if ($canManageRow && can('staff.restore')) $rowHasAction = true;
+                if ($canManageRow && can('staff.delete')) $rowHasAction = true;
+            }
+            if ($rowHasAction) { $showActions = true; break; }
+        }
+        ?>
         <div class="md:hidden divide-y divide-gray-200">
             <?php foreach ($staff as $s): ?>
                 <?php $isTenantAccount = ($s['role'] ?? '') === 'tenant'; ?>
@@ -90,7 +112,7 @@
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Name') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Email') ?></th>
                     <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Role') ?></th>
-                    <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th>
+                    <?php if ($showActions): ?><th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Actions') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
@@ -115,7 +137,7 @@
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </td>
-                        <td class="px-6 py-4 space-x-2">
+<?php if ($showActions): ?>                        <td class="px-6 py-4 space-x-2">
                             <?php $canManageRow = $isTenantAccount
                                 ? \App\Core\Access::tenant((int)$s['id'], $viewer)
                                 : \App\Core\Access::canManageUser($s, $viewer); ?>
@@ -153,7 +175,7 @@
                                     </form>
                                 <?php endif; ?>
                             <?php endif; ?>
-                        </td>
+                        </td><?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
