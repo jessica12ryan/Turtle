@@ -79,7 +79,7 @@ test.describe('Notification triggers (in-app + email)', () => {
     await clearMailpit(request);
     const csrf = await getCsrf(page, '/tickets/1');
     const res = await page.request.post('/tickets/1/status', {
-      form: { _csrf: csrf, status: 'resolved' },
+      form: { _csrf: csrf, status: 'awaiting_tenant' },
       maxRedirects: 0,
     });
     expect([302, 303]).toContain(res.status());
@@ -89,7 +89,7 @@ test.describe('Notification triggers (in-app + email)', () => {
     const notifs = await notificationsList(tenant);
     expect(notifs.some((n: any) => {
       const s = JSON.stringify(n).toLowerCase();
-      return s.includes('status') || s.includes('resolved') || s.includes('updated');
+      return s.includes('status') || s.includes('awaiting') || s.includes('updated');
     })).toBeTruthy();
     await tenant.close();
 

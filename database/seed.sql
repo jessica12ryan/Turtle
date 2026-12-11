@@ -61,7 +61,7 @@ INSERT IGNORE INTO tickets (id, property_id, tenant_id, subject, description, ca
 (3, 2, 5, 'Heating not working', 'The heating unit is blowing cold air. Temperature inside dropped to 15C.', 'hvac', 'open', 'high', NULL),
 (4, 3, 7, 'Smoke detector beeping', 'Smoke detector in the hallway beeps every 30 seconds. Battery was just replaced.', 'safety', 'open', 'medium', NULL),
 (5, 4, 9, 'Garage door remote broken', 'The garage door remote stopped working. Manual open still works.', 'other', 'open', 'low', NULL),
-(6, 1, 4, 'AC not cooling properly', 'The air conditioner runs constantly but the temperature never drops below 24C.', 'hvac', 'resolved', 'high', 3),
+(6, 1, 4, 'AC not cooling properly', 'The air conditioner runs constantly but the temperature never drops below 24C.', 'hvac', 'awaiting_tenant', 'high', 3),
 (7, 2, 5, 'Overgrown front lawn', 'The front lawn has not been mowed in over three weeks.', 'exterior', 'closed', 'low', 2);
 
 -- Ticket comments

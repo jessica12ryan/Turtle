@@ -165,7 +165,7 @@ CREATE TABLE IF NOT EXISTS tickets (
     FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
     FOREIGN KEY (tenant_id) REFERENCES users(id),
     FOREIGN KEY (assigned_to) REFERENCES users(id),
-    CONSTRAINT chk_tickets_status CHECK (status IN ('open','in_progress','awaiting_parts','awaiting_contractor','resolved','closed')),
+    CONSTRAINT chk_tickets_status CHECK (status IN ('open','in_progress','awaiting_parts','awaiting_contractor','awaiting_tenant','closed')),
     CONSTRAINT chk_tickets_priority CHECK (priority IN ('low','medium','high','emergency'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

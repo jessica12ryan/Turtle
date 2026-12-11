@@ -1054,7 +1054,12 @@ class SettingsController
             if (isset($_POST['perms'])) {
                 $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
                 $blockedByRole = [
-                    'maintenance' => ['staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete'],
+                    'maintenance' => [
+                        'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
+                        'properties.delete', 'tenants.delete', 'leases.delete',
+                        'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
+                        'applications.delete', 'guest_chats.delete',
+                    ],
                     'tenant' => tenantNeverPermissions(),
                 ];
                 Database::execute("DELETE FROM role_permissions WHERE 1=1", []);

@@ -12,7 +12,7 @@ final class TicketStatusTest extends TestCase
         self::assertTrue(is_valid_ticket_status('in_progress'));
         self::assertTrue(is_valid_ticket_status('awaiting_parts'));
         self::assertTrue(is_valid_ticket_status('awaiting_contractor'));
-        self::assertTrue(is_valid_ticket_status('resolved'));
+        self::assertTrue(is_valid_ticket_status('awaiting_tenant'));
         self::assertTrue(is_valid_ticket_status('closed'));
     }
 
@@ -21,6 +21,7 @@ final class TicketStatusTest extends TestCase
         self::assertFalse(is_valid_ticket_status(''));
         self::assertFalse(is_valid_ticket_status("closed' OR 1=1"));
         self::assertFalse(is_valid_ticket_status("closed\r\nBcc: evil@example.com"));
+        self::assertFalse(is_valid_ticket_status('resolved'));
         self::assertFalse(is_valid_ticket_status('unknown'));
     }
 }

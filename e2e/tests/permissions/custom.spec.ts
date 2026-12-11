@@ -30,6 +30,16 @@ const DENY_EVEN_WHEN_GRANTED: Record<string, Set<string>> = {
     'staff.archive',
     'staff.restore',
     'staff.delete',
+    'properties.delete',
+    'tenants.delete',
+    'leases.delete',
+    'rents.access',
+    'rents.payments.create',
+    'rents.payments.edit',
+    'rents.payments.archive',
+    'rents.payments.restore',
+    'applications.delete',
+    'guest_chats.delete',
   ]),
 };
 

@@ -14,7 +14,7 @@ final class SchemaIntegrityTest extends IntegrationTestCase
 
         Database::execute(
             "INSERT INTO tickets (property_id, tenant_id, subject, description, category, status, priority, created_at, updated_at)
-             VALUES (?, ?, 'Valid', 'Body', 'plumbing', 'resolved', 'emergency', NOW(), NOW())",
+             VALUES (?, ?, 'Valid', 'Body', 'plumbing', 'awaiting_tenant', 'emergency', NOW(), NOW())",
             [$property, $tenant]
         );
 

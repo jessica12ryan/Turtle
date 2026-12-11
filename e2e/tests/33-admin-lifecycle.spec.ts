@@ -24,9 +24,9 @@ test.describe('Admin lifecycle flows', () => {
 
     const status = page.locator('select[name="status"]');
     if (await status.count()) {
-      await status.selectOption('resolved');
+      await status.selectOption('awaiting_tenant');
       await page.getByRole('button', { name: /Update Status|Update|Save/i }).first().click();
-      await expect(page.locator('body')).toContainText(/resolved/i);
+      await expect(page.locator('body')).toContainText(/awaiting tenant/i);
     }
   });
 

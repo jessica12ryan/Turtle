@@ -1539,10 +1539,10 @@ function accessible_property_ids(array $user): array
     return $ids;
 }
 
-/** Canonical ticket statuses. Includes `resolved` for legacy seeded data. */
+/** Canonical ticket statuses. */
 function ticket_statuses(): array
 {
-    return ['open', 'in_progress', 'awaiting_parts', 'awaiting_contractor', 'resolved', 'closed'];
+    return ['open', 'in_progress', 'awaiting_parts', 'awaiting_contractor', 'awaiting_tenant', 'closed'];
 }
 
 function is_valid_ticket_status(string $status): bool
