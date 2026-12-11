@@ -1012,6 +1012,7 @@
     'Use default timezone' => 'Use default timezone',
     'Version' => 'Version',
     'View Applications' => 'View Applications',
+    'View Staff' => 'View Staff',
     'View Listings' => 'View Listings',
     'View Guest Chats' => 'View Guest Chats',
     'View Properties' => 'View Properties',

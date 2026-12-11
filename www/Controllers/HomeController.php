@@ -202,7 +202,7 @@ class HomeController
         $propertyIdList = implode(',', $accessiblePropertyIds) ?: '0';
         $accessiblePropertyCount = count($accessiblePropertyIds);
 
-        if ($isAdmin || has_role($user, 'landlord')) {
+        if (($isAdmin || has_role($user, 'landlord')) && !has_role($user, 'property_manager')) {
             $staffScopeSql = '';
             $staffScopeParams = [];
             if (!$isAdmin) {
@@ -216,20 +216,19 @@ class HomeController
                 $scopeClauses[] = "EXISTS (SELECT 1 FROM properties p WHERE p.property_manager_id = users.id AND p.id IN ({$propertyIdList}) AND p.archived_at IS NULL)";
                 $staffScopeSql = ' AND (' . implode(' OR ', $scopeClauses) . ')';
             }
-            $staffCount = Database::fetch(
+            $propertyManagerCount = Database::fetch(
                 "SELECT COUNT(*) as cnt FROM users
                  WHERE archived_at IS NULL
-                   AND (role IN ('property_manager','maintenance')
-                        OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles,''), ' ', ''))
-                        OR FIND_IN_SET('maintenance', REPLACE(COALESCE(secondary_roles,''), ' ', ''))){$staffScopeSql}",
+                   AND (role = 'property_manager'
+                        OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles,''), ' ', ''))){$staffScopeSql}",
                 $staffScopeParams
             );
-            if (!$staffCount || $staffCount['cnt'] === 0) {
-                $noStaffAlert = ['msg' => 'No staff members exist. Invite property managers or maintenance staff.'];
+            if (!$propertyManagerCount || $propertyManagerCount['cnt'] === 0) {
+                $noPropertyManagerAlert = ['msg' => 'No property managers exist. Invite property managers or assign yourself one as a secondary role.'];
                 if (can('staff.create')) {
-                    $noStaffAlert['link'] = '/staff/create';
+                    $noPropertyManagerAlert['links'] = [['label' => __('View Staff'), 'href' => '/staff']];
                 }
-                $alerts['warning'][] = $noStaffAlert;
+                $alerts['critical'][] = $noPropertyManagerAlert;
             }
         }
 
