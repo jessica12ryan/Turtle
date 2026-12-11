@@ -25,6 +25,12 @@
             'notice_to_enter' => __('Notice to Enter'),
             'other' => __('Other'),
         ];
+        $showActions = false;
+        foreach ($leases as $lease) {
+            if (can('leases.delete')) { $showActions = true; break; }
+            if (!$lease['archived_at'] && can('leases.archive')) { $showActions = true; break; }
+            if ($lease['archived_at'] && can('leases.restore')) { $showActions = true; break; }
+        }
         ?>
         <div class="md:hidden divide-y divide-gray-200">
             <?php foreach ($leases as $lease): ?>

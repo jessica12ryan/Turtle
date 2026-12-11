@@ -69,7 +69,7 @@ if (!function_exists('navActive')) {
         if (can('resources.access')) {
             $items[] = ['/resources', __('Resources'), 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'];
         }
-        if (can('resources.access') && is_staff_access_user($user)) {
+        if (can('dnr.access') && is_staff_access_user($user)) {
             $items[] = ['/do-not-rent', __('Do Not Rent'), 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'];
         }
         if (can('calendar.access') && is_staff_access_user($user)) {

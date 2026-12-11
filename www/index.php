@@ -473,14 +473,15 @@ $router->post('/resources/{id}/update', 'ResourceController@update', ['auth', 'p
 $router->post('/resources/{id}/delete', 'ResourceController@destroy', ['auth', 'perm:resources.delete']);
 
 // Do Not Rent List (staff-only)
-$router->get('/do-not-rent', 'DoNotRentController@index', ['auth', 'perm:resources.access']);
-$router->get('/do-not-rent/create', 'DoNotRentController@create', ['auth', 'perm:resources.create']);
-$router->post('/do-not-rent', 'DoNotRentController@store', ['auth', 'perm:resources.create']);
-$router->get('/do-not-rent/{id}/edit', 'DoNotRentController@edit', ['auth', 'perm:resources.edit']);
-$router->post('/do-not-rent/{id}/update', 'DoNotRentController@update', ['auth', 'perm:resources.edit']);
-$router->post('/do-not-rent/{id}/delete', 'DoNotRentController@destroy', ['auth', 'perm:resources.delete']);
-$router->get('/do-not-rent/{id}/view', 'DoNotRentController@view', ['auth', 'perm:resources.access']);
-$router->get('/do-not-rent/{id}/download', 'DoNotRentController@download', ['auth', 'perm:resources.access']);
+$router->get('/do-not-rent', 'DoNotRentController@index', ['auth', 'perm:dnr.access']);
+$router->get('/do-not-rent/create', 'DoNotRentController@create', ['auth', 'perm:dnr.create']);
+$router->post('/do-not-rent', 'DoNotRentController@store', ['auth', 'perm:dnr.create']);
+$router->get('/do-not-rent/{id}/edit', 'DoNotRentController@edit', ['auth', 'perm:dnr.edit']);
+$router->post('/do-not-rent/{id}/update', 'DoNotRentController@update', ['auth', 'perm:dnr.edit']);
+$router->post('/do-not-rent/{id}/delete', 'DoNotRentController@destroy', ['auth', 'perm:dnr.delete']);
+$router->get('/do-not-rent/{id}/view', 'DoNotRentController@view', ['auth', 'perm:dnr.view_id']);
+$router->get('/do-not-rent/{id}/download', 'DoNotRentController@download', ['auth', 'perm:dnr.view_id']);
+$router->get('/do-not-rent/{id}/comment', 'DoNotRentController@comment', ['auth', 'perm:dnr.view_comments']);
 
 // Calendar
 $router->get('/calendar', 'CalendarController@index', ['auth', 'perm:calendar.access']);

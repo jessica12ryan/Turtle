@@ -178,7 +178,13 @@
 
         <div class="flex items-center space-x-3">
             <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 font-medium"><?= __('Save Mail Settings') ?></button>
-            <button type="button" data-action="testMail" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 font-medium text-sm"><?= __('Send Test Email') ?></button>
+            <button type="button" id="test-mail-btn" data-action="testMail" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 font-medium text-sm inline-flex items-center">
+                <svg id="test-mail-spinner" class="hidden animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span id="test-mail-text"><?= __('Send Test Email') ?></span>
+            </button>
         </div>
         <div id="mail-test-result" class="mt-3 hidden"></div>
     </form>
@@ -202,7 +208,12 @@ toggleMailAuth();
 function testMail(e) {
     const btn = e.currentTarget || e.target;
     const result = document.getElementById('mail-test-result');
+    const spinner = document.getElementById('test-mail-spinner');
+    const label = document.getElementById('test-mail-text');
+    const originalLabel = label ? label.textContent : btn.textContent;
     btn.disabled = true;
+    if (spinner) spinner.classList.remove('hidden');
+    if (label) label.textContent = <?= json_encode(__('Sending...'), JSON_HEX_APOS|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT) ?>;
     result.className = 'mt-3 p-3 rounded-lg text-sm hidden';
 
     fetch((window.baseUrl || '') + '/settings/test-mail', {
@@ -226,6 +237,8 @@ function testMail(e) {
     })
     .finally(() => {
         btn.disabled = false;
+        if (spinner) spinner.classList.add('hidden');
+        if (label) label.textContent = originalLabel;
         result.classList.remove('hidden');
     });
 }

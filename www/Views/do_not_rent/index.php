@@ -1,10 +1,11 @@
 <?php
 $user = $user ?? \App\Core\Auth::instance()->user();
-$canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_role($user, 'landlord'));
+$canViewId = can('dnr.view_id');
+$canViewComments = can('dnr.view_comments');
 ?>
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
     <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= __('Do Not Rent List') ?></h1>
-    <?php if (can('resources.create')): ?>
+    <?php if (can('dnr.create')): ?>
         <a href="/do-not-rent/create" data-tooltip="<?= __('Add to Do Not Rent List') ?>" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium w-fit"><?= __('Add Entry') ?></a>
     <?php endif; ?>
 </div>
@@ -15,7 +16,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
     <?php else: ?>
         <?php
         $showActions = false;
-        if (can('resources.edit') || can('resources.delete')) {
+        if (can('dnr.edit') || can('dnr.delete')) {
             foreach ($entries as $entry) {
                 $canModifyEntry = $user !== null && can_modify_resource($entry, $user);
                 if ($canModifyEntry) { $showActions = true; break; }
@@ -26,7 +27,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
             <?php foreach ($entries as $entry): ?>
                 <div class="p-4 space-y-2">
                     <div class="text-sm font-medium text-gray-800 break-words"><?= h($entry['name']) ?></div>
-                    <?php if ($canSeeSensitiveIdOrComment): ?>
+                    <?php if ($canViewId): ?>
                         <div class="text-sm text-gray-600">
                             <span class="text-gray-500"><?= __('ID') ?>:</span>
                             <?php if (!empty($entry['id_file_path'])): ?>
@@ -38,6 +39,8 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                                 <span class="text-gray-400 ml-1">—</span>
                             <?php endif; ?>
                         </div>
+                    <?php endif; ?>
+                    <?php if ($canViewComments): ?>
                         <div class="text-sm text-gray-600 whitespace-pre-wrap break-words"><span class="text-gray-500"><?= __('Comment') ?>:</span> <?php if (!empty($entry['comment'])): ?><?= h($entry['comment']) ?><?php else: ?><span class="text-gray-400">—</span><?php endif; ?></div>
                     <?php endif; ?>
                     <div class="text-sm text-gray-600 break-words"><span class="text-gray-500"><?= __('Added by') ?>:</span> <?= h($entry['created_by_name']) ?></div>
@@ -49,11 +52,11 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                     </div>
                     <div class="flex flex-wrap gap-3 pt-1">
                         <?php $canModifyEntry = $user !== null && can_modify_resource($entry, $user); ?>
-                        <?php if ((can('resources.edit') || can('resources.delete')) && $canModifyEntry): ?>
-                            <?php if (can('resources.edit')): ?>
+                        <?php if ((can('dnr.edit') || can('dnr.delete')) && $canModifyEntry): ?>
+                            <?php if (can('dnr.edit')): ?>
                                 <a href="/do-not-rent/<?= (int)$entry['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
                             <?php endif; ?>
-                            <?php if (can('resources.delete')): ?>
+                            <?php if (can('dnr.delete')): ?>
                                 <form method="POST" action="/do-not-rent/<?= (int)$entry['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this Do Not Rent entry?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                     <button type="submit" class="text-red-700 dark:text-red-400 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>
@@ -70,8 +73,10 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Name') ?></th>
-                        <?php if ($canSeeSensitiveIdOrComment): ?>
+                        <?php if ($canViewId): ?>
                             <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('ID') ?></th>
+                        <?php endif; ?>
+                        <?php if ($canViewComments): ?>
                             <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Comment') ?></th>
                         <?php endif; ?>
                         <th class="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase"><?= __('Added by') ?></th>
@@ -83,7 +88,7 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                     <?php foreach ($entries as $entry): ?>
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 text-sm font-medium text-gray-800"><?= h($entry['name']) ?></td>
-                            <?php if ($canSeeSensitiveIdOrComment): ?>
+                            <?php if ($canViewId): ?>
                                 <td class="px-6 py-4 text-sm text-gray-600">
                                     <?php if (!empty($entry['id_file_path'])): ?>
                                         <div class="flex flex-wrap items-center gap-2">
@@ -94,6 +99,8 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                                         <span class="text-gray-400">—</span>
                                     <?php endif; ?>
                                 </td>
+                            <?php endif; ?>
+                            <?php if ($canViewComments): ?>
                                 <td class="px-6 py-4 text-sm text-gray-600 whitespace-pre-wrap"><?php if (!empty($entry['comment'])): ?><?= h($entry['comment']) ?><?php else: ?><span class="text-gray-400">—</span><?php endif; ?></td>
                             <?php endif; ?>
                             <td class="px-6 py-4 text-sm text-gray-600"><?= h($entry['created_by_name']) ?></td>
@@ -105,11 +112,11 @@ $canSeeSensitiveIdOrComment = $user !== null && (is_admin_user($user) || has_rol
                             </td>
 <?php if ($showActions): ?>                            <td class="px-6 py-4 space-x-2">
                                 <?php $canModifyEntry = $user !== null && can_modify_resource($entry, $user); ?>
-                                <?php if ((can('resources.edit') || can('resources.delete')) && $canModifyEntry): ?>
-                                    <?php if (can('resources.edit')): ?>
+                                <?php if ((can('dnr.edit') || can('dnr.delete')) && $canModifyEntry): ?>
+                                    <?php if (can('dnr.edit')): ?>
                                         <a href="/do-not-rent/<?= (int)$entry['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
                                     <?php endif; ?>
-                                    <?php if (can('resources.delete')): ?>
+                                    <?php if (can('dnr.delete')): ?>
                                         <form method="POST" action="/do-not-rent/<?= (int)$entry['id'] ?>/delete" class="inline" data-confirm="<?= __('Delete this Do Not Rent entry?') ?>">
                                             <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                             <button type="submit" class="text-red-700 dark:text-red-400 hover:underline text-sm" data-tooltip="<?= __('Delete this item permanently') ?>"><?= __('Delete') ?></button>

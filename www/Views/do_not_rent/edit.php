@@ -6,10 +6,11 @@
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Name') ?> <span class="text-red-500">*</span></label>
             <input type="text" name="name" value="<?= h($entry['name']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required maxlength="255">
         </div>
-        <?php $canSeeSensitiveIdOrComment = $canSeeSensitiveIdOrComment ?? (isset($user) && (is_admin_user($user) || has_role($user, 'landlord'))); ?>
+        <?php $canViewId = !empty($canViewId); $canViewComments = !empty($canViewComments); ?>
+        <?php if ($canViewId): ?>
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('ID Upload') ?></label>
-            <?php if (!empty($entry['id_file_path']) && $canSeeSensitiveIdOrComment): ?>
+            <?php if (!empty($entry['id_file_path'])): ?>
                 <p class="text-xs text-gray-600 mb-2">
                     <?= __('Current file:') ?>
                     <a href="/do-not-rent/<?= (int)$entry['id'] ?>/download" class="text-blue-600 hover:underline"><?= h($entry['original_name'] ?? basename((string)$entry['id_file_path'])) ?></a>
@@ -18,13 +19,14 @@
                     <input type="checkbox" name="remove_id_file" value="1" class="mr-2">
                     <?= __('Remove current ID file') ?>
                 </label>
-            <?php elseif (!empty($entry['id_file_path']) && !$canSeeSensitiveIdOrComment): ?>
-                <p class="mb-2 text-xs text-gray-500"><?= __('An ID file is on file. Only administrators and landlords can view or download it.') ?></p>
             <?php endif; ?>
             <input type="file" name="id_file" accept="image/*,.pdf,.heic,.heif" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
             <p class="text-xs text-gray-400 mt-1"><?= __('Optional. Upload a new image or PDF to replace the current file. Max 10 MB.') ?></p>
         </div>
-        <?php if ($canSeeSensitiveIdOrComment): ?>
+        <?php elseif (!empty($entry['id_file_path'])): ?>
+            <p class="mb-4 text-xs text-gray-500"><?= __('An ID file is on file.') ?></p>
+        <?php endif; ?>
+        <?php if ($canViewComments): ?>
             <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Comment') ?></label>
                 <textarea name="comment" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" maxlength="5000"><?= h($entry['comment'] ?? '') ?></textarea>

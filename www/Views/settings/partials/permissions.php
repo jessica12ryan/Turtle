@@ -85,6 +85,12 @@
             'guest_chats.archive' => 'Archive Guest Chats',
             'guest_chats.restore' => 'Restore Guest Chats',
             'guest_chats.delete' => 'Delete Guest Chats',
+            'dnr.access' => 'View DNR List',
+            'dnr.create' => 'Add DNR Entry',
+            'dnr.edit' => 'Edit DNR Entry',
+            'dnr.delete' => 'Delete DNR Entry',
+            'dnr.view_id' => 'View/Download ID',
+            'dnr.view_comments' => 'View Comments',
         ];
 
         $groupOverrides = [
@@ -95,6 +101,7 @@
             'ai_assistant' => 'AI Assistant',
             'guest_chats' => 'Guest Chats',
             'preventive_maintenance' => 'Preventive Maintenance',
+            'dnr' => 'Do Not Rent List',
         ];
 
         $hiddenTenantPerms = [
@@ -121,6 +128,12 @@
             'guest_chats.archive',
             'guest_chats.restore',
             'guest_chats.delete',
+            'dnr.access',
+            'dnr.create',
+            'dnr.edit',
+            'dnr.delete',
+            'dnr.view_id',
+            'dnr.view_comments',
         ];
 
         $hiddenMaintenancePerms = [

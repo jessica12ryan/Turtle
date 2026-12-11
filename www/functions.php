@@ -1224,6 +1224,7 @@ function defaultPermissions(): array
             'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
             'applications.view', 'applications.edit', 'applications.archive', 'applications.restore',
             'guest_chats.access', 'guest_chats.archive', 'guest_chats.restore',
+            'dnr.access', 'dnr.create', 'dnr.edit', 'dnr.delete', 'dnr.view_id', 'dnr.view_comments',
         ],
         'property_manager' => [
             'home.access',
@@ -1241,6 +1242,7 @@ function defaultPermissions(): array
             'rents.access', 'rents.payments.create',
             'applications.view', 'applications.edit',
             'guest_chats.access',
+            'dnr.access', 'dnr.create',
         ],
         'maintenance' => [
             'home.access',
@@ -1285,6 +1287,7 @@ function tenantNeverPermissions(): array
         'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
         'applications.view', 'applications.edit', 'applications.archive', 'applications.restore', 'applications.delete',
         'guest_chats.access', 'guest_chats.archive', 'guest_chats.restore', 'guest_chats.delete',
+        'dnr.access', 'dnr.create', 'dnr.edit', 'dnr.delete', 'dnr.view_id', 'dnr.view_comments',
     ];
 }
 
