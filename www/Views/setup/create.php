@@ -230,7 +230,15 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div class="mb-4">
+                <label for="mail_auth_mode" class="block text-sm font-medium text-gray-700 mb-1"><?= __('Authentication Method') ?></label>
+                <select id="mail_auth_mode" name="mail_auth_mode" data-action="toggleMailAuth" class="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <option value="password" <?= old('mail_auth_mode', $mailOauth['mail_auth_mode'] ?? 'password') === 'password' ? 'selected' : '' ?>><?= __('Password') ?></option>
+                    <option value="oauth2" <?= old('mail_auth_mode', $mailOauth['mail_auth_mode'] ?? '') === 'oauth2' ? 'selected' : '' ?>><?= __('OAuth2 (Google)') ?></option>
+                </select>
+            </div>
+
+            <div id="mail-password-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 <div>
                     <label for="mail_username" class="block text-sm font-medium text-gray-700 mb-1"><?= __('SMTP Username') ?></label>
                     <input type="text" name="mail_username" id="mail_username" value="<?= old('mail_username', '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="off">
@@ -238,6 +246,40 @@
                 <div>
                     <label for="mail_password" class="block text-sm font-medium text-gray-700 mb-1"><?= __('SMTP Password') ?></label>
                     <input type="password" name="mail_password" id="mail_password" value="<?= old('mail_password', '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="off">
+                </div>
+            </div>
+
+            <div id="mail-oauth-fields" class="mb-4 hidden">
+                <p class="text-xs text-gray-500 mb-3"><?= __('Create a Google Cloud OAuth client with the Gmail API scope, then add the redirect URI below to it.') ?></p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="mail_oauth_client_id" class="block text-sm font-medium text-gray-700 mb-1"><?= __('Google Client ID') ?></label>
+                        <input type="text" name="mail_oauth_client_id" id="mail_oauth_client_id" value="<?= old('mail_oauth_client_id', $mailOauth['mail_oauth_client_id'] ?? '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="mail_oauth_client_secret" class="block text-sm font-medium text-gray-700 mb-1"><?= __('Google Client Secret') ?></label>
+                        <input type="password" name="mail_oauth_client_secret" id="mail_oauth_client_secret" value="<?= old('mail_oauth_client_secret', $mailOauth['mail_oauth_client_secret'] ?? '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="mail_oauth_email" class="block text-sm font-medium text-gray-700 mb-1"><?= __('Gmail Address') ?></label>
+                        <input type="email" name="mail_oauth_email" id="mail_oauth_email" value="<?= old('mail_oauth_email', $mailOauth['mail_oauth_email'] ?? '') ?>" placeholder="you@gmail.com" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="mail_oauth_refresh_token" class="block text-sm font-medium text-gray-700 mb-1"><?= __('Refresh Token (optional)') ?></label>
+                        <input type="password" name="mail_oauth_refresh_token" id="mail_oauth_refresh_token" value="<?= old('mail_oauth_refresh_token', $mailOauth['mail_oauth_refresh_token'] ?? '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="off">
+                        <p class="text-xs text-gray-400 mt-1"><?= __('Paste a token generated outside Turtle instead of using the Connect button.') ?></p>
+                    </div>
+                </div>
+                <div class="mt-3 p-3 bg-gray-50 rounded-lg">
+                    <p class="text-xs font-medium text-gray-500 mb-1"><?= __('Redirect URI') ?></p>
+                    <code class="text-xs text-gray-700 break-all"><?= h($mailOauthRedirectUri ?? '') ?></code>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 mt-3">
+                    <button type="submit" formaction="/setup/google/connect" formmethod="POST" formnovalidate class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 font-medium text-sm"><?= __('Connect with Google') ?></button>
+                    <?php if (!empty($mailOauthConnected)): ?>
+                        <span class="text-sm text-green-700 font-medium"><?= __('Gmail OAuth2 is connected.') ?></span>
+                        <button type="submit" formaction="/setup/google/disconnect" formmethod="POST" formnovalidate class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 font-medium text-sm"><?= __('Disconnect Google') ?></button>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -459,9 +501,13 @@ document.getElementById('restore-btn').addEventListener('click', function(e) {
 });
 
 // Prevent double-click on finish button
-document.getElementById('setup-form').addEventListener('submit', function() {
+document.getElementById('setup-form').addEventListener('submit', function(e) {
     var mode = document.querySelector('input[name="setup_mode"]:checked').value;
     if (mode === 'restore') return; // handled above
+    var submitter = e.submitter;
+    if (submitter && submitter.id !== 'finish-btn') {
+        return;
+    }
     var btn = document.getElementById('finish-btn');
     if (btn.disabled) return false;
     btn.disabled = true;
@@ -469,11 +515,25 @@ document.getElementById('setup-form').addEventListener('submit', function() {
     document.getElementById('finish-spinner').classList.remove('hidden');
 });
 
+function toggleMailAuth() {
+    var modeEl = document.getElementById('mail_auth_mode');
+    if (!modeEl) return;
+    var mode = modeEl.value;
+    var pw = document.getElementById('mail-password-fields');
+    var oauth = document.getElementById('mail-oauth-fields');
+    if (pw) pw.classList.toggle('hidden', mode !== 'password');
+    if (oauth) oauth.classList.toggle('hidden', mode !== 'oauth2');
+}
+toggleMailAuth();
+
 // Handle validation error redirect — show step 3 so errors are visible
 (function() {
     var hasErrors = <?= !empty($_SESSION['_errors']) ? 'true' : 'false' ?>;
+    var startStep = <?= (int)($startStep ?? 1) ?>;
     if (hasErrors) {
         showStep(3);
+    } else if (startStep > 1 && startStep <= totalSteps) {
+        showStep(startStep);
     }
 })();
 

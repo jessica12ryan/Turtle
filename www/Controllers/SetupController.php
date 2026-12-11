@@ -27,9 +27,50 @@ class SetupController
         }
         $tzByCountry['generic'] = \DateTimeZone::listIdentifiers(\DateTimeZone::UTC);
 
+        $draft = (array)($_SESSION['setup_draft'] ?? []);
+        if (!empty($draft) && empty($_SESSION['_old'])) {
+            $_SESSION['_old'] = $draft;
+        }
+        $startStep = (int)($_GET['step'] ?? ($_SESSION['setup_draft_step'] ?? 1));
+        if ($startStep < 1 || $startStep > 5) {
+            $startStep = 1;
+        }
+        unset($_SESSION['setup_draft_step']);
+
+        $mailOauthConnected = \App\Core\GoogleOAuth::isConnected();
+        $mailOauthRedirectUri = \App\Core\GoogleOAuth::redirectUri();
+        $mailOauth = [
+            'mail_auth_mode' => 'password',
+            'mail_oauth_client_id' => '',
+            'mail_oauth_client_secret' => '',
+            'mail_oauth_email' => '',
+            'mail_oauth_refresh_token' => '',
+        ];
+        try {
+            $rows = \App\Core\Database::fetchAll(
+                "SELECT `key`, `value` FROM settings WHERE `key` IN ('mail_auth_mode','mail_oauth_client_id','mail_oauth_client_secret','mail_oauth_email','mail_oauth_refresh_token')"
+            );
+            foreach ($rows as $row) {
+                $k = (string)($row['key'] ?? '');
+                if (array_key_exists($k, $mailOauth)) {
+                    $mailOauth[$k] = (string)($row['value'] ?? '');
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fresh setup - DB/settings may be unavailable.
+        }
+
         $view = new View();
         $view->layout('layouts/guest', ['title' => 'Setup']);
-        $view->render('setup/create', compact('timezones', 'selectedTz', 'tzByCountry'));
+        $view->render('setup/create', compact(
+            'timezones',
+            'selectedTz',
+            'tzByCountry',
+            'startStep',
+            'mailOauthConnected',
+            'mailOauthRedirectUri',
+            'mailOauth'
+        ));
     }
 
     public function store(): void
@@ -180,13 +221,49 @@ class SetupController
             \App\Core\Telemetry::setEnabled(isset($_POST['telemetry_enabled']) && $_POST['telemetry_enabled'] === '1');
 
             // Save mail settings
-            $mailKeys = ['mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name'];
-            foreach ($mailKeys as $key) {
-                $value = $_POST[$key] ?? '';
+            $mailAuthMode = (string)($_POST['mail_auth_mode'] ?? 'password');
+            if (!in_array($mailAuthMode, ['password', 'oauth2'], true)) {
+                $mailAuthMode = 'password';
+            }
+
+            $mail = [
+                'mail_host' => (string)($_POST['mail_host'] ?? 'mailpit'),
+                'mail_port' => (string)($_POST['mail_port'] ?? '1025'),
+                'mail_username' => (string)($_POST['mail_username'] ?? ''),
+                'mail_password' => (string)($_POST['mail_password'] ?? ''),
+                'mail_from_address' => (string)($_POST['mail_from_address'] ?? 'noreply@turtleapp.com'),
+                'mail_from_name' => (string)($_POST['mail_from_name'] ?? 'Turtle'),
+                'mail_auth_mode' => $mailAuthMode,
+                'mail_oauth_client_id' => trim((string)($_POST['mail_oauth_client_id'] ?? '')),
+                'mail_oauth_client_secret' => trim((string)($_POST['mail_oauth_client_secret'] ?? '')),
+                'mail_oauth_email' => trim((string)($_POST['mail_oauth_email'] ?? '')),
+                'mail_oauth_refresh_token' => trim((string)($_POST['mail_oauth_refresh_token'] ?? '')),
+            ];
+
+            if ($mail['mail_auth_mode'] === 'oauth2' && $mail['mail_oauth_email'] === '' && $mail['mail_username'] !== '') {
+                $mail['mail_oauth_email'] = trim($mail['mail_username']);
+            }
+
+            foreach ($mail as $key => $value) {
+                // Never blank out stored OAuth secrets when the form is saved without
+                // retyping them (e.g. after a Google connect round-trip).
+                if (in_array($key, ['mail_oauth_client_secret', 'mail_oauth_refresh_token'], true) && $value === '') {
+                    continue;
+                }
                 Database::execute(
                     "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
                     [$key, $value, $value]
                 );
+            }
+
+            $newRefreshToken = $mail['mail_oauth_refresh_token'];
+            if ($newRefreshToken !== '') {
+                foreach (['mail_oauth_access_token', 'mail_oauth_expires_at'] as $key) {
+                    Database::execute(
+                        "INSERT INTO settings (`key`, `value`) VALUES (?, '') ON DUPLICATE KEY UPDATE `value` = ''",
+                        [$key]
+                    );
+                }
             }
 
             // Ensure app version is present after setup (e.g. after a data reset
@@ -198,6 +275,8 @@ class SetupController
                     [$appVersion, $appVersion]
                 );
             }
+
+            unset($_SESSION['setup_draft'], $_SESSION['setup_draft_step'], $_SESSION['oauth_google_state'], $_SESSION['oauth_google_return']);
 
             Auth::instance()->login($_POST['email'], $_POST['password']);
             redirect('/home');

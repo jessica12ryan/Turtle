@@ -372,7 +372,11 @@ try {
 
 // Boot check: redirect to setup if no admin or landlord user exists
 $needsSetup = !setup_is_complete();
-if ($needsSetup && !str_starts_with($requestUri, '/setup')) {
+if (
+    $needsSetup
+    && !str_starts_with($requestUri, '/setup')
+    && $requestUri !== '/oauth/google/callback'
+) {
     redirect('/setup');
 }
 
@@ -637,8 +641,10 @@ $router->post('/settings/test-mail', 'SettingsController@testMail', ['auth', 'ro
 
 // Gmail OAuth2 (XOAUTH2) for SMTP
 $router->get('/oauth/google/connect', 'OAuthController@googleConnect', ['auth', 'role:admin']);
-$router->get('/oauth/google/callback', 'OAuthController@googleCallback', ['auth', 'role:admin']);
+$router->get('/oauth/google/callback', 'OAuthController@googleCallback');
 $router->post('/oauth/google/disconnect', 'OAuthController@googleDisconnect', ['auth', 'role:admin']);
+$router->post('/setup/google/connect', 'OAuthController@googleConnectFromSetup');
+$router->post('/setup/google/disconnect', 'OAuthController@googleDisconnectFromSetup');
 $router->post('/settings/update-channel', 'SettingsController@setUpdateChannel', ['auth', 'role:admin']);
 $router->post('/settings/telemetry', 'SettingsController@saveTelemetry', ['auth', 'role:admin']);
 $router->post('/settings/permissions', 'SettingsController@savePermissions', ['auth', 'role:admin']);
