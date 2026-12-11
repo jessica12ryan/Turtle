@@ -25,6 +25,11 @@ docker compose -f docker-compose.test.yml run --rm test
 docker compose -f docker-compose.e2e.yml run --rm playwright
 ```
 
+**Important test hygiene**
+
+- Never run a test on a pre-existing test volume or container because it will fail. Always tear down and start fresh each time you test (the test scripts do this by default).
+- Run default and custom permissions tests only after the E2E test has run. Never rerun permissions tests on a reused/dirty stack; tear down and start fresh instead.
+
 ### When asked to "run the tests" or "do all the testing"
 
 1. Run `./scripts/test.sh` from the repository root.
