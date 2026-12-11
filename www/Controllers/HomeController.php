@@ -123,7 +123,9 @@ class HomeController
         // role reaching here is staff. Link to Settings only for admins.
         if (!\App\Core\Telemetry::isEnabled()) {
             $alerts['critical'][] = [
-                'msg' => 'Sharing telemetry data is turned off. Turn it on to help with development.',
+                'msg' => $isAdmin
+                    ? 'Sharing telemetry data is turned off. Turn it on to help with development.'
+                    : 'Sharing telemetry data is turned off. Ask your admin to turn it on to help with development.',
             ] + ($isAdmin ? ['link' => '/settings?tab=updates'] : []);
         }
 
@@ -223,18 +225,40 @@ class HomeController
                         OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles,''), ' ', ''))){$staffScopeSql}",
                 $staffScopeParams
             );
-            if (!$propertyManagerCount || $propertyManagerCount['cnt'] === 0) {
+            $hasPropertyManager = $propertyManagerCount && (int)$propertyManagerCount['cnt'] > 0;
+
+            $show = $isAdmin ? !$hasPropertyManager : true;
+            if ($show) {
+                $severity = 'critical';
+                if ($isAdmin) {
+                    $severity = 'warning';
+                    if (has_role($user, 'landlord')) {
+                        $otherLandlords = Database::fetch(
+                            "SELECT COUNT(*) as cnt FROM users WHERE role = 'landlord' AND archived_at IS NULL AND id != ?",
+                            [(int)$user['id']]
+                        );
+                        if (!$otherLandlords || (int)$otherLandlords['cnt'] === 0) {
+                            $severity = 'critical';
+                        }
+                    }
+                }
+
                 $noPropertyManagerAlert = ['msg' => 'No property managers exist. Invite property managers or assign yourself one as a secondary role.'];
                 if (can('staff.create')) {
                     $noPropertyManagerAlert['links'] = [['label' => __('View Staff'), 'href' => '/staff']];
                 }
-                $alerts['critical'][] = $noPropertyManagerAlert;
+                $alerts[$severity][] = $noPropertyManagerAlert;
             }
         }
 
         if ($accessiblePropertyCount === 0) {
-            $noPropertiesAlert = ['msg' => 'No properties exist. Create one to get started.'];
-            if (can('properties.create')) {
+            $isPmOrMaintenance = has_role($user, 'property_manager') || has_role($user, 'maintenance');
+            $noPropertiesAlert = [
+                'msg' => $isPmOrMaintenance
+                    ? 'No properties exist. Ask the landlord to add properties.'
+                    : 'No properties exist. Create one to get started.',
+            ];
+            if (!$isPmOrMaintenance && can('properties.create')) {
                 $noPropertiesAlert['link'] = '/properties/create';
             }
             $alerts[$isAdmin ? 'warning' : 'critical'][] = $noPropertiesAlert;
@@ -274,7 +298,11 @@ class HomeController
             if (can('tenants.create')) {
                 $noTenantsAlert['link'] = '/tenants/create';
             }
-            $alerts[$isAdmin ? 'warning' : 'critical'][] = $noTenantsAlert;
+            $tenantSeverity = 'critical';
+            if ($isAdmin || (has_role($user, 'landlord') && !has_role($user, 'property_manager'))) {
+                $tenantSeverity = 'warning';
+            }
+            $alerts[$tenantSeverity][] = $noTenantsAlert;
         }
 
         $openTicketCount = Database::fetch(
