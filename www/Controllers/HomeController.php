@@ -182,11 +182,6 @@ class HomeController
                 $alerts['critical'][] = ['msg' => 'No landlord account exists. Create one to manage properties.', 'link' => '/staff/create'];
             }
 
-            $lastBackup = Database::fetch("SELECT MAX(created_at) as last FROM documents LIMIT 1");
-            if (!$lastBackup || !$lastBackup['last']) {
-                $alerts['warning'][] = ['msg' => 'No documents have been uploaded yet.', 'link' => '/leases/create'];
-            }
-
             $archivedProperties = Database::fetch("SELECT COUNT(*) as cnt FROM properties WHERE archived_at IS NOT NULL");
             if ($archivedProperties && $archivedProperties['cnt'] > 0) {
                 $alerts['warning'][] = ['msg' => $archivedProperties['cnt'] . ' archived propert' . ($archivedProperties['cnt'] > 1 ? 'ies' : 'y') . ' exist. Consider permanent cleanup.', 'link' => '/properties'];
@@ -206,6 +201,37 @@ class HomeController
         $accessiblePropertyIds = accessible_property_ids($user);
         $propertyIdList = implode(',', $accessiblePropertyIds) ?: '0';
         $accessiblePropertyCount = count($accessiblePropertyIds);
+
+        if ($isAdmin || has_role($user, 'landlord')) {
+            $staffScopeSql = '';
+            $staffScopeParams = [];
+            if (!$isAdmin) {
+                $companyIds = user_company_ids((int)$user['id']);
+                $scopeClauses = [];
+                if ($companyIds !== []) {
+                    $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
+                    $scopeClauses[] = "EXISTS (SELECT 1 FROM company_user cu WHERE cu.user_id = users.id AND cu.company_id IN ({$placeholders}))";
+                    $staffScopeParams = array_merge($staffScopeParams, $companyIds);
+                }
+                $scopeClauses[] = "EXISTS (SELECT 1 FROM properties p WHERE p.property_manager_id = users.id AND p.id IN ({$propertyIdList}) AND p.archived_at IS NULL)";
+                $staffScopeSql = ' AND (' . implode(' OR ', $scopeClauses) . ')';
+            }
+            $staffCount = Database::fetch(
+                "SELECT COUNT(*) as cnt FROM users
+                 WHERE archived_at IS NULL
+                   AND (role IN ('property_manager','maintenance')
+                        OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles,''), ' ', ''))
+                        OR FIND_IN_SET('maintenance', REPLACE(COALESCE(secondary_roles,''), ' ', ''))){$staffScopeSql}",
+                $staffScopeParams
+            );
+            if (!$staffCount || $staffCount['cnt'] === 0) {
+                $noStaffAlert = ['msg' => 'No staff members exist. Invite property managers or maintenance staff.'];
+                if (can('staff.create')) {
+                    $noStaffAlert['link'] = '/staff/create';
+                }
+                $alerts['warning'][] = $noStaffAlert;
+            }
+        }
 
         if ($accessiblePropertyCount === 0) {
             $noPropertiesAlert = ['msg' => 'No properties exist. Create one to get started.'];
@@ -266,36 +292,6 @@ class HomeController
             $alerts['warning'][] = $openTicketsAlert;
         }
 
-        if ($isAdmin || has_role($user, 'landlord')) {
-            $staffScopeSql = '';
-            $staffScopeParams = [];
-            if (!$isAdmin) {
-                $companyIds = user_company_ids((int)$user['id']);
-                $scopeClauses = [];
-                if ($companyIds !== []) {
-                    $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
-                    $scopeClauses[] = "EXISTS (SELECT 1 FROM company_user cu WHERE cu.user_id = users.id AND cu.company_id IN ({$placeholders}))";
-                    $staffScopeParams = array_merge($staffScopeParams, $companyIds);
-                }
-                $scopeClauses[] = "EXISTS (SELECT 1 FROM properties p WHERE p.property_manager_id = users.id AND p.id IN ({$propertyIdList}) AND p.archived_at IS NULL)";
-                $staffScopeSql = ' AND (' . implode(' OR ', $scopeClauses) . ')';
-            }
-            $staffCount = Database::fetch(
-                "SELECT COUNT(*) as cnt FROM users
-                 WHERE archived_at IS NULL
-                   AND (role IN ('property_manager','maintenance')
-                        OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles,''), ' ', ''))
-                        OR FIND_IN_SET('maintenance', REPLACE(COALESCE(secondary_roles,''), ' ', ''))){$staffScopeSql}",
-                $staffScopeParams
-            );
-            if (!$staffCount || $staffCount['cnt'] === 0) {
-                $noStaffAlert = ['msg' => 'No staff members exist. Invite property managers or maintenance staff.'];
-                if (can('staff.create')) {
-                    $noStaffAlert['link'] = '/staff/create';
-                }
-                $alerts['warning'][] = $noStaffAlert;
-            }
-        }
 
         $isMaintenanceOnly = has_role($user, 'maintenance')
             && !is_admin_user($user)

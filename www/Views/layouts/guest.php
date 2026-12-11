@@ -32,6 +32,7 @@
         .dark body { background-color: #0f172a; color: #e2e8f0; }
 
         .dark .bg-white { background-color: #1e293b !important; }
+        .dark .bg-gray-50 { background-color: #0f172a !important; }
         .dark .bg-gray-100 { background-color: #0f172a !important; }
 
         .dark .text-gray-800 { color: #f1f5f9 !important; }
