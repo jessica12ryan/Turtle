@@ -287,29 +287,11 @@ class HomeController
             }
         }
 
-        $tenantCount = Database::fetch(
-            "SELECT COUNT(*) as cnt FROM users u
-             JOIN property_tenant pt ON pt.tenant_id = u.id
-             WHERE pt.property_id IN ({$propertyIdList})
-               AND pt.moved_out_at IS NULL AND u.archived_at IS NULL"
-        );
         $isMaintenanceOnly = has_role($user, 'maintenance')
             && !is_admin_user($user)
             && !has_role($user, 'landlord')
             && !is_property_manager_user($user)
             && !is_tenant_user($user);
-
-        if (!$isMaintenanceOnly && (!$tenantCount || $tenantCount['cnt'] === 0)) {
-            $noTenantsAlert = ['msg' => 'No tenants exist. Add tenants to your properties.'];
-            if (can('tenants.create')) {
-                $noTenantsAlert['link'] = '/tenants/create';
-            }
-            $tenantSeverity = 'critical';
-            if ($isAdmin || (has_role($user, 'landlord') && !has_role($user, 'property_manager'))) {
-                $tenantSeverity = 'warning';
-            }
-            $alerts[$tenantSeverity][] = $noTenantsAlert;
-        }
 
         $openTicketCount = Database::fetch(
             "SELECT COUNT(*) as cnt FROM tickets
