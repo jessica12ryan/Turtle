@@ -824,6 +824,18 @@ class SettingsController
         redirect('/settings?tab=general');
     }
 
+    /**
+     * Directories whose contents are removed during a full "Everything" reset.
+     * @return list<string>
+     */
+    protected function resetUploadRoots(): array
+    {
+        return [
+            base_path('www/assets/uploads/logo'),
+            base_path('storage/uploads'),
+        ];
+    }
+
     public function reset(): void
     {
         if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
@@ -835,42 +847,47 @@ class SettingsController
         $resetAll = !empty($_POST['reset_all']);
 
         if ($resetAll) {
-            Database::execute("DELETE FROM documents WHERE 1=1", []);
-            Database::execute("DELETE FROM ticket_comments WHERE 1=1", []);
-            Database::execute("DELETE FROM tickets WHERE 1=1", []);
-            Database::execute("DELETE FROM leases WHERE 1=1", []);
-            Database::execute("DELETE FROM property_tenant WHERE 1=1", []);
-            Database::execute("DELETE FROM properties WHERE 1=1", []);
-            Database::execute("DELETE FROM company_user WHERE 1=1", []);
-            Database::execute("DELETE FROM companies WHERE 1=1", []);
-            Database::execute("DELETE FROM resources WHERE 1=1", []);
-            Database::execute("DELETE FROM notifications WHERE 1=1", []);
-            Database::execute("DELETE FROM password_reset_tokens WHERE 1=1", []);
-            Database::execute("DELETE FROM sessions WHERE 1=1", []);
-            Database::execute("DELETE FROM property_photos WHERE 1=1", []);
-            Database::execute("DELETE FROM activity_logs WHERE 1=1", []);
-            // Reset all user-configurable settings (setup re-creates what it needs)
-            $settingsKeys = ['site_name', 'site_url', 'logo_path', 'timezone', 'ntp_server', 'default_country', 'default_language', 'openai_api_key', 'ai_assistant_enabled', 'ai_provider', 'ai_model', 'anthropic_api_key', 'gemini_api_key', 'openrouter_api_key', 'opencode_api_key', 'opencode_base_url', 'opencode_server_password', 'opencode_server_base_url', 'log_level', 'mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name'];
-            $placeholders = implode(',', array_fill(0, count($settingsKeys), '?'));
-            Database::execute("DELETE FROM settings WHERE `key` IN ({$placeholders})", $settingsKeys);
-            // Reset permissions to "Use defaults"
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('permissions_mode', 'default') ON DUPLICATE KEY UPDATE `value` = 'default'",
-                []
-            );
-            Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
-
-            Database::execute("DELETE FROM users WHERE 1=1", []);
-
-            // Remove uploaded logo from filesystem
-            $logoDir = base_path('www/assets/uploads/logo/');
-            if (is_dir($logoDir)) {
-                array_map('unlink', glob($logoDir . '*'));
-                rmdir($logoDir);
+            // Best-effort file cleanup for all uploaded data.
+            foreach ($this->resetUploadRoots() as $root) {
+                if (!is_dir($root)) {
+                    continue;
+                }
+                $iterator = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+                    \RecursiveIteratorIterator::CHILD_FIRST
+                );
+                foreach ($iterator as $file) {
+                    $path = $file->getPathname();
+                    if ($file->isDir()) {
+                        @rmdir($path);
+                    } else {
+                        @unlink($path);
+                    }
+                }
+                @rmdir($root);
             }
 
-            session_unset();
-            session_destroy();
+            // Wipe all table data. FK checks are disabled so this stays correct as
+            // tables are added/removed without needing to maintain a delete order.
+            $pdo = Database::instance()->getConnection();
+            $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+            try {
+                $tables = Database::fetchAll('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"');
+                foreach ($tables as $row) {
+                    $table = (string)array_values($row)[0];
+                    if ($table === '') {
+                        continue;
+                    }
+                    Database::execute("DELETE FROM `{$table}`");
+                }
+            } finally {
+                $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+            }
+
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_unset();
+                session_destroy();
+            }
             $_SESSION = [];
 
             redirect('/setup');
