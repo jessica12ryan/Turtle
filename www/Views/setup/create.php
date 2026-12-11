@@ -134,12 +134,6 @@
                 <p class="text-xs text-gray-400 mt-1"><?= __('Recommended: 200x50px PNG, JPEG, or GIF.') ?></p>
             </div>
 
-            <div class="mb-4">
-                <label for="ntp_server" class="block text-sm font-medium text-gray-700 mb-1"><?= __('NTP Server') ?></label>
-                <input type="text" name="ntp_server" id="ntp_server" value="<?= old('ntp_server', 'time.gov') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
-                <p class="text-xs text-gray-400 mt-1"><?= __('Used for time sync. Default: time.gov') ?></p>
-            </div>
-
             <div class="flex justify-end mt-6">
                 <button type="button" data-action="nextStep" class="bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 font-medium"><?= __('Next →') ?></button>
             </div>
@@ -174,6 +168,12 @@
                         <option value="<?= $tz ?>" <?= $tz === (old('timezone', $selectedTz)) ? 'selected' : '' ?>><?= $tz ?></option>
                     <?php endforeach; ?>
                 </select>
+            </div>
+
+            <div class="mb-4">
+                <label for="ntp_server" class="block text-sm font-medium text-gray-700 mb-1"><?= __('NTP Server') ?></label>
+                <input type="text" name="ntp_server" id="ntp_server" value="<?= old('ntp_server', 'time.gov') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                <p class="text-xs text-gray-400 mt-1"><?= __('Used for time sync. Default: time.gov') ?></p>
             </div>
 
             <div class="flex justify-between mt-6">
