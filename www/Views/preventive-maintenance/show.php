@@ -1,5 +1,6 @@
 <?php
 $canEdit = can('preventive_maintenance.edit');
+$canLogService = can('preventive_maintenance.service_update');
 $canArchive = can('preventive_maintenance.archive');
 $canRestore = can('preventive_maintenance.restore');
 $isArchived = !empty($item['archived_at']);
@@ -82,7 +83,7 @@ $isOverdue = !$isArchived && $next !== '' && $next < date('Y-m-d');
     </div>
 
     <div class="lg:col-span-2 space-y-6">
-        <?php if ($canEdit && !$isArchived): ?>
+        <?php if ($canLogService && !$isArchived): ?>
             <div class="bg-white dark:bg-slate-900 rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100"><?= __('Log Service / Update') ?></h2>
                 <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/log-service" x-data="{ mode: '<?= h(old('next_mode', !empty($item['service_interval']) ? 'interval' : 'date')) ?>' }">

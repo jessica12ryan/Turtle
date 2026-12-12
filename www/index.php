@@ -494,7 +494,7 @@ $router->post('/preventive-maintenance', 'PreventiveMaintenanceController@store'
 $router->get('/preventive-maintenance/{id}', 'PreventiveMaintenanceController@show', ['auth', 'perm:preventive_maintenance.access']);
 $router->get('/preventive-maintenance/{id}/edit', 'PreventiveMaintenanceController@edit', ['auth', 'perm:preventive_maintenance.edit']);
 $router->post('/preventive-maintenance/{id}/update', 'PreventiveMaintenanceController@update', ['auth', 'perm:preventive_maintenance.edit']);
-$router->post('/preventive-maintenance/{id}/log-service', 'PreventiveMaintenanceController@logService', ['auth', 'perm:preventive_maintenance.edit']);
+$router->post('/preventive-maintenance/{id}/log-service', 'PreventiveMaintenanceController@logService', ['auth', 'perm:preventive_maintenance.service_update']);
 $router->post('/preventive-maintenance/{id}/delete', 'PreventiveMaintenanceController@archive', ['auth', 'perm:preventive_maintenance.archive']);
 $router->post('/preventive-maintenance/{id}/restore', 'PreventiveMaintenanceController@restore', ['auth', 'perm:preventive_maintenance.restore']);
 $router->post('/preventive-maintenance/{id}/hard-delete', 'PreventiveMaintenanceController@destroy', ['auth', 'perm:preventive_maintenance.delete']);

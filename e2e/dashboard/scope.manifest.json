@@ -2569,6 +2569,34 @@
         ]
       },
       {
+        "label": "preventive_maintenance.service_update",
+        "area": "landlord/preventive_maintenance.service_update",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions landlord preventive_maintenance.service_update: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord preventive_maintenance.service_update: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord preventive_maintenance.service_update: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord preventive_maintenance.service_update: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
         "label": "preventive_maintenance.archive",
         "area": "landlord/preventive_maintenance.archive",
         "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
@@ -4533,7 +4561,7 @@
       {
         "label": "preventive_maintenance.edit",
         "area": "property_manager/preventive_maintenance.edit",
-        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -4555,6 +4583,34 @@
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
             "title": "permissions property_manager preventive_maintenance.edit: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "preventive_maintenance.service_update",
+        "area": "property_manager/preventive_maintenance.service_update",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions property_manager preventive_maintenance.service_update: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager preventive_maintenance.service_update: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager preventive_maintenance.service_update: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager preventive_maintenance.service_update: custom permission unchecked denies"
           }
         ]
       },
@@ -6523,7 +6579,7 @@
       {
         "label": "preventive_maintenance.edit",
         "area": "maintenance/preventive_maintenance.edit",
-        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6545,6 +6601,34 @@
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
             "title": "permissions maintenance preventive_maintenance.edit: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "preventive_maintenance.service_update",
+        "area": "maintenance/preventive_maintenance.service_update",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions maintenance preventive_maintenance.service_update: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance preventive_maintenance.service_update: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance preventive_maintenance.service_update: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance preventive_maintenance.service_update: custom permission unchecked denies"
           }
         ]
       },
@@ -8203,6 +8287,34 @@
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
             "title": "permissions tenant preventive_maintenance.edit: tenant role cannot access"
+          }
+        ]
+      },
+      {
+        "label": "preventive_maintenance.service_update",
+        "area": "tenant/preventive_maintenance.service_update",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions tenant preventive_maintenance.service_update: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant preventive_maintenance.service_update: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant preventive_maintenance.service_update: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant preventive_maintenance.service_update: custom permission unchecked denies"
           }
         ]
       },
