@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T02:08:23.379Z",
+  "generatedAt": "2026-12-12T08:11:10.668Z",
   "runId": null,
   "runNumber": null,
   "sha": null,
@@ -7,15 +7,15 @@
   "commitMessage": null,
   "overallStatus": "passed",
   "playwright": {
-    "passed": 93,
+    "passed": 95,
     "failed": 0,
     "skipped": 0,
     "flaky": 0,
-    "total": 93,
-    "durationMs": 199258.715
+    "total": 95,
+    "durationMs": 193949.69600000003
   },
   "phpunit": {
-    "tests": 352,
+    "tests": 444,
     "assertions": null,
     "failures": 0,
     "errors": 0,
@@ -23,16 +23,16 @@
     "suites": [
       {
         "name": "Unit",
-        "tests": 204,
-        "assertions": 688,
+        "tests": 269,
+        "assertions": 1653,
         "failures": 0,
         "errors": 0,
         "skipped": 0
       },
       {
         "name": "Integration",
-        "tests": 148,
-        "assertions": 654,
+        "tests": 175,
+        "assertions": 796,
         "failures": 0,
         "errors": 0,
         "skipped": 0
@@ -280,6 +280,24 @@
         "status": "passed"
       },
       {
+        "name": "testBackupArchiveContainsEnv",
+        "classname": "Tests.Unit.BackupArchiveHelpersTest",
+        "classAttr": "Tests\\Unit\\BackupArchiveHelpersTest",
+        "status": "passed"
+      },
+      {
+        "name": "testBackupArchiveValidateHappyPathAndFailures",
+        "classname": "Tests.Unit.BackupArchiveHelpersTest",
+        "classAttr": "Tests\\Unit\\BackupArchiveHelpersTest",
+        "status": "passed"
+      },
+      {
+        "name": "testBackupRestoreTargetIsSafe",
+        "classname": "Tests.Unit.BackupArchiveHelpersTest",
+        "classAttr": "Tests\\Unit\\BackupArchiveHelpersTest",
+        "status": "passed"
+      },
+      {
         "name": "testArchiveWithEnvIsRejected",
         "classname": "Tests.Unit.BackupArchiveTest",
         "classAttr": "Tests\\Unit\\BackupArchiveTest",
@@ -313,6 +331,48 @@
         "name": "testBackupRestoreTargetIsSafeRejectsTraversal",
         "classname": "Tests.Unit.BackupArchiveTest",
         "classAttr": "Tests\\Unit\\BackupArchiveTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPermissionMatrixCoversAllPermissionsForEachRole",
+        "classname": "Tests.Unit.DashboardManifestTest",
+        "classAttr": "Tests\\Unit\\DashboardManifestTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPermissionTooltipsMatchDefaultAndHiddenPolicy",
+        "classname": "Tests.Unit.DashboardManifestTest",
+        "classAttr": "Tests\\Unit\\DashboardManifestTest",
+        "status": "passed"
+      },
+      {
+        "name": "testNotificationManifestCoversAllPreferenceEvents",
+        "classname": "Tests.Unit.DashboardManifestTest",
+        "classAttr": "Tests\\Unit\\DashboardManifestTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSplitsBasicStatements",
+        "classname": "Tests.Unit.DatabaseSplitSqlTest",
+        "classAttr": "Tests\\Unit\\DatabaseSplitSqlTest",
+        "status": "passed"
+      },
+      {
+        "name": "testIgnoresCommentsAndKeepsQuotedSemicolons",
+        "classname": "Tests.Unit.DatabaseSplitSqlTest",
+        "classAttr": "Tests\\Unit\\DatabaseSplitSqlTest",
+        "status": "passed"
+      },
+      {
+        "name": "testHandlesEscapesAndBackticks",
+        "classname": "Tests.Unit.DatabaseSplitSqlTest",
+        "classAttr": "Tests\\Unit\\DatabaseSplitSqlTest",
+        "status": "passed"
+      },
+      {
+        "name": "testEmptyInputReturnsNoStatements",
+        "classname": "Tests.Unit.DatabaseSplitSqlTest",
+        "classAttr": "Tests\\Unit\\DatabaseSplitSqlTest",
         "status": "passed"
       },
       {
@@ -361,6 +421,330 @@
         "name": "testRejectsMissingBase",
         "classname": "Tests.Unit.FilePathSecurityTest",
         "classAttr": "Tests\\Unit\\FilePathSecurityTest",
+        "status": "passed"
+      },
+      {
+        "name": "testCspNonceAndAssetBasePath",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSafeOldInputAndErrorFlash",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testCsrfAndVerify",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testAuthRateLimitClearDoesNotThrow",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testRedirectThrowsInTests",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testRedirectBackThrowsInTests",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testLoadEnvFile",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testBackupArchiveContainsEnv",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testHttpParseResponseHeaders",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testMorePureHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost2Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost2Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSanitizePrivacyPolicyHtmlMoreBranches",
+        "classname": "Tests.Unit.FunctionsCoverageBoost3Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost3Test",
+        "status": "passed"
+      },
+      {
+        "name": "testBackupArchiveValidateMoreCases",
+        "classname": "Tests.Unit.FunctionsCoverageBoost3Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost3Test",
+        "status": "passed"
+      },
+      {
+        "name": "testIsPublicIpv6AndHttpHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost3Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost3Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSafeRefererPathMore",
+        "classname": "Tests.Unit.FunctionsCoverageBoost3Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost3Test",
+        "status": "passed"
+      },
+      {
+        "name": "testResolveHttpUrlMore",
+        "classname": "Tests.Unit.FunctionsCoverageBoost3Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost3Test",
+        "status": "passed"
+      },
+      {
+        "name": "testRentPeriodHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost4Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost4Test",
+        "status": "passed"
+      },
+      {
+        "name": "testHttpParseResponseHeaders",
+        "classname": "Tests.Unit.FunctionsCoverageBoost4Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost4Test",
+        "status": "passed"
+      },
+      {
+        "name": "testParseHttpDateHeaderMissing",
+        "classname": "Tests.Unit.FunctionsCoverageBoost4Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost4Test",
+        "status": "passed"
+      },
+      {
+        "name": "testIsPublicHttpsUrlRejectsUnsafeUrls",
+        "classname": "Tests.Unit.FunctionsCoverageBoost4Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost4Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSafeRefererPath",
+        "classname": "Tests.Unit.FunctionsCoverageBoost4Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost4Test",
+        "status": "passed"
+      },
+      {
+        "name": "testMiscHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost4Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost4Test",
+        "status": "passed"
+      },
+      {
+        "name": "testTenantNeverPermissionsContainsExpectedKeys",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSanitizeFilenameStripsUnsafeCharacters",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testResolveSecurePathAcceptsChildAndRejectsEscape",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSafeRefererPath",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testHasAvailableUpdate",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testIngressPrefixAndBaseHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSanitizeRedirectUrl",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testIsHeicMimeAndImageUploadMimes",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testCsrfTokenAndVerify",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testAuthRateLimitAndClear",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testOldInputHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testDnrNameHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testPreventiveMaintenanceIntervalOptions",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testRenderAdDescription",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testBasePath",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testPrivateAndPublicIpHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSiteUrlFallsBackWithoutDb",
+        "classname": "Tests.Unit.FunctionsCoverageBoost6Test",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoost6Test",
+        "status": "passed"
+      },
+      {
+        "name": "testSanitizePrivacyPolicyHtmlConvertsWordHeadingsAndLineHeight",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSanitizePrivacyPolicyHtmlDropsDangerousAndNormalizesLinks",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSanitizePrivacyPolicyHtmlHandlesPlainTextAndEmpty",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSanitizePrivacyPolicyHtmlPreservesAllowedStyles",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testRenderPrivacyPolicyHtml",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPrivacyPolicyLooksLikeHtml",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testHttpsOnlyUrlMoreCases",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPreventiveMaintenanceNextDate",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testNotificationHelpers",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testApplicationDnrMatchFormatting",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testHttpHelpersNoNetwork",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testResolveHttpUrlEdgeCases",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSafeRefererPathAndRedirectUrl",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testBackupRestoreTargetIsSafe",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testBackupArchiveValidate",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPrepareAndStoreImageUpload",
+        "classname": "Tests.Unit.FunctionsCoverageBoostTest",
+        "classAttr": "Tests\\Unit\\FunctionsCoverageBoostTest",
         "status": "passed"
       },
       {
@@ -1258,9 +1642,21 @@
         "status": "passed"
       },
       {
+        "name": "testViewVariableNamedContentDoesNotShadowLayoutContent",
+        "classname": "Tests.Unit.ViewTest",
+        "classAttr": "Tests\\Unit\\ViewTest",
+        "status": "passed"
+      },
+      {
         "name": "testRenderPartialOutputsDirectly",
         "classname": "Tests.Unit.ViewTest",
         "classAttr": "Tests\\Unit\\ViewTest",
+        "status": "passed"
+      },
+      {
+        "name": "testApplicationLeasePaymentPhotoTicketAndDocumentAccess",
+        "classname": "Tests.Integration.AccessCoverageIntegrationTest",
+        "classAttr": "Tests\\Integration\\AccessCoverageIntegrationTest",
         "status": "passed"
       },
       {
@@ -1384,6 +1780,42 @@
         "status": "passed"
       },
       {
+        "name": "testLogReaderReadMissingAndEmpty",
+        "classname": "Tests.Integration.CoreCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\CoreCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testLogReaderContentsAndTail",
+        "classname": "Tests.Integration.CoreCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\CoreCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testTelemetryEnableDisable",
+        "classname": "Tests.Integration.CoreCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\CoreCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testAccessUserAndCompanyIds",
+        "classname": "Tests.Integration.CoreCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\CoreCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testAccessCanManageUser",
+        "classname": "Tests.Integration.CoreCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\CoreCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testAccessPropertyTenantChecks",
+        "classname": "Tests.Integration.CoreCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\CoreCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
         "name": "testInsertFetchFetchAllAndExecute",
         "classname": "Tests.Integration.DatabaseTest",
         "classAttr": "Tests\\Integration\\DatabaseTest",
@@ -1403,6 +1835,12 @@
       },
       {
         "name": "testTransactionsCanBeRolledBack",
+        "classname": "Tests.Integration.DatabaseTest",
+        "classAttr": "Tests\\Integration\\DatabaseTest",
+        "status": "passed"
+      },
+      {
+        "name": "testDumpSqlAndExecuteSqlFile",
         "classname": "Tests.Integration.DatabaseTest",
         "classAttr": "Tests\\Integration\\DatabaseTest",
         "status": "passed"
@@ -1441,6 +1879,78 @@
         "name": "testResolveSecurePathForDoNotRentDirectory",
         "classname": "Tests.Integration.DoNotRentIntegrationTest",
         "classAttr": "Tests\\Integration\\DoNotRentIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testInitialsAndDisplayTimeAndModeHelpers",
+        "classname": "Tests.Integration.FunctionsCoverageBoost2IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost2IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testShouldNotifyCustomModes",
+        "classname": "Tests.Integration.FunctionsCoverageBoost2IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost2IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testNotifyInAppRespectsSettings",
+        "classname": "Tests.Integration.FunctionsCoverageBoost2IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost2IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testCanModifyResourceWithCreatorLookup",
+        "classname": "Tests.Integration.FunctionsCoverageBoost2IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost2IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testCheckNtpTimeCachedBranches",
+        "classname": "Tests.Integration.FunctionsCoverageBoost2IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost2IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testCheckNtpTimeCachedDrift",
+        "classname": "Tests.Integration.FunctionsCoverageBoost2IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost2IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testCheckNtpTimeEmptyServer",
+        "classname": "Tests.Integration.FunctionsCoverageBoost2IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost2IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSettingBackedHelpers",
+        "classname": "Tests.Integration.FunctionsCoverageBoost3IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost3IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testNotificationAndPermissionDefaultsHelpers",
+        "classname": "Tests.Integration.FunctionsCoverageBoost3IntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoost3IntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSetupAndFeatureFlags",
+        "classname": "Tests.Integration.FunctionsCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testAuthRateLimitDbBacked",
+        "classname": "Tests.Integration.FunctionsCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoostIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPermissionModeAndUserCanCustom",
+        "classname": "Tests.Integration.FunctionsCoverageBoostIntegrationTest",
+        "classAttr": "Tests\\Integration\\FunctionsCoverageBoostIntegrationTest",
         "status": "passed"
       },
       {
@@ -1732,6 +2242,12 @@
         "status": "passed"
       },
       {
+        "name": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
         "name": "testTicketStatusUpdatedEmailPreferenceUsesTenantRole",
         "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
         "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
@@ -1757,6 +2273,12 @@
       },
       {
         "name": "testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware",
+        "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
+        "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSecondaryRoleInheritsNotificationPreferenceWhenPrimaryNotAllowed",
         "classname": "Tests.Integration.NotificationTriggerIntegrationTest",
         "classAttr": "Tests\\Integration\\NotificationTriggerIntegrationTest",
         "status": "passed"
@@ -2026,6 +2548,12 @@
         "status": "passed"
       },
       {
+        "name": "testResetEverythingDeletesAllSavedDataAndReturnsToSetup",
+        "classname": "Tests.Integration.SettingsResetIntegrationTest",
+        "classAttr": "Tests\\Integration\\SettingsResetIntegrationTest",
+        "status": "passed"
+      },
+      {
         "name": "testExecuteSqlPreservesSemicolonsInsideQuotedData",
         "classname": "Tests.Integration.SqlExecutionIntegrationTest",
         "classAttr": "Tests\\Integration\\SqlExecutionIntegrationTest",
@@ -2116,7 +2644,31 @@
         "status": "passed"
       },
       {
+        "name": "testTenantOnlyUserCannotGetTenantNeverPermissionEvenWhenGranted",
+        "classname": "Tests.Integration.TenantNeverPermissionIntegrationTest",
+        "classAttr": "Tests\\Integration\\TenantNeverPermissionIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testSecondaryStaffRoleCanGrantTenantNeverPermission",
+        "classname": "Tests.Integration.TenantNeverPermissionIntegrationTest",
+        "classAttr": "Tests\\Integration\\TenantNeverPermissionIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testAdminBypassesTenantNeverRestriction",
+        "classname": "Tests.Integration.TenantNeverPermissionIntegrationTest",
+        "classAttr": "Tests\\Integration\\TenantNeverPermissionIntegrationTest",
+        "status": "passed"
+      },
+      {
         "name": "testClaimIsThrottledAndPersistsResults",
+        "classname": "Tests.Integration.UpdateCheckIntegrationTest",
+        "classAttr": "Tests\\Integration\\UpdateCheckIntegrationTest",
+        "status": "passed"
+      },
+      {
+        "name": "testPersistCheckResultCreatesMissingRowsAfterReset",
         "classname": "Tests.Integration.UpdateCheckIntegrationTest",
         "classAttr": "Tests\\Integration\\UpdateCheckIntegrationTest",
         "status": "passed"
@@ -2154,15 +2706,35 @@
     ]
   },
   "phpCoverage": {
-    "linesPct": 67.8727226071337,
-    "linesCovered": 2645,
-    "linesTotal": 3897,
-    "functionsPct": 53.91304347826087,
-    "functionsCovered": 124,
+    "linesPct": 75.10213890891613,
+    "linesCovered": 3125,
+    "linesTotal": 4161,
+    "functionsPct": 56.52173913043478,
+    "functionsCovered": 130,
     "functionsTotal": 230
   },
   "a11yWarnings": 0,
-  "lastGreenAt": "2026-12-08T02:08:23.379Z",
+  "permissions": {
+    "default": {
+      "status": "passed",
+      "passed": 284,
+      "failed": 0,
+      "skipped": 0,
+      "total": 284,
+      "durationMs": 157076.353,
+      "generatedAt": "2026-12-12T08:11:10.657Z"
+    },
+    "custom": {
+      "status": "passed",
+      "passed": 734,
+      "failed": 0,
+      "skipped": 0,
+      "total": 734,
+      "durationMs": 2907624.6900000004,
+      "generatedAt": "2026-12-12T08:11:10.667Z"
+    }
+  },
+  "lastGreenAt": "2026-12-12T08:11:10.668Z",
   "stability": {
     "recentRuns": 30,
     "passedRuns": 17,

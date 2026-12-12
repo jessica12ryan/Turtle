@@ -182,7 +182,22 @@ class TicketController
 
         $this->uploadTicketFiles($ticketId, null);
 
-        notifyTicketInApp($ticketId, 'ticket_created', 'New ticket: ' . $_POST['subject'], (int)Auth::instance()->id());
+        $actorId = (int) Auth::instance()->id();
+        notifyTicketInApp($ticketId, 'ticket_created', 'New ticket: ' . $_POST['subject'], $actorId);
+
+        $ticket = Database::fetch(
+            "SELECT t.subject, t.priority, p.name AS property_name
+             FROM tickets t LEFT JOIN properties p ON p.id = t.property_id
+             WHERE t.id = ?",
+            [$ticketId]
+        );
+        $subject = (string) ($ticket['subject'] ?? $_POST['subject']);
+        $body = 'A new maintenance ticket was created.<br><br><strong>Subject:</strong> ' . h($subject);
+        if (!empty($ticket['property_name'])) {
+            $body .= '<br><strong>Property:</strong> ' . h((string) $ticket['property_name']);
+        }
+        $body .= '<br><strong>Priority:</strong> ' . h(ucfirst((string) ($ticket['priority'] ?? $_POST['priority'])));
+        $this->notifyTicketEmails($ticketId, 'ticket_created', 'New Ticket: ' . $subject, $body, $actorId);
 
         log_activity('ticket.created', "Ticket '{$_POST['subject']}' created");
         flash('success', __('Ticket created successfully.'));
@@ -596,43 +611,36 @@ class TicketController
 
         $this->uploadTicketFiles((int)$id, $commentId);
 
-        $actorId = (int)Auth::instance()->id();
+        $actorId = (int) Auth::instance()->id();
         if ($isInternal === 1) {
             $event = 'ticket_internal_comment';
             $data = 'New internal comment on ticket: ' . $ticket['subject'];
             foreach (ticketNotificationRecipients($id, $event, false) as $recipient) {
-                $recipientId = (int)($recipient['id'] ?? 0);
+                $recipientId = (int) ($recipient['id'] ?? 0);
                 if ($recipientId <= 0 || $recipientId === $actorId) {
                     continue;
                 }
                 $roleOverride = is_string($recipient['_notify_role_override'] ?? null) ? $recipient['_notify_role_override'] : null;
                 notifyInApp($recipientId, $event, $data, null, $roleOverride);
-
-                $sendEmail = false;
-                if ($roleOverride !== null && shouldNotifyEmail($event, $roleOverride)) {
-                    $sendEmail = true;
-                } else {
-                    foreach (effective_roles($recipient) as $role) {
-                        if (shouldNotifyEmail($event, $role)) {
-                            $sendEmail = true;
-                            break;
-                        }
-                    }
-                }
-
-                if ($sendEmail && !empty($recipient['email'])) {
-                    Mailer::sendTemplate(
-                        $recipient['email'],
-                        'Internal Comment: ' . $ticket['subject'],
-                        'Hello ' . h($recipient['name'] ?? 'User') . ',',
-                        'A new internal comment was posted on a ticket you have access to.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
-                        \site_url() . '/tickets/' . $id,
-                        'View Ticket'
-                    );
-                }
             }
+            $this->notifyTicketEmails(
+                $id,
+                $event,
+                'Internal Comment: ' . $ticket['subject'],
+                'A new internal comment was posted on a ticket you have access to.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
+                $actorId,
+                false
+            );
         } else {
             notifyTicketInApp($id, 'ticket_comment', 'New comment on ticket: ' . $ticket['subject'], $actorId, true);
+            $this->notifyTicketEmails(
+                $id,
+                'ticket_comment',
+                'New Comment: ' . $ticket['subject'],
+                'A new comment was posted on a ticket you have access to.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
+                $actorId,
+                true
+            );
         }
 
         log_activity('ticket.comment_added', "Comment added to ticket #{$id}");
@@ -726,6 +734,62 @@ class TicketController
         header('Content-Length: ' . (string)filesize($realFull));
         readfile($realFull);
         exit;
+    }
+
+    /**
+     * Send ticket-scoped emails using the same recipient resolution and
+     * role/event preference checks as ticket in-app notifications.
+     */
+    private function notifyTicketEmails(
+        int $ticketId,
+        string $event,
+        string $subject,
+        string $body,
+        ?int $excludeUserId = null,
+        bool $includeTenants = true
+    ): void {
+        foreach (ticketNotificationRecipients($ticketId, $event, $includeTenants) as $recipient) {
+            $recipientId = (int) ($recipient['id'] ?? 0);
+            if ($recipientId <= 0 || ($excludeUserId !== null && $recipientId === $excludeUserId)) {
+                continue;
+            }
+
+            $roleOverride = is_string($recipient['_notify_role_override'] ?? null)
+                ? $recipient['_notify_role_override']
+                : null;
+            $allowed = false;
+            if ($roleOverride !== null && shouldNotifyEmail($event, $roleOverride)) {
+                $allowed = true;
+            } else {
+                foreach (effective_roles($recipient) as $role) {
+                    if (shouldNotifyEmail($event, $role)) {
+                        $allowed = true;
+                        break;
+                    }
+                }
+            }
+            if (!$allowed) {
+                continue;
+            }
+
+            $email = (string) ($recipient['email'] ?? '');
+            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                continue;
+            }
+
+            try {
+                Mailer::sendTemplate(
+                    $email,
+                    $subject,
+                    'Hello ' . h((string) ($recipient['name'] ?? 'User')) . ',',
+                    $body,
+                    \site_url() . '/tickets/' . $ticketId,
+                    'View Ticket'
+                );
+            } catch (\Throwable $e) {
+                \App\Core\Logger::error("Ticket email '{$event}' failed for user #{$recipientId}: " . $e->getMessage());
+            }
+        }
     }
 
     private function uploadTicketFiles(int $ticketId, ?int $commentId): void

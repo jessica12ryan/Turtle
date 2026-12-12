@@ -212,6 +212,25 @@ final class NotificationTriggerIntegrationTest extends IntegrationTestCase
         self::assertTrue(shouldNotifyEmail('ticket_assigned', 'tenant'), 'Custom email prefs should allow explicitly selected role.');
     }
 
+    public function testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings(): void
+    {
+        self::assertTrue(shouldNotifyEmail('ticket_created', 'property_manager'));
+        self::assertTrue(shouldNotifyEmail('ticket_created', 'maintenance'));
+        self::assertFalse(shouldNotifyEmail('ticket_created', 'tenant'));
+        self::assertTrue(shouldNotifyEmail('ticket_comment', 'tenant'));
+        self::assertTrue(shouldNotifyEmail('ticket_comment', 'property_manager'));
+
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("DELETE FROM notification_events WHERE event IN ('ticket_created', 'ticket_comment')");
+        Database::execute("INSERT INTO notification_events (event, role) VALUES ('ticket_created', 'tenant')");
+        Database::execute("INSERT INTO notification_events (event, role) VALUES ('ticket_comment', 'maintenance')");
+
+        self::assertTrue(shouldNotifyEmail('ticket_created', 'tenant'), 'Custom email prefs should allow tenants when selected.');
+        self::assertFalse(shouldNotifyEmail('ticket_created', 'property_manager'), 'Custom email prefs should disable unselected roles.');
+        self::assertTrue(shouldNotifyEmail('ticket_comment', 'maintenance'));
+        self::assertFalse(shouldNotifyEmail('ticket_comment', 'tenant'), 'Custom email prefs should disable unselected roles.');
+    }
+
     public function testTicketStatusUpdatedEmailPreferenceUsesTenantRole(): void
     {
         self::assertTrue(shouldNotifyEmail('ticket_status_updated', 'tenant'));

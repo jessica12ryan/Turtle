@@ -19,6 +19,25 @@ test.describe('Admin settings and system (safe checks)', () => {
     }
   });
 
+  test('notification settings separate configurable toggles from automatic emails', async () => {
+    await page.goto('/settings?tab=notifications');
+
+    const emailTable = page.locator('form[action="/settings/notifications"]');
+    for (const label of ['Staff Welcome Email', 'Tenant Welcome Email', 'Password Reset', 'Onboarding Email']) {
+      await expect(emailTable.getByText(label, { exact: true })).toHaveCount(0);
+    }
+    await expect(emailTable.getByText('Ticket Created', { exact: true })).toHaveCount(1);
+    await expect(emailTable.getByText('Ticket Comment', { exact: true })).toHaveCount(1);
+
+    await expect(page.getByRole('heading', { name: /Automatic emails/i })).toBeVisible();
+    await expect(page.getByText('Staff welcome email', { exact: true })).toBeVisible();
+    await expect(page.getByText('Guest chat staff reply email', { exact: true })).toBeVisible();
+
+    const inAppTable = page.locator('form[action="/settings/inapp-notifications"]');
+    await expect(inAppTable.getByText('Staff Welcome', { exact: true })).toHaveCount(1);
+    await expect(inAppTable.getByText('Password Reset', { exact: true })).toHaveCount(1);
+  });
+
   test('updates page/progress endpoint responds safely (no apply)', async () => {
     // Safe test: do NOT call apply. Progress endpoint should be reachable for admin.
     const progress = await page.request.get('/updates/progress?update_id=aaaaaaaaaaaaaaaa');

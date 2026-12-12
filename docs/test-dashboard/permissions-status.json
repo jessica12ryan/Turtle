@@ -1,0 +1,20 @@
+{
+  "default": {
+    "status": "passed",
+    "passed": 284,
+    "failed": 0,
+    "skipped": 0,
+    "total": 284,
+    "durationMs": 157076.353,
+    "generatedAt": "2026-12-12T08:11:10.657Z"
+  },
+  "custom": {
+    "status": "passed",
+    "passed": 734,
+    "failed": 0,
+    "skipped": 0,
+    "total": 734,
+    "durationMs": 2907624.6900000004,
+    "generatedAt": "2026-12-12T08:11:10.667Z"
+  }
+}

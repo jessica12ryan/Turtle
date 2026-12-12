@@ -12,7 +12,8 @@ test.describe('Notification triggers (in-app + email)', () => {
 
   test.afterAll(async () => { await page.close(); });
 
-  test('ticket created sends in-app notification to scoped staff', async () => {
+  test('ticket created sends in-app notification to scoped staff', async ({ request }) => {
+    await clearMailpit(request);
     const csrf = await getCsrf(page, '/tickets/create');
     const res = await page.request.post('/tickets', {
       form: {
@@ -31,6 +32,9 @@ test.describe('Notification triggers (in-app + email)', () => {
     await login(mgr, seeded.manager.email, seeded.manager.password);
     const notifs = await notificationsList(mgr);
     expect(notifs.some((n: any) => JSON.stringify(n).toLowerCase().includes('new ticket') || JSON.stringify(n).toLowerCase().includes('notification ticket'))).toBeTruthy();
+
+    const mail = await waitForMailTo(request, seeded.manager.email, 'New Ticket');
+    expect(mail, 'new ticket email should arrive for scoped manager').not.toBeNull();
     await mgr.close();
   });
 
@@ -60,7 +64,8 @@ test.describe('Notification triggers (in-app + email)', () => {
     expect(got, 'assignment email should arrive for maintenance user').not.toBeNull();
   });
 
-  test('ticket comment sends in-app notification to scoped recipients', async () => {
+  test('ticket comment sends in-app + email to scoped recipients', async ({ request }) => {
+    await clearMailpit(request);
     const csrf = await getCsrf(page, '/tickets/1');
     const res = await page.request.post('/tickets/1/comment', {
       form: { _csrf: csrf, body: 'E2E scope-check comment', is_internal: '0' },
@@ -72,6 +77,11 @@ test.describe('Notification triggers (in-app + email)', () => {
     await login(mgr, seeded.manager.email, seeded.manager.password);
     const notifs = await notificationsList(mgr);
     expect(notifs.some((n: any) => JSON.stringify(n).toLowerCase().includes('comment'))).toBeTruthy();
+
+    const managerMail = await waitForMailTo(request, seeded.manager.email, 'New Comment');
+    expect(managerMail, 'comment email should arrive for scoped manager').not.toBeNull();
+    const tenantMail = await waitForMailTo(request, seeded.tenant.email, 'New Comment');
+    expect(tenantMail, 'comment email should arrive for ticket tenant').not.toBeNull();
     await mgr.close();
   });
 

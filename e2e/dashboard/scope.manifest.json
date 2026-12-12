@@ -557,7 +557,7 @@
           {
             "type": "playwright",
             "file": "60-notifications.spec.ts",
-            "title": "ticket comment sends in-app notification to scoped recipients"
+            "title": "ticket comment sends in-app + email to scoped recipients"
           }
         ]
       },
@@ -927,6 +927,44 @@
             "type": "playwright",
             "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
+          }
+        ]
+      },
+      {
+        "event": "ticket_created",
+        "label": "Ticket created email",
+        "trigger": "A new maintenance ticket is submitted.",
+        "receivers": "Property manager or landlord fallback, company maintenance staff, admins; tenants only if enabled in custom preferences.",
+        "scope": "Ticket property/company-scoped. Actor is excluded. Role/event preference is checked before sending.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket created sends in-app notification to scoped staff"
+          }
+        ]
+      },
+      {
+        "event": "ticket_comment",
+        "label": "Ticket comment email",
+        "trigger": "A public comment is posted on a maintenance ticket.",
+        "receivers": "Property manager or landlord fallback, company maintenance staff, admins, and active property tenants.",
+        "scope": "Ticket property/company-scoped. Actor is excluded. Internal comments use ticket_internal_comment and never email tenants.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
+            "name": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings"
+          },
+          {
+            "type": "playwright",
+            "file": "60-notifications.spec.ts",
+            "title": "ticket comment sends in-app + email to scoped recipients"
           }
         ]
       },

@@ -23,23 +23,14 @@ $hideNotifCell = static fn(string $event, string $role): bool => notification_se
         </div>
 
         <?php
-        $notifLabels = [
-            'ticket_assigned' => __('Ticket Assigned'),
-            'ticket_created' => __('Ticket Created'),
-            'ticket_comment' => __('Ticket Comment'),
-            'ticket_internal_comment' => __('Internal Comments on Tickets'),
-            'new_message' => __('New Message'),
-            'ticket_status_updated' => __('Ticket Status Updated'),
-            'document_uploaded' => __('Document Uploaded'),
-            'staff_welcome' => __('Staff Welcome Email'),
-            'tenant_welcome' => __('Tenant Welcome Email'),
-            'password_reset' => __('Password Reset'),
-            'onboarding' => __('Onboarding Email'),
-            'new_application' => __('New Application'),
-            'new_guest_chat' => __('New Guest Chat'),
-            'guest_chat_reply' => __('Guest Chat Reply'),
-            'preventive_maintenance_scheduled' => __('Preventive Maintenance Scheduled'),
-        ];
+        // Email toggles only cover events whose delivery is gated by
+        // shouldNotifyEmail(). Welcome/reset/onboarding emails are sent by
+        // their workflows directly, so they are listed in the automatic-email
+        // table below instead of pretending to be configurable here.
+        $emailLabels = notificationEventLabels();
+        foreach (['staff_welcome', 'tenant_welcome', 'password_reset', 'onboarding'] as $automaticEvent) {
+            unset($emailLabels[$automaticEvent]);
+        }
 
         $isDefault = ($notificationMode ?? 'default') === 'default';
         ?>
@@ -55,7 +46,7 @@ $hideNotifCell = static fn(string $event, string $role): bool => notification_se
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($notifLabels as $event => $label): ?>
+                    <?php foreach ($emailLabels as $event => $label): ?>
                         <tr class="border-t border-gray-100 hover:bg-gray-50 <?= $isDefault ? 'opacity-60' : '' ?>">
                             <td class="py-1.5 pr-4 text-blue-600 font-medium"><?= h($label) ?></td>
                             <?php foreach ($notifRoles as $role): ?>
@@ -82,6 +73,94 @@ $hideNotifCell = static fn(string $event, string $role): bool => notification_se
             </table>
         </div>
     </form>
+</div>
+
+<div class="bg-white rounded-lg shadow p-6 mt-6">
+    <h2 class="text-lg font-semibold mb-4"><?= __('Automatic emails') ?></h2>
+    <p class="text-sm text-gray-600 mb-2"><?= __('These emails are always sent as part of their workflow. They have no role toggle on this page.') ?></p>
+    <p class="text-xs text-gray-500 mb-5"><?= __('The in-app notifications for welcome, reset, and onboarding remain configurable in the in-app table below.') ?></p>
+
+    <?php
+    $automaticEmails = [
+        [
+            'label' => __('Staff welcome email'),
+            'trigger' => __('A staff account is created with the welcome-email option selected.'),
+            'recipient' => __('The newly created staff user.'),
+            'scope' => __('Login link and temporary password. Sent by the staff-creation form, not by notification preferences.'),
+        ],
+        [
+            'label' => __('Tenant welcome email'),
+            'trigger' => __('A tenant account is created directly or from an accepted application with the welcome-email option selected.'),
+            'recipient' => __('The newly created tenant user(s).'),
+            'scope' => __('Login link and temporary password. Sent by tenant creation or application acceptance, not by notification preferences.'),
+        ],
+        [
+            'label' => __('Password reset email'),
+            'trigger' => __('A user submits the forgot-password form for an existing account.'),
+            'recipient' => __('The account owner.'),
+            'scope' => __('Contains a one-hour reset link. Rate limited; the response is generic to avoid account enumeration.'),
+        ],
+        [
+            'label' => __('Onboarding email'),
+            'trigger' => __('A pending tenant requests onboarding.'),
+            'recipient' => __('The pending tenant.'),
+            'scope' => __('Contains a fresh temporary password. The password is rotated only after a successful send; failures do not claim success.'),
+        ],
+        [
+            'label' => __('Settings test email'),
+            'trigger' => __('An admin sends a test email from Settings.'),
+            'recipient' => __('The address entered in the test-email form.'),
+            'scope' => __('Manual SMTP/configuration check; not a notification event.'),
+        ],
+        [
+            'label' => __('Guest conversation link email'),
+            'trigger' => __('A visitor starts a property conversation.'),
+            'recipient' => __('The visitor email address provided.'),
+            'scope' => __('Contains the private conversation link (and hub link when available). The link is a bearer credential; earlier links stay valid.'),
+        ],
+        [
+            'label' => __('Guest conversations hub link email'),
+            'trigger' => __('A visitor requests a conversations link, or starts their first conversation.'),
+            'recipient' => __('The visitor email address with matching conversations.'),
+            'scope' => __('One hub link opens all property conversations for that guest identity. A generic response prevents address enumeration.'),
+        ],
+        [
+            'label' => __('Guest chat staff reply email'),
+            'trigger' => __('A staff member replies to a guest conversation.'),
+            'recipient' => __('The visitor email address on that conversation.'),
+            'scope' => __('Contains a fresh direct conversation link. Earlier links remain valid; guests have no in-app account.'),
+        ],
+    ];
+    ?>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="sticky top-0 z-10 bg-white">
+                <tr class="border-b">
+                    <th class="text-left py-2 pr-4 font-medium text-gray-500 bg-white"><?= __('Email') ?></th>
+                    <th class="text-left py-2 px-3 font-medium text-gray-500 bg-white"><?= __('When it is sent') ?></th>
+                    <th class="text-left py-2 px-3 font-medium text-gray-500 bg-white"><?= __('Sent to') ?></th>
+                    <th class="text-left py-2 px-3 font-medium text-gray-500 bg-white"><?= __('Scope') ?></th>
+                    <th class="text-center py-2 px-3 font-medium text-gray-500 bg-white"><?= __('Toggle') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($automaticEmails as $email): ?>
+                    <tr class="border-t border-gray-100 hover:bg-gray-50">
+                        <td class="py-2 pr-4 font-medium text-gray-800"><?= h($email['label']) ?></td>
+                        <td class="py-2 px-3 text-gray-600"><?= h($email['trigger']) ?></td>
+                        <td class="py-2 px-3 text-gray-600"><?= h($email['recipient']) ?></td>
+                        <td class="py-2 px-3 text-gray-600"><?= h($email['scope']) ?></td>
+                        <td class="text-center py-2 px-3">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                <span aria-hidden="true">✅</span> <?= __('Automatic') ?>
+                            </span>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <div class="bg-white rounded-lg shadow p-6 mt-6">
