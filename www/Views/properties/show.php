@@ -219,7 +219,11 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                         <?php foreach ($tenants as $t): ?>
                             <li class="py-3 flex justify-between items-center">
                                 <div>
-                                    <a href="/tenants/<?= $t['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium"><?= h($t['name']) ?></a>
+                                    <?php if (can('tenants.access')): ?>
+                                        <a href="/tenants/<?= $t['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium"><?= h($t['name']) ?></a>
+                                    <?php else: ?>
+                                        <span class="font-medium text-gray-800 dark:text-gray-200"><?= h($t['name']) ?></span>
+                                    <?php endif; ?>
                                     <?php if ($t['is_main_tenant']): ?>
                                         <span class="text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-0.5 rounded ml-2"><?= __('Main') ?></span>
                                     <?php endif; ?>
