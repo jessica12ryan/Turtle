@@ -1065,6 +1065,10 @@ class SettingsController
                 Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
                 foreach ($roles as $role) {
                     $granted = $_POST['perms'][$role] ?? [];
+                    // Tenants always keep properties.access so they can see their own properties.
+                    if ($role === 'tenant' && !in_array('properties.access', $granted, true)) {
+                        $granted[] = 'properties.access';
+                    }
                     foreach ($granted as $perm) {
                         if (in_array($perm, $blockedByRole[$role] ?? [], true)) {
                             continue;

@@ -1275,12 +1275,12 @@ function tenantNeverPermissions(): array
 {
     return [
         'properties.create', 'properties.edit', 'properties.archive', 'properties.restore', 'properties.delete',
-        'photos.create', 'photos.edit', 'photos.delete',
-        'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore', 'tenants.delete',
+        'photos.create', 'photos.edit', 'photos.download', 'photos.delete',
+        'tenants.access', 'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore', 'tenants.delete',
         'leases.create', 'leases.archive', 'leases.restore', 'leases.delete',
         'tickets.archive', 'tickets.restore', 'tickets.delete', 'tickets.internal_comment',
-        'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
-        'resources.edit', 'resources.delete',
+        'staff.access', 'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
+        'resources.create', 'resources.edit', 'resources.delete',
         'calendar.access',
         'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit', 'preventive_maintenance.archive', 'preventive_maintenance.restore', 'preventive_maintenance.delete',
         'ai_assistant.access',

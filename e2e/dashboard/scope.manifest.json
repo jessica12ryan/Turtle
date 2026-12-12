@@ -6865,7 +6865,7 @@
       {
         "label": "photos.download",
         "area": "tenant/photos.download",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6911,7 +6911,7 @@
       {
         "label": "tenants.access",
         "area": "tenant/tenants.access",
-        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7425,7 +7425,7 @@
       {
         "label": "staff.access",
         "area": "tenant/staff.access",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7571,7 +7571,7 @@
       {
         "label": "resources.create",
         "area": "tenant/resources.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
