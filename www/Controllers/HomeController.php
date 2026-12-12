@@ -40,7 +40,7 @@ class HomeController
                  JOIN users u ON u.id = t.tenant_id 
                  WHERE t.property_id IN (SELECT property_id FROM property_tenant WHERE tenant_id = ? AND moved_out_at IS NULL) 
                  AND t.archived_at IS NULL 
-                 AND t.status IN ('open', 'in_progress', 'awaiting_parts', 'awaiting_contractor')
+                 AND t.status IN ('open', 'in_progress', 'awaiting_parts', 'awaiting_contractor', 'awaiting_tenant')
                  ORDER BY t.created_at DESC LIMIT 10",
                 [$auth->id()]
             );
@@ -296,7 +296,7 @@ class HomeController
         $openTicketCount = Database::fetch(
             "SELECT COUNT(*) as cnt FROM tickets
              WHERE property_id IN ({$propertyIdList})
-               AND status IN ('open','in_progress','awaiting_parts','awaiting_contractor')
+               AND status IN ('open','in_progress','awaiting_parts','awaiting_contractor','awaiting_tenant')
                AND archived_at IS NULL"
         );
         if ($openTicketCount && $openTicketCount['cnt'] > 5) {
@@ -354,23 +354,27 @@ class HomeController
              WHERE pt.property_id IN ({$propertyIdList})
                AND pt.moved_out_at IS NULL AND u.archived_at IS NULL"
         )['count'] ?? 0;
-        $stats['leases'] = Database::fetch(
-            "SELECT COUNT(*) as count FROM leases WHERE property_id IN ({$propertyIdList}) AND archived_at IS NULL"
-        )['count'] ?? 0;
+        if (!$isMaintenanceOnly) {
+            $stats['leases'] = Database::fetch(
+                "SELECT COUNT(*) as count FROM leases WHERE property_id IN ({$propertyIdList}) AND archived_at IS NULL"
+            )['count'] ?? 0;
+        }
         $stats['occupied'] = Database::fetch(
             "SELECT COUNT(*) as count FROM properties WHERE id IN ({$propertyIdList}) AND archived_at IS NULL AND " . Tenancy::hasTenantSql('properties')
         )['count'] ?? 0;
         $stats['total_units'] = $stats['properties'];
         $stats['open_tickets'] = Database::fetch(
-            "SELECT COUNT(*) as count FROM tickets WHERE property_id IN ({$propertyIdList}) AND status IN ('open','in_progress','awaiting_parts','awaiting_contractor') AND archived_at IS NULL"
+            "SELECT COUNT(*) as count FROM tickets WHERE property_id IN ({$propertyIdList}) AND status IN ('open','in_progress','awaiting_parts','awaiting_contractor','awaiting_tenant') AND archived_at IS NULL"
         )['count'] ?? 0;
 
-        try {
-            $stats['applications'] = Database::fetch(
-                "SELECT COUNT(*) as count FROM tenant_applications WHERE property_id IN ({$propertyIdList}) AND status IN ('new','in_progress') AND archived_at IS NULL"
-            )['count'] ?? 0;
-        } catch (\Throwable $e) {
-            $stats['applications'] = 0;
+        if (!$isMaintenanceOnly) {
+            try {
+                $stats['applications'] = Database::fetch(
+                    "SELECT COUNT(*) as count FROM tenant_applications WHERE property_id IN ({$propertyIdList}) AND status IN ('new','in_progress') AND archived_at IS NULL"
+                )['count'] ?? 0;
+            } catch (\Throwable $e) {
+                $stats['applications'] = 0;
+            }
         }
 
         $recentTickets = Database::fetchAll(
