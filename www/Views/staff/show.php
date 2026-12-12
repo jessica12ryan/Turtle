@@ -109,27 +109,23 @@
     </div>
     <?php endif; ?>
 
-    <?php if (has_role($staff, 'property_manager')): ?>
+    <?php if (has_role($staff, 'property_manager') && !empty($managedProperties)): ?>
     <div class="bg-white rounded-lg shadow">
         <div class="px-6 py-4 border-b">
             <h2 class="text-lg font-semibold text-gray-800"><?= __('Managed Properties') ?></h2>
         </div>
         <div class="p-6">
-            <?php if (empty($managedProperties)): ?>
-                <p class="text-gray-500 text-sm"><?= __('No properties visible.') ?></p>
-            <?php else: ?>
-                <ul class="divide-y">
-                    <?php foreach ($managedProperties as $property): ?>
-                        <li class="py-3">
-                            <a href="/properties/<?= (int)$property['id'] ?>" class="text-blue-600 hover:underline text-sm"><?= h($property['name']) ?></a>
-                            <?php $location = trim(implode(', ', array_filter([$property['address'] ?? '', $property['city'] ?? '']))); ?>
-                            <?php if ($location !== ''): ?>
-                                <span class="text-xs text-gray-500 block"><?= h($location) ?></span>
-                            <?php endif; ?>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
+            <ul class="divide-y">
+                <?php foreach ($managedProperties as $property): ?>
+                    <li class="py-3">
+                        <a href="/properties/<?= (int)$property['id'] ?>" class="text-blue-600 hover:underline text-sm"><?= h($property['name']) ?></a>
+                        <?php $location = trim(implode(', ', array_filter([$property['address'] ?? '', $property['city'] ?? '']))); ?>
+                        <?php if ($location !== ''): ?>
+                            <span class="text-xs text-gray-500 block"><?= h($location) ?></span>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
         </div>
     </div>
     <?php endif; ?>

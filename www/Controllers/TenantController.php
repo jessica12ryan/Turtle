@@ -369,6 +369,20 @@ class TenantController
         }
         Access::require(Access::tenant($id));
 
+        $viewer = Auth::instance()->user();
+        $managedProperties = [];
+        if ($viewer && is_staff_access_user($viewer) && has_role($tenant, 'property_manager')) {
+            $candidates = Database::fetchAll(
+                "SELECT id, name, address, city FROM properties WHERE property_manager_id = ? AND archived_at IS NULL ORDER BY name",
+                [$id]
+            );
+            foreach ($candidates as $property) {
+                if (Access::staffProperty((int)$property['id'], $viewer)) {
+                    $managedProperties[] = $property;
+                }
+            }
+        }
+
         $tickets = Database::fetchAll(
             "SELECT t.*, p.name as property_name FROM tickets t 
              JOIN properties p ON p.id = t.property_id 
@@ -392,7 +406,7 @@ class TenantController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => $tenant['name']]);
-        $view->render('tenants/show', compact('tenant', 'tickets', 'mainTenant'));
+        $view->render('tenants/show', compact('tenant', 'tickets', 'mainTenant', 'managedProperties'));
     }
 
     public function edit(int $id): void
