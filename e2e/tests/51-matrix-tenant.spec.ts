@@ -8,7 +8,7 @@ test.describe('Tenant access matrix (good = allowed or safely blocked)', () => {
 
   test('tenant can access allowed areas', async ({ page }) => {
     const allowed = [
-      '/home', '/tickets', '/profile', '/notifications', '/rent', '/leases', '/resources', '/properties', '/tenants'
+      '/home', '/tickets', '/profile', '/notifications', '/rent', '/leases', '/resources', '/properties'
     ];
     for (const path of allowed) {
       const res = await page.goto(path);
@@ -24,7 +24,7 @@ test.describe('Tenant access matrix (good = allowed or safely blocked)', () => {
 
   test('tenant is safely blocked from restricted areas', async ({ page }) => {
     const blocked = [
-      '/staff', '/settings', '/settings?tab=updates', '/guest-chats', '/calendar', '/preventive-maintenance', '/do-not-rent', '/applications', '/setup'
+      '/staff', '/settings', '/settings?tab=updates', '/guest-chats', '/calendar', '/preventive-maintenance', '/do-not-rent', '/applications', '/setup', '/tenants'
     ];
     for (const path of blocked) {
       const res = await page.goto(path);

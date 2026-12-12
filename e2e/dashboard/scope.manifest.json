@@ -6740,7 +6740,7 @@
         "label": "properties.create",
         "area": "tenant/properties.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6758,7 +6758,7 @@
         "label": "properties.edit",
         "area": "tenant/properties.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6776,7 +6776,7 @@
         "label": "properties.archive",
         "area": "tenant/properties.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6794,7 +6794,7 @@
         "label": "properties.restore",
         "area": "tenant/properties.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6812,7 +6812,7 @@
         "label": "properties.delete",
         "area": "tenant/properties.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6830,7 +6830,7 @@
         "label": "photos.create",
         "area": "tenant/photos.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6848,7 +6848,7 @@
         "label": "photos.edit",
         "area": "tenant/photos.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6866,7 +6866,7 @@
         "label": "photos.download",
         "area": "tenant/photos.download",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6876,17 +6876,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.download: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.download: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant photos.download: custom permission unchecked denies"
+            "title": "permissions tenant photos.download: tenant role cannot access"
           }
         ]
       },
@@ -6894,7 +6884,7 @@
         "label": "photos.delete",
         "area": "tenant/photos.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6911,8 +6901,8 @@
       {
         "label": "tenants.access",
         "area": "tenant/tenants.access",
-        "canAccess": "Default: granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6922,17 +6912,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.access: custom permission unchecked denies"
+            "title": "permissions tenant tenants.access: tenant role cannot access"
           }
         ]
       },
@@ -6940,7 +6920,7 @@
         "label": "tenants.create",
         "area": "tenant/tenants.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6958,7 +6938,7 @@
         "label": "tenants.edit",
         "area": "tenant/tenants.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6976,7 +6956,7 @@
         "label": "tenants.archive",
         "area": "tenant/tenants.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -6994,7 +6974,7 @@
         "label": "tenants.restore",
         "area": "tenant/tenants.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7012,7 +6992,7 @@
         "label": "tenants.delete",
         "area": "tenant/tenants.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7058,7 +7038,7 @@
         "label": "leases.create",
         "area": "tenant/leases.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7076,7 +7056,7 @@
         "label": "leases.archive",
         "area": "tenant/leases.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7094,7 +7074,7 @@
         "label": "leases.restore",
         "area": "tenant/leases.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7112,7 +7092,7 @@
         "label": "leases.delete",
         "area": "tenant/leases.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7270,7 +7250,7 @@
         "label": "tickets.archive",
         "area": "tenant/tickets.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7288,7 +7268,7 @@
         "label": "tickets.restore",
         "area": "tenant/tickets.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7306,7 +7286,7 @@
         "label": "tickets.delete",
         "area": "tenant/tickets.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7352,7 +7332,7 @@
         "label": "tickets.internal_comment",
         "area": "tenant/tickets.internal_comment",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7426,7 +7406,7 @@
         "label": "staff.access",
         "area": "tenant/staff.access",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7436,17 +7416,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant staff.access: custom permission unchecked denies"
+            "title": "permissions tenant staff.access: tenant role cannot access"
           }
         ]
       },
@@ -7454,7 +7424,7 @@
         "label": "staff.create",
         "area": "tenant/staff.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7472,7 +7442,7 @@
         "label": "staff.edit",
         "area": "tenant/staff.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7490,7 +7460,7 @@
         "label": "staff.archive",
         "area": "tenant/staff.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7508,7 +7478,7 @@
         "label": "staff.restore",
         "area": "tenant/staff.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7526,7 +7496,7 @@
         "label": "staff.delete",
         "area": "tenant/staff.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7572,7 +7542,7 @@
         "label": "resources.create",
         "area": "tenant/resources.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7582,17 +7552,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.create: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.create: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant resources.create: custom permission unchecked denies"
+            "title": "permissions tenant resources.create: tenant role cannot access"
           }
         ]
       },
@@ -7600,7 +7560,7 @@
         "label": "resources.edit",
         "area": "tenant/resources.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7618,7 +7578,7 @@
         "label": "resources.delete",
         "area": "tenant/resources.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7636,7 +7596,7 @@
         "label": "calendar.access",
         "area": "tenant/calendar.access",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7654,7 +7614,7 @@
         "label": "preventive_maintenance.access",
         "area": "tenant/preventive_maintenance.access",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7672,7 +7632,7 @@
         "label": "preventive_maintenance.create",
         "area": "tenant/preventive_maintenance.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7690,7 +7650,7 @@
         "label": "preventive_maintenance.edit",
         "area": "tenant/preventive_maintenance.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7708,7 +7668,7 @@
         "label": "preventive_maintenance.archive",
         "area": "tenant/preventive_maintenance.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7726,7 +7686,7 @@
         "label": "preventive_maintenance.restore",
         "area": "tenant/preventive_maintenance.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7744,7 +7704,7 @@
         "label": "preventive_maintenance.delete",
         "area": "tenant/preventive_maintenance.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7762,7 +7722,7 @@
         "label": "ai_assistant.access",
         "area": "tenant/ai_assistant.access",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7808,7 +7768,7 @@
         "label": "rents.payments.create",
         "area": "tenant/rents.payments.create",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7826,7 +7786,7 @@
         "label": "rents.payments.edit",
         "area": "tenant/rents.payments.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7844,7 +7804,7 @@
         "label": "rents.payments.archive",
         "area": "tenant/rents.payments.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7862,7 +7822,7 @@
         "label": "rents.payments.restore",
         "area": "tenant/rents.payments.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7880,7 +7840,7 @@
         "label": "applications.view",
         "area": "tenant/applications.view",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7898,7 +7858,7 @@
         "label": "applications.edit",
         "area": "tenant/applications.edit",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7916,7 +7876,7 @@
         "label": "applications.archive",
         "area": "tenant/applications.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7934,7 +7894,7 @@
         "label": "applications.restore",
         "area": "tenant/applications.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7952,7 +7912,7 @@
         "label": "applications.delete",
         "area": "tenant/applications.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7970,7 +7930,7 @@
         "label": "guest_chats.access",
         "area": "tenant/guest_chats.access",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7988,7 +7948,7 @@
         "label": "guest_chats.archive",
         "area": "tenant/guest_chats.archive",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -8006,7 +7966,7 @@
         "label": "guest_chats.restore",
         "area": "tenant/guest_chats.restore",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -8024,7 +7984,7 @@
         "label": "guest_chats.delete",
         "area": "tenant/guest_chats.delete",
         "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
