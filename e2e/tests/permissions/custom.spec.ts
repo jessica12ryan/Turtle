@@ -23,6 +23,7 @@ const DENY_EVEN_WHEN_GRANTED: Record<string, Set<string>> = {
     'rents.payments.edit',
     'rents.payments.archive',
     'rents.payments.restore',
+    'preventive_maintenance.service_update', // tenant must never manage preventive maintenance
   ]),
   maintenance: new Set([
     'staff.create', // maintenance cannot manage staff (no lower staff role to manage)

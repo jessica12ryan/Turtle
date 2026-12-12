@@ -84,6 +84,12 @@
             <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Applications') ?></p>
         </div>
     <?php endif; ?>
+    <?php if (isset($stats['guest_chats'])): ?>
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
+            <p class="text-2xl font-bold text-sky-600"><?= $stats['guest_chats'] ?></p>
+            <p class="text-sm text-gray-500 dark:text-gray-400"><?= __('Guest Chats') ?></p>
+        </div>
+    <?php endif; ?>
 </div>
 
 <?php if (isset($recentTickets) && !empty($recentTickets)): ?>

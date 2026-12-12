@@ -377,6 +377,14 @@ class HomeController
             }
         }
 
+        if ((is_admin_user($user) || has_role($user, 'landlord') || is_property_manager_user($user)) && can('guest_chats.access')) {
+            try {
+                $stats['guest_chats'] = count(\App\Core\GuestChat::scopedChats($user, false));
+            } catch (\Throwable $e) {
+                $stats['guest_chats'] = 0;
+            }
+        }
+
         $recentTickets = Database::fetchAll(
             "SELECT t.*, p.name as property_name, u.name as tenant_name FROM tickets t 
              JOIN properties p ON p.id = t.property_id 
