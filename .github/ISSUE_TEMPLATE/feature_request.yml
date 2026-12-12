@@ -1,7 +1,7 @@
 name: Feature Request
 description: Suggest a new idea for Turtle
 title: "Feature: "
-labels: "enhancement"
+labels: "triage,enhancement"
 body:
   - type: "textarea"
     attributes:
