@@ -60,12 +60,12 @@ final class AccessTest extends TestCase
         ));
     }
 
-    public function testPropertyWithoutCompanyIsNotAccessibleToMaintenance(): void
+    public function testMaintenanceCanAccessPropertyWithoutCompany(): void
     {
-        self::assertFalse(user_can_access_property(
+        self::assertTrue(user_can_access_property(
             ['id' => 2, 'role' => 'maintenance'],
             ['company_id' => 0, 'property_manager_id' => 2, 'landlord_id' => 99],
-            [1]
+            []
         ));
     }
 
@@ -84,18 +84,18 @@ final class AccessTest extends TestCase
         ));
     }
 
-    public function testMaintenanceUsesCompanyMembership(): void
+    public function testMaintenanceCanAccessAllProperties(): void
     {
         self::assertTrue(user_can_access_property(
             ['id' => 3, 'role' => 'maintenance'],
             ['company_id' => 1, 'property_manager_id' => 99, 'landlord_id' => 99],
-            [1, 2]
+            []
         ));
 
-        self::assertFalse(user_can_access_property(
+        self::assertTrue(user_can_access_property(
             ['id' => 3, 'role' => 'maintenance'],
             ['company_id' => 5, 'property_manager_id' => 99, 'landlord_id' => 99],
-            [1, 2]
+            []
         ));
     }
 

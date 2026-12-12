@@ -1499,7 +1499,7 @@ function can_modify_resource(array $resource, ?array $actor = null): bool
  * Build a SQL scope clause for property rows visible to a staff user.
  *
  * Landlords are scoped to properties they own (landlord_id).
- * Maintenance is scoped to properties in their companies (company membership).
+ * Maintenance sees all properties.
  * Property managers are scoped to properties they manage.
  * Scopes are ORed (a user with multiple roles gets the union).
  *
@@ -1507,7 +1507,7 @@ function can_modify_resource(array $resource, ?array $actor = null): bool
  */
 function property_scope_sql(array $user, string $propertyAlias = 'p'): array
 {
-    if (is_admin_user($user)) {
+    if (is_admin_user($user) || has_role($user, 'maintenance')) {
         return ['1=1', []];
     }
 
@@ -1520,12 +1520,6 @@ function property_scope_sql(array $user, string $propertyAlias = 'p'): array
         $params[] = $userId;
     }
 
-    if (has_role($user, 'maintenance')) {
-        $companyIds = user_company_ids($userId);
-        $companyIdList = implode(',', array_map('intval', $companyIds)) ?: '0';
-        $clauses[] = "{$propertyAlias}.company_id IN ({$companyIdList})";
-    }
-
     if (is_property_manager_user($user)) {
         $clauses[] = "{$propertyAlias}.property_manager_id = ?";
         $params[] = $userId;
@@ -1536,7 +1530,7 @@ function property_scope_sql(array $user, string $propertyAlias = 'p'): array
 
 function accessible_property_ids(array $user): array
 {
-    if (is_admin_user($user)) {
+    if (is_admin_user($user) || has_role($user, 'maintenance')) {
         return array_map('intval', array_column(
             \App\Core\Database::fetchAll("SELECT id FROM properties WHERE archived_at IS NULL"),
             'id'
@@ -1558,16 +1552,6 @@ function accessible_property_ids(array $user): array
                 [$userId]
             );
             $candidates = array_merge($candidates, $owned);
-        }
-
-        if (has_role($user, 'maintenance') && $companyIds !== []) {
-            $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
-            $companyProps = \App\Core\Database::fetchAll(
-                "SELECT id, company_id, landlord_id, property_manager_id FROM properties
-                 WHERE company_id IN ({$placeholders}) AND archived_at IS NULL",
-                $companyIds
-            );
-            $candidates = array_merge($candidates, $companyProps);
         }
 
         if (is_property_manager_user($user)) {
@@ -1647,7 +1631,7 @@ function user_company_ids(int $userId): array
  * secondary roles:
  *  - admin: every property
  *  - landlord: properties owned by that landlord (properties.landlord_id)
- *  - maintenance: properties belonging to one of the user's companies
+ *  - maintenance: all properties
  *  - property_manager: properties the user manages
  */
 function user_can_access_property(array $user, array $property, ?array $companyIds = null): bool
@@ -1659,22 +1643,16 @@ function user_can_access_property(array $user, array $property, ?array $companyI
 
     $userId = (int)($user['id'] ?? 0);
 
+    if (in_array('maintenance', $roles, true)) {
+        return true;
+    }
+
     if (
         in_array('landlord', $roles, true)
         && $userId > 0
         && (int)($property['landlord_id'] ?? 0) === $userId
     ) {
         return true;
-    }
-
-    $companyId = (int)($property['company_id'] ?? 0);
-    if ($companyId > 0 && in_array('maintenance', $roles, true)) {
-        if ($companyIds === null) {
-            $companyIds = user_company_ids($userId);
-        }
-        if (in_array($companyId, $companyIds, true)) {
-            return true;
-        }
     }
 
     if (

@@ -86,19 +86,18 @@ final class LandlordIsolationTest extends IntegrationTestCase
         self::assertContains($propB, $ids);
     }
 
-    public function testMaintenanceScopedByCompany(): void
+    public function testMaintenanceCanAccessAllProperties(): void
     {
         $maint = $this->insertUser('m@example.com', 'maintenance');
         $landlordA = $this->insertUser('a4@example.com', 'landlord');
         $landlordB = $this->insertUser('b4@example.com', 'landlord');
         $companyA = $this->insertCompany('A4 Co');
         $companyB = $this->insertCompany('B4 Co');
-        Database::execute('INSERT INTO company_user (company_id, user_id) VALUES (?, ?)', [$companyA, $maint]);
         $propA = $this->insertProperty($companyA, $landlordA, 'A4 Property');
         $propB = $this->insertProperty($companyB, $landlordB, 'B4 Property');
 
         $ids = accessible_property_ids(['id' => $maint, 'role' => 'maintenance']);
         self::assertContains($propA, $ids);
-        self::assertNotContains($propB, $ids);
+        self::assertContains($propB, $ids);
     }
 }

@@ -238,6 +238,17 @@ class Access
             'company_id'
         ));
 
+        // Admin-created/unassigned staff may have no company membership (no company UI).
+        // Allow management by role hierarchy in that case; it doesn't cross company
+        // boundaries because the target is not in any company.
+        if ($targetCompanies === []) {
+            return true;
+        }
+        // An unscoped non-admin actor must not manage company-scoped staff.
+        if ($actorCompanies === []) {
+            return false;
+        }
+
         return (bool) array_intersect($actorCompanies, $targetCompanies);
     }
 

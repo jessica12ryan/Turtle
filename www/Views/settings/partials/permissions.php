@@ -154,23 +154,23 @@
             'guest_chats.delete',
         ];
 
-        $scopeProperty = __('Property managers only see properties they manage. Landlords only see their own properties. Maintenance only sees properties in their company. Tenants only see properties they currently rent.');
-        $scopePropertyStaff = __('Property managers are limited to properties they manage. Landlords are limited to their own properties. Maintenance is limited to properties in their company.');
-        $scopeTenantRecord = __('Property managers only see tenants on properties they manage. Landlords only see tenants on their own properties. Maintenance only sees tenants on properties in their company. Tenants only see their own record.');
-        $scopeTenantRecordStaff = __('Property managers are limited to tenants on properties they manage. Landlords are limited to tenants on their own properties. Maintenance is limited to tenants on properties in their company.');
-        $scopeTicket = __('Property managers are limited to tickets for properties they manage. Landlords are limited to tickets for their own properties. Maintenance is limited to tickets for properties in their company. Tenants are limited to their own tickets for properties they rent.');
-        $scopeLease = __('Property managers are limited to documents for properties they manage. Landlords are limited to documents for their own properties. Maintenance is limited to documents for properties in their company. Tenants are limited to documents for their own rented properties.');
-        $scopeRent = __('Property managers are limited to rent records for properties they manage. Landlords are limited to rent records for their own properties. Maintenance is limited to rent records for properties in their company. Tenants are limited to their own rented properties.');
+        $scopeProperty = __('Property managers only see properties they manage. Landlords only see their own properties. Maintenance sees all properties. Tenants only see properties they currently rent.');
+        $scopePropertyStaff = __('Property managers are limited to properties they manage. Landlords are limited to their own properties. Maintenance can access all properties.');
+        $scopeTenantRecord = __('Property managers only see tenants on properties they manage. Landlords only see tenants on their own properties. Maintenance sees tenants across all properties. Tenants only see their own record.');
+        $scopeTenantRecordStaff = __('Property managers are limited to tenants on properties they manage. Landlords are limited to tenants on their own properties. Maintenance can access tenants across all properties.');
+        $scopeTicket = __('Property managers are limited to tickets for properties they manage. Landlords are limited to tickets for their own properties. Maintenance can access tickets across all properties. Tenants are limited to their own tickets for properties they rent.');
+        $scopeLease = __('Property managers are limited to documents for properties they manage. Landlords are limited to documents for their own properties. Maintenance can access documents across all properties. Tenants are limited to documents for their own rented properties.');
+        $scopeRent = __('Property managers are limited to rent records for properties they manage. Landlords are limited to rent records for their own properties. Maintenance can access rent records across all properties. Tenants are limited to their own rented properties.');
         $scopeStaff = __('Staff management is limited by role hierarchy and shared company. Users can only manage lower-level staff within their company.');
-        $scopeApplication = __('Property managers are limited to applications for properties they manage. Landlords are limited to applications for their own properties. Maintenance is limited to applications for properties in their company.');
-        $scopeGuestChat = __('Property managers are limited to guest chats for properties they manage. Landlords are limited to guest chats for their own properties. Maintenance is limited to guest chats for properties in their company.');
-        $scopePm = __('Property managers are limited to preventive maintenance for properties they manage. Landlords are limited to preventive maintenance for their own properties. Maintenance is limited to preventive maintenance for properties in their company.');
-        $scopeCalendar = __('Property managers only see calendars for properties they manage. Landlords only see calendars for their own properties. Maintenance only sees calendars for properties in their company.');
+        $scopeApplication = __('Property managers are limited to applications for properties they manage. Landlords are limited to applications for their own properties. Maintenance can access applications across all properties.');
+        $scopeGuestChat = __('Property managers are limited to guest chats for properties they manage. Landlords are limited to guest chats for their own properties. Maintenance can access guest chats across all properties.');
+        $scopePm = __('Property managers are limited to preventive maintenance for properties they manage. Landlords are limited to preventive maintenance for their own properties. Maintenance can access preventive maintenance across all properties.');
+        $scopeCalendar = __('Property managers only see calendars for properties they manage. Landlords only see calendars for their own properties. Maintenance sees calendars across all properties.');
         $scopeDnr = __('Staff only. Tenants never have access to the Do Not Rent list.');
 
         $permissionCriteria = [
             'properties.access' => $scopeProperty,
-            'properties.create' => __('Landlords can only create properties for themselves. Property managers are limited to properties they manage. Maintenance is limited to properties in their company.'),
+            'properties.create' => __('Landlords can only create properties for themselves. Property managers are limited to properties they manage. Maintenance can access all properties.'),
             'properties.edit' => $scopePropertyStaff,
             'properties.archive' => $scopePropertyStaff,
             'properties.restore' => $scopePropertyStaff,
