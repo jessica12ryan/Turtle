@@ -129,6 +129,11 @@ class TenantController
     public function index(): void
     {
         $user = Auth::instance()->user();
+        if ($user !== null && is_tenant_only_user($user)) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
+            return;
+        }
         $canSeeArchived = can('tenants.archive') || can('tenants.restore');
         $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
         $archivedClause = $showArchived ? '' : ' AND u.archived_at IS NULL';

@@ -1256,6 +1256,7 @@ function defaultPermissions(): array
         'tenant' => [
             'home.access',
             'properties.access',
+            'tenants.access',
             'tickets.access', 'tickets.create', 'tickets.comment', 'tickets.upload_photos', 'tickets.download_photos',
             'resources.access',
             'leases.access',
@@ -1275,7 +1276,7 @@ function tenantNeverPermissions(): array
     return [
         'properties.create', 'properties.edit', 'properties.archive', 'properties.restore', 'properties.delete',
         'photos.create', 'photos.edit', 'photos.download', 'photos.delete',
-        'tenants.access', 'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore', 'tenants.delete',
+        'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore', 'tenants.delete',
         'leases.create', 'leases.archive', 'leases.restore', 'leases.delete',
         'tickets.archive', 'tickets.restore', 'tickets.delete', 'tickets.internal_comment',
         'staff.access', 'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',

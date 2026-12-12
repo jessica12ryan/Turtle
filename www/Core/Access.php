@@ -311,7 +311,15 @@ class Access
             return true;
         }
         if (self::isTenantOnly($user)) {
-            return false;
+            $shared = Database::fetch(
+                "SELECT 1
+                 FROM property_tenant a
+                 JOIN property_tenant b ON b.property_id = a.property_id AND b.moved_out_at IS NULL
+                 WHERE a.tenant_id = ? AND a.moved_out_at IS NULL AND b.tenant_id = ?
+                 LIMIT 1",
+                [(int)($user['id'] ?? 0), $tenantId]
+            );
+            return $shared !== null;
         }
         $links = Database::fetchAll(
             "SELECT DISTINCT property_id FROM property_tenant WHERE tenant_id = ?",

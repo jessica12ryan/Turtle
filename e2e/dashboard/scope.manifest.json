@@ -6901,8 +6901,8 @@
       {
         "label": "tenants.access",
         "area": "tenant/tenants.access",
-        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "canAccess": "Default: granted by default. Tenants can view their own account and co-tenants on the same property (scoped).",
+        "cannotAccess": "Cannot access /tenants directly and cannot view tenants outside their own property.",
         "verifications": [
           {
             "type": "playwright",
@@ -6912,7 +6912,17 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.access: tenant role cannot access"
+            "title": "permissions tenant tenants.access: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant tenants.access: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant tenants.access: custom permission unchecked denies"
           }
         ]
       },
