@@ -146,6 +146,29 @@ class Access
         return array_map('intval', array_column($rows, 'id'));
     }
 
+    /** Tenant IDs who currently rent a property owned by this landlord. */
+    public static function landlordTenantIds(int $landlordId): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT DISTINCT pt.tenant_id
+             FROM property_tenant pt
+             JOIN properties p ON p.id = pt.property_id
+             WHERE p.landlord_id = ? AND pt.moved_out_at IS NULL",
+            [$landlordId]
+        );
+        return array_map('intval', array_column($rows, 'tenant_id'));
+    }
+
+    /** Whether a property manager manages any property owned by a landlord. */
+    public static function managesForLandlord(int $managerId, int $landlordId): bool
+    {
+        $row = Database::fetch(
+            "SELECT 1 AS ok FROM properties WHERE property_manager_id = ? AND landlord_id = ? AND archived_at IS NULL LIMIT 1",
+            [$managerId, $landlordId]
+        );
+        return !empty($row);
+    }
+
     /**
      * Whether one user may message another. Tenant-only users may reach
      * property managers, landlords, company maintenance, and admins; property
@@ -182,9 +205,30 @@ class Access
         if (\is_admin_user($actor)) {
             return true;
         }
-        if (in_array('property_manager', \effective_roles($actor), true) && $tenantOnlyRecipient) {
-            return in_array($recipientId, self::managedTenantIds($actorId), true);
+
+        if ($tenantOnlyRecipient) {
+            if (\has_role($actor, 'property_manager')) {
+                return in_array($recipientId, self::managedTenantIds($actorId), true);
+            }
+            if (\has_role($actor, 'landlord')) {
+                return in_array($recipientId, self::landlordTenantIds($actorId), true);
+            }
+            // Maintenance/admin-global staff can message tenants; other staff roles do not.
+            return \has_role($actor, 'maintenance');
         }
+
+        // Landlords must not message other landlords.
+        if (\has_role($actor, 'landlord') && \has_role($recipient, 'landlord')) {
+            return false;
+        }
+
+        // Property managers may message a landlord only if they manage a property for that landlord.
+        if (\has_role($actor, 'property_manager') && \has_role($recipient, 'landlord')) {
+            if (!self::managesForLandlord($actorId, $recipientId)) {
+                return false;
+            }
+        }
+
         return true;
     }
 

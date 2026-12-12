@@ -70,7 +70,9 @@
                     <div class="flex flex-wrap gap-3 pt-1">
                         <?php if (!$tenant['archived_at']): ?>
                             <?php $tenantOnly = is_tenant_only_user($tenant); ?>
-                            <a href="/tenants/<?= $tenant['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
+                            <?php if (can('tenants.edit')): ?>
+                                <a href="/tenants/<?= $tenant['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
+                            <?php endif; ?>
                             <?php if (can('tenants.archive')): ?>
                                 <form method="POST" action="/tenants/<?= $tenant['id'] ?>/move-out" class="inline" data-confirm="<?= $tenantOnly ? __('WARNING: This will archive this tenant and is not reversible. They will be removed from the property and their account disabled. Continue?') : __('This will remove the tenant from the property. Their staff account will remain active. Continue?') ?>">
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -154,7 +156,9 @@
                         <td class="px-6 py-4 space-x-2">
                             <?php if (!$tenant['archived_at']): ?>
                                 <?php $tenantOnly = is_tenant_only_user($tenant); ?>
-                                <a href="/tenants/<?= $tenant['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
+                                <?php if (can('tenants.edit')): ?>
+                                    <a href="/tenants/<?= $tenant['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
+                                <?php endif; ?>
                                 <?php if (can('tenants.archive')): ?>
                                     <form method="POST" action="/tenants/<?= $tenant['id'] ?>/move-out" class="inline" data-confirm="<?= $tenantOnly ? __('WARNING: This will archive this tenant and is not reversible. They will be removed from the property and their account disabled. Continue?') : __('This will remove the tenant from the property. Their staff account will remain active. Continue?') ?>">
                                         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">

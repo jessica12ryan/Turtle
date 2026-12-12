@@ -291,7 +291,11 @@ class PropertyController
         $periods = RentLedger::periods($id, $property);
         $hasActiveTenant = RentLedger::activeTenancy($id) !== null;
         $canManageProperty = Access::staffProperty($id);
-        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant', 'canManageProperty'));
+        $user = Auth::instance()->user() ?? [];
+        $canViewDocuments = can('leases.access');
+        $roles = effective_roles($user);
+        $isMaintenanceOnly = in_array('maintenance', $roles, true) && count($roles) === 1;
+        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant', 'canManageProperty', 'canViewDocuments', 'isMaintenanceOnly'));
     }
 
     public function edit(int $id): void

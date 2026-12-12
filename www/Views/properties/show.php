@@ -54,6 +54,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                 <dt class="text-sm font-medium text-gray-500 dark:text-gray-400"><?= __('Heating Type') ?></dt>
                 <dd class="text-sm text-gray-900 dark:text-gray-100"><?= $property['heating_type'] ? h($property['heating_type']) : '<span class="text-gray-400 dark:text-gray-500">—</span>' ?></dd>
             </div>
+            <?php if (empty($isMaintenanceOnly)): ?>
             <div>
                 <dt class="text-sm font-medium text-gray-500 dark:text-gray-400"><?= __('Security Deposit') ?></dt>
                 <dd class="text-sm text-gray-900 dark:text-gray-100"><?= ($property['security_deposit'] ?? 0) > 0 ? '$' . number_format($property['security_deposit'], 2) : '<span class="text-gray-400 dark:text-gray-500">—</span>' ?></dd>
@@ -63,6 +64,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                 <dt class="text-sm font-medium text-gray-500 dark:text-gray-400"><?= __('Lease Type') ?></dt>
                 <dd class="text-sm text-gray-900 dark:text-gray-100"><?= h(__(ucwords(str_replace('_', ' ', $mainTenantLeaseType)))) ?></dd>
             </div>
+            <?php endif; ?>
             <?php endif; ?>
         </dl>
     </div>
@@ -227,7 +229,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                                     <?php if ($t['is_main_tenant']): ?>
                                         <span class="text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-0.5 rounded ml-2"><?= __('Main') ?></span>
                                     <?php endif; ?>
-                                    <?php if (!empty($t['lease_type'])): ?>
+                                    <?php if (empty($isMaintenanceOnly) && !empty($t['lease_type'])): ?>
                                         <span class="text-xs text-gray-500 dark:text-gray-400 ml-2"><?= h(__(ucwords(str_replace('_', ' ', $t['lease_type'])))) ?></span>
                                     <?php endif; ?>
                                 </div>
@@ -237,6 +239,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                 <?php endif; ?>
             </div>
         </div>
+        <?php if (!empty($canViewDocuments)): ?>
         <div class="bg-white dark:bg-slate-800 rounded-lg shadow">
             <div class="px-6 py-4 border-b dark:border-slate-700">
                 <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200"><?= __('Documents') ?></h2>
@@ -253,6 +256,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                 <?php endif; ?>
             </div>
         </div>
+        <?php endif; ?>
     </div>
     <div class="bg-white dark:bg-slate-800 rounded-lg shadow">
         <div class="px-6 py-4 border-b dark:border-slate-700">

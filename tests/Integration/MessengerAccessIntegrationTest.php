@@ -93,6 +93,38 @@ final class MessengerAccessIntegrationTest extends IntegrationTestCase
         self::assertTrue(Access::canMessage($this->userRow($f['otherManager']), $pm));
     }
 
+    public function testLandlordAndPropertyManagerMessagingBoundaries(): void
+    {
+        $f = $this->fixture();
+        $landlord = $this->userRow($f['landlord']);
+        $otherLandlord = $this->userRow($this->insertUser('other-landlord@msg.test', 'landlord'));
+        $pm = $this->userRow($f['manager']);
+
+        // Landlord cannot message another landlord.
+        self::assertFalse(Access::canMessage($otherLandlord, $landlord));
+
+        // Landlord can message own tenant but not another landlord's tenant.
+        self::assertTrue(Access::canMessage($this->userRow($f['tenant']), $landlord));
+        $otherLandlordId = (int)$otherLandlord['id'];
+        $otherCompany = $this->insertCompany('Other Landlord Co');
+        $otherProp = Database::insert(
+            "INSERT INTO properties (landlord_id, company_id, property_manager_id, name, created_at, updated_at)
+             VALUES (?, ?, NULL, 'Other Landlord Property', NOW(), NOW())",
+            [$otherLandlordId, $otherCompany]
+        );
+        $otherTenantId = $this->insertUser('other-landlord-tenant@msg.test', 'tenant');
+        Database::execute(
+            'INSERT INTO property_tenant (property_id, tenant_id, is_main_tenant) VALUES (?, ?, 1)',
+            [$otherProp, $otherTenantId]
+        );
+        self::assertFalse(Access::canMessage($this->userRow($otherTenantId), $landlord));
+
+        // PM cannot message a landlord they do not manage properties for.
+        self::assertFalse(Access::canMessage($otherLandlord, $pm));
+        // PM can still message a landlord they manage for (existing fixture).
+        self::assertTrue(Access::canMessage($landlord, $pm));
+    }
+
     public function testTenantOnlyMessagesRelevantPropertyStaffAndAdmins(): void
     {
         $f = $this->fixture();

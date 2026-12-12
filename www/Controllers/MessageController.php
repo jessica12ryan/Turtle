@@ -23,37 +23,6 @@ class MessageController
         $sender = Auth::instance()->user();
         $tenantFilter = '';
         $filterParams = [];
-
-        if ($sender && is_tenant_only_user($sender)) {
-            $managerIds = Access::propertyManagersForTenant((int)$me);
-            $landlordIds = Access::landlordsForTenant((int)$me);
-            $maintenanceIds = Access::maintenanceIdsForTenant((int)$me);
-            $adminIds = Access::adminIds();
-            $allowedIds = array_values(array_unique(array_merge(
-                $managerIds,
-                $landlordIds,
-                $maintenanceIds,
-                $adminIds
-            )));
-            $allowedIds = array_values(array_filter($allowedIds, fn ($id) => (int)$id !== (int)$me));
-            if ($allowedIds === []) {
-                echo json_encode([]);
-                return;
-            }
-            $tenantFilter = ' AND u.id IN (' . implode(',', array_fill(0, count($allowedIds), '?')) . ')';
-            $filterParams = $allowedIds;
-        } elseif (
-            $sender
-            && !\is_admin_user($sender)
-            && in_array('property_manager', \effective_roles($sender), true)
-        ) {
-            $managedTenants = Access::managedTenantIds((int)$me);
-            $tenantFilter = $managedTenants === []
-                ? " AND u.role != 'tenant'"
-                : " AND (u.role != 'tenant' OR u.id IN (" . implode(',', array_fill(0, count($managedTenants), '?')) . '))';
-            $filterParams = $managedTenants;
-        }
-
         $params = array_merge([$me, $me], $filterParams);
 
         try {
@@ -87,10 +56,15 @@ class MessageController
 
         $users = [];
         foreach ($rows as $row) {
-            $displayRole = highest_role([
+            $candidate = [
+                'id' => (int)$row['id'],
                 'role' => (string)($row['role'] ?? ''),
                 'secondary_roles' => $row['secondary_roles'] ?? '',
-            ]) ?? (string)($row['role'] ?? '');
+            ];
+            if ($sender && !Access::canMessage($candidate, $sender)) {
+                continue;
+            }
+            $displayRole = highest_role($candidate) ?? (string)($row['role'] ?? '');
             $seenAt = db_timestamp_epoch($row['last_seen'] ?? null);
             $isOnline = $seenAt !== null && $seenAt >= $cutoff;
             $users[] = [
@@ -135,7 +109,9 @@ class MessageController
         });
 
         if ($sender && \is_staff_access_user($sender)) {
-            array_unshift($users, $this->staffGroupEntry((int)$me));
+            foreach (array_reverse($this->staffGroupEntries($sender)) as $entry) {
+                array_unshift($users, $entry);
+            }
         }
 
         echo json_encode($users);
@@ -385,7 +361,7 @@ class MessageController
             echo json_encode(['error' => 'You cannot access this conversation.']);
             return;
         }
-        $groupKey = $this->resolveGroupKey((string)($_GET['group'] ?? ''));
+        $groupKey = $this->resolveGroupKey((string)($_GET['group'] ?? ''), $actor);
         if ($groupKey === null) {
             http_response_code(404);
             echo json_encode(['error' => 'Conversation not found.']);
@@ -483,7 +459,7 @@ class MessageController
             return;
         }
 
-        $groupKey = $this->resolveGroupKey((string)($_POST['group'] ?? ''));
+        $groupKey = $this->resolveGroupKey((string)($_POST['group'] ?? ''), $actor);
         if ($groupKey === null) {
             http_response_code(404);
             echo json_encode(['error' => 'Conversation not found.']);
@@ -516,22 +492,27 @@ class MessageController
         $this->markGroupRead($groupKey, $me, (int)$id);
 
         // Online recipients are notified by the messenger overlay (badge + sound).
-        // Only offline staff recipients get a persisted notification record/email.
+        // Only offline group recipients get a persisted notification record/email.
         $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
         $groupName = $this->groupName($groupKey);
-        $staffUsers = Database::fetchAll(
-            "SELECT id, name, email, role, secondary_roles FROM users WHERE archived_at IS NULL AND id != ?",
-            [$me]
-        );
+        $staffUsers = $this->staffGroupMembers($groupKey);
         foreach ($staffUsers as $recipient) {
-            if (!\is_staff_access_user($recipient)) {
+            $recipientId = (int)($recipient['id'] ?? 0);
+            if ($recipientId <= 0 || $recipientId === $me) {
                 continue;
             }
-            $recipientId = (int)$recipient['id'];
+            $recipientUser = [
+                'id' => $recipientId,
+                'role' => (string)($recipient['role'] ?? ''),
+                'secondary_roles' => $recipient['secondary_roles'] ?? '',
+            ];
+            if (!\is_staff_access_user($recipientUser)) {
+                continue;
+            }
             if (!$this->isOnline($recipientId)) {
                 notifyInApp($recipientId, 'new_message', $actor['name'] . ' (' . $groupName . '): ' . $snippet, 'message');
                 $emailAllowed = false;
-                foreach (\effective_roles($recipient) as $role) {
+                foreach (\effective_roles($recipientUser) as $role) {
                     if (\shouldNotifyEmail('new_message', $role)) {
                         $emailAllowed = true;
                         break;
@@ -563,60 +544,186 @@ class MessageController
         ]);
     }
 
-    private function staffGroupEntry(int $userId): array
+    /** @return array<int, array<string,mixed>> */
+    private function staffGroupEntries(array $actor): array
     {
-        $unread = $this->groupUnreadCount('staff', $userId);
-        $members = [];
-        try {
-            $rows = Database::fetchAll(
-                "SELECT name, role, secondary_roles FROM users WHERE archived_at IS NULL ORDER BY name"
-            );
-            foreach ($rows as $row) {
-                $user = [
-                    'role' => (string)($row['role'] ?? ''),
-                    'secondary_roles' => $row['secondary_roles'] ?? '',
-                ];
-                if (\is_staff_access_user($user)) {
-                    $name = trim((string)($row['name'] ?? ''));
-                    if ($name !== '') {
-                        $members[] = $name;
-                    }
-                }
+        $landlords = $this->visibleLandlordsForGroups($actor);
+        $entries = [];
+        foreach ($landlords as $landlord) {
+            $landlordId = (int)($landlord['id']);
+            $name = trim((string)$landlord['name']);
+            if ($landlordId <= 0 || $name === '') {
+                continue;
             }
-        } catch (\Throwable $e) {
-            $members = [];
+            $groupKey = 'staff_landlord_' . $landlordId;
+            $entries[] = [
+                'kind' => 'group',
+                'group_key' => $groupKey,
+                'id' => 'group:' . $groupKey,
+                'name' => __('Staff') . ' (' . $name . ')',
+                'members' => $this->staffGroupMemberNames($groupKey),
+                'role_key' => '_group',
+                'role' => __('Groups'),
+                'avatar_url' => '',
+                'initials' => 'ST',
+                'online' => true,
+                'last_seen_ts' => null,
+                'last_seen' => null,
+                'unread' => $this->groupUnreadCount($groupKey, (int)($actor['id'] ?? 0)),
+            ];
         }
-
-        return [
-            'kind' => 'group',
-            'group_key' => 'staff',
-            'id' => 'group:staff',
-            'name' => __('Staff'),
-            'members' => $members,
-            'role_key' => '_group',
-            'role' => __('Groups'),
-            'avatar_url' => '',
-            'initials' => 'ST',
-            'online' => true,
-            'last_seen_ts' => null,
-            'last_seen' => null,
-            'unread' => $unread,
-        ];
+        return $entries;
     }
 
-    private function resolveGroupKey(string $group): ?string
+    /** @return array<int, array{id:int,name:string}> */
+    private function visibleLandlordsForGroups(array $actor): array
+    {
+        $actorId = (int)($actor['id'] ?? 0);
+        if (\is_admin_user($actor) || \has_role($actor, 'maintenance')) {
+            return Database::fetchAll(
+                "SELECT id, name FROM users
+                 WHERE archived_at IS NULL
+                   AND (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', '')) > 0)
+                 ORDER BY name"
+            );
+        }
+        if (\has_role($actor, 'landlord')) {
+            $row = Database::fetch("SELECT id, name FROM users WHERE id = ? AND archived_at IS NULL", [$actorId]);
+            return $row ? [$row] : [];
+        }
+        if (\has_role($actor, 'property_manager')) {
+            return Database::fetchAll(
+                "SELECT DISTINCT u.id, u.name
+                 FROM properties p
+                 JOIN users u ON u.id = p.landlord_id
+                 WHERE p.property_manager_id = ?
+                   AND p.archived_at IS NULL
+                   AND u.archived_at IS NULL
+                 ORDER BY u.name",
+                [$actorId]
+            );
+        }
+        return [];
+    }
+
+    private function resolveGroupKey(string $group, ?array $actor = null): ?string
     {
         $group = trim($group);
+        $actor = $actor ?? (Auth::instance()->user() ?? []);
         if ($group === 'staff') {
-            return 'staff';
+            return \is_admin_user($actor) ? 'staff' : null;
         }
-        return null;
+        if (preg_match('/^staff_landlord_(\d+)$/', $group, $m) !== 1) {
+            return null;
+        }
+        $landlordId = (int)$m[1];
+        if ($landlordId <= 0) {
+            return null;
+        }
+        return $this->canAccessStaffGroup($landlordId, $actor) ? $group : null;
+    }
+
+    private function canAccessStaffGroup(int $landlordId, array $actor): bool
+    {
+        $actorId = (int)($actor['id'] ?? 0);
+        if ($actorId <= 0) {
+            return false;
+        }
+        $landlord = Database::fetch(
+            "SELECT id, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
+            [$landlordId]
+        );
+        if (!$landlord || !\has_role($landlord, 'landlord')) {
+            return false;
+        }
+        if (\is_admin_user($actor) || \has_role($actor, 'maintenance')) {
+            return true;
+        }
+        if (\has_role($actor, 'landlord')) {
+            return $actorId === $landlordId;
+        }
+        if (\has_role($actor, 'property_manager')) {
+            return Access::managesForLandlord($actorId, $landlordId);
+        }
+        return false;
+    }
+
+    /** @return array<int,string> */
+    private function staffGroupMemberNames(string $groupKey): array
+    {
+        $members = [];
+        foreach ($this->staffGroupMembers($groupKey) as $row) {
+            $name = trim((string)($row['name'] ?? ''));
+            if ($name !== '') {
+                $members[] = $name;
+            }
+        }
+        return $members;
+    }
+
+    /** @return array<int, array<string,mixed>> */
+    private function staffGroupMembers(string $groupKey): array
+    {
+        if ($groupKey === 'staff') {
+            return Database::fetchAll(
+                "SELECT id, name, email, role, secondary_roles FROM users WHERE archived_at IS NULL ORDER BY name"
+            );
+        }
+        if (preg_match('/^staff_landlord_(\d+)$/', $groupKey, $m) !== 1) {
+            return [];
+        }
+        $landlordId = (int)$m[1];
+        $landlord = Database::fetch(
+            "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
+            [$landlordId]
+        );
+        if (!$landlord || !\has_role($landlord, 'landlord')) {
+            return [];
+        }
+
+        $rows = Database::fetchAll(
+            "SELECT DISTINCT u.id, u.name, u.email, u.role, u.secondary_roles
+             FROM users u
+             WHERE u.archived_at IS NULL
+               AND (
+                   u.id = ?
+                   OR (u.role = 'maintenance' OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0)
+                   OR u.role = 'admin'
+                   OR (u.role = 'property_manager' OR FIND_IN_SET('property_manager', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0)
+               )
+             ORDER BY u.name",
+            [$landlordId]
+        );
+
+        $members = [];
+        foreach ($rows as $row) {
+            $user = [
+                'id' => (int)($row['id'] ?? 0),
+                'role' => (string)($row['role'] ?? ''),
+                'secondary_roles' => $row['secondary_roles'] ?? '',
+            ];
+            if (\is_admin_user($user) || \has_role($user, 'maintenance') || (int)$user['id'] === $landlordId) {
+                $members[] = $row;
+                continue;
+            }
+            if (\has_role($user, 'property_manager') && Access::managesForLandlord((int)$user['id'], $landlordId)) {
+                $members[] = $row;
+            }
+        }
+        return $members;
     }
 
     private function groupName(string $groupKey): string
     {
         if ($groupKey === 'staff') {
             return __('Staff');
+        }
+        if (preg_match('/^staff_landlord_(\d+)$/', $groupKey, $m) === 1) {
+            $landlord = Database::fetch("SELECT name FROM users WHERE id = ? AND archived_at IS NULL", [(int)$m[1]]);
+            $name = trim((string)($landlord['name'] ?? ''));
+            if ($name !== '') {
+                return __('Staff') . ' (' . $name . ')';
+            }
         }
         return $groupKey;
     }
