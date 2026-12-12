@@ -30,6 +30,10 @@ docker compose -f docker-compose.e2e.yml run --rm playwright
 - Never rerun the same test twice in the same volume or container. Tear down and start fresh when re-runing.
 - Run default and/or custom permissions tests only after the E2E test has run.
 
+- Never run the default permissions or custom permissions test before running the E2E test.
+- Never rerun the E2E test twice in the same volume or container. Tear down and start fresh when re-runing the E2E test.
+- Only run the default permissions or custom permissions when explicitly asked to, or if the user specifies full testing, and only after the E2E test has run.
+
 ### When asked to "run the tests" or "do all the testing"
 
 1. Run `./scripts/test.sh` from the repository root.
