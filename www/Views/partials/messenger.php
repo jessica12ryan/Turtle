@@ -48,7 +48,7 @@ $messengerStrings = [
                     <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 dark:text-gray-400 dark:bg-slate-800/80 border-b border-gray-100 dark:border-slate-800 sticky top-0 z-[1]"
                          x-text="group.label"></div>
                     <template x-for="user in group.users" :key="user.id">
-                        <button type="button" @click="selectUser(user)" data-testid="messenger-user"
+                        <button type="button" @click="selectUser(user)" :data-testid="user.kind === 'group' ? 'messenger-group' : 'messenger-user'"
                                 class="w-full text-left px-3 py-3 border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800"
                                 :class="userClass(user)">
                             <div class="flex items-center space-x-2">

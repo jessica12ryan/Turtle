@@ -169,6 +169,20 @@ class Access
         return !empty($row);
     }
 
+    /** Whether two property managers both manage properties for the same landlord. */
+    public static function propertyManagersShareLandlord(int $managerA, int $managerB): bool
+    {
+        $row = Database::fetch(
+            "SELECT 1 AS ok
+             FROM properties a
+             JOIN properties b ON b.landlord_id = a.landlord_id AND b.archived_at IS NULL
+             WHERE a.property_manager_id = ? AND b.property_manager_id = ? AND a.archived_at IS NULL
+             LIMIT 1",
+            [$managerA, $managerB]
+        );
+        return !empty($row);
+    }
+
     /**
      * Whether one user may message another. Tenant-only users may reach
      * property managers, landlords, company maintenance, and admins; property
@@ -225,6 +239,14 @@ class Access
         // Property managers may message a landlord only if they manage a property for that landlord.
         if (\has_role($actor, 'property_manager') && \has_role($recipient, 'landlord')) {
             if (!self::managesForLandlord($actorId, $recipientId)) {
+                return false;
+            }
+        }
+
+        // Property managers may message another property manager only when they both
+        // manage properties for the same landlord.
+        if (\has_role($actor, 'property_manager') && \has_role($recipient, 'property_manager')) {
+            if (!self::propertyManagersShareLandlord($actorId, $recipientId)) {
                 return false;
             }
         }

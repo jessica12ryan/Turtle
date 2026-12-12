@@ -217,6 +217,11 @@ class SetupController
                 [$lang, $lang]
             );
 
+            // Enable tenancy applications by default on new installs.
+            Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('applications_enabled', '1') ON DUPLICATE KEY UPDATE `value` = `value`"
+            );
+
             // Save telemetry preference (opt-out, default ON: checkbox absent => disabled)
             \App\Core\Telemetry::setEnabled(isset($_POST['telemetry_enabled']) && $_POST['telemetry_enabled'] === '1');
 

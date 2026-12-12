@@ -18,11 +18,13 @@
         <?php
         $showActions = false;
         foreach ($tenants as $tenant) {
+            $tenantOnly = is_tenant_only_user($tenant);
             if (!$tenant['archived_at']) {
-                $showActions = true;
-                break;
-            }
-            if (can('tenants.restore') || can('tenants.delete')) {
+                if (can('tenants.edit') || can('tenants.archive') || (can('tenants.delete') && $tenantOnly)) {
+                    $showActions = true;
+                    break;
+                }
+            } elseif (can('tenants.restore') || can('tenants.delete')) {
                 $showActions = true;
                 break;
             }

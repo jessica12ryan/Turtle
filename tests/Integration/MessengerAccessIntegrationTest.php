@@ -123,6 +123,18 @@ final class MessengerAccessIntegrationTest extends IntegrationTestCase
         self::assertFalse(Access::canMessage($otherLandlord, $pm));
         // PM can still message a landlord they manage for (existing fixture).
         self::assertTrue(Access::canMessage($landlord, $pm));
+
+        // PMs can message each other only when they manage properties for the same landlord.
+        self::assertTrue(Access::canMessage($this->userRow($f['otherManager']), $pm));
+        $isolatedLandlord = $this->insertUser('isolated-landlord@msg.test', 'landlord');
+        $isolatedCompany = $this->insertCompany('Isolated Co');
+        $isolatedPmId = $this->insertUser('isolated-pm@msg.test', 'property_manager');
+        Database::insert(
+            "INSERT INTO properties (landlord_id, company_id, property_manager_id, name, created_at, updated_at)
+             VALUES (?, ?, ?, 'Isolated Property', NOW(), NOW())",
+            [$isolatedLandlord, $isolatedCompany, $isolatedPmId]
+        );
+        self::assertFalse(Access::canMessage($this->userRow($isolatedPmId), $pm));
     }
 
     public function testTenantOnlyMessagesRelevantPropertyStaffAndAdmins(): void
