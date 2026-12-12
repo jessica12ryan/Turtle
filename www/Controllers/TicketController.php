@@ -178,7 +178,7 @@ class TicketController
             [$ticketId]
         );
         $subject = (string) ($ticket['subject'] ?? $_POST['subject']);
-        $body = 'A new maintenance ticket was created.<br><br><strong>Subject:</strong> ' . h($subject);
+        $body = 'A new ticket was created.<br><br><strong>Subject:</strong> ' . h($subject);
         if (!empty($ticket['property_name'])) {
             $body .= '<br><strong>Property:</strong> ' . h((string) $ticket['property_name']);
         }
@@ -613,7 +613,7 @@ class TicketController
                 $id,
                 $event,
                 'Internal Comment: ' . $ticket['subject'],
-                'A new internal comment was posted on a ticket you have access to.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
+                'A new internal ticket comment was posted.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
                 $actorId,
                 false
             );
@@ -623,7 +623,7 @@ class TicketController
                 $id,
                 'ticket_comment',
                 'New Comment: ' . $ticket['subject'],
-                'A new comment was posted on a ticket you have access to.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
+                'A new ticket comment was posted.<br><br><strong>Subject:</strong> ' . h($ticket['subject']),
                 $actorId,
                 true
             );
