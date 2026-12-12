@@ -27,6 +27,7 @@ $hideNotifCell = static fn(string $event, string $role): bool => notification_se
             'ticket_assigned' => __('Ticket Assigned'),
             'ticket_created' => __('Ticket Created'),
             'ticket_comment' => __('Ticket Comment'),
+            'ticket_internal_comment' => __('Internal Comments on Tickets'),
             'new_message' => __('New Message'),
             'ticket_status_updated' => __('Ticket Status Updated'),
             'document_uploaded' => __('Document Uploaded'),

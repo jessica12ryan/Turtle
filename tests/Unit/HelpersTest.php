@@ -97,7 +97,9 @@ final class HelpersTest extends TestCase
         }
 
         $notifications = defaultNotifications();
-        self::assertContains('admin', $notifications['ticket_created']);
+        self::assertNotContains('admin', $notifications['ticket_created']);
+        self::assertNotContains('admin', $notifications['ticket_comment']);
+        self::assertNotContains('admin', $notifications['ticket_internal_comment']);
         self::assertContains('tenant', $notifications['ticket_status_updated']);
     }
 

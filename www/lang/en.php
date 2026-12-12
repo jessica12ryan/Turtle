@@ -338,6 +338,7 @@
 'Ticket Assigned' => 'Ticket Assigned',
 'Ticket Created' => 'Ticket Created',
 'Ticket Comment' => 'Ticket Comment',
+'Internal Comments on Tickets' => 'Internal Comments on Tickets',
 'New Message' => 'New Message',
 'New Application' => 'New Application',
 'A new tenancy application was submitted for' => 'A new tenancy application was submitted for',

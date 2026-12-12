@@ -96,6 +96,12 @@ const TENANT_NEVER_PERMS = new Set([
   'guest_chats.archive',
   'guest_chats.restore',
   'guest_chats.delete',
+  'dnr.access',
+  'dnr.create',
+  'dnr.edit',
+  'dnr.delete',
+  'dnr.view_id',
+  'dnr.view_comments',
 ]);
 
 function defaultsFor(role: string): string[] { return [...(DEFAULTS[role] || [])]; }

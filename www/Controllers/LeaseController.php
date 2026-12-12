@@ -327,7 +327,16 @@ class LeaseController
                     [(int)$_POST['property_id']]
                 );
 
-                if (empty($tenant['archived_at']) && !empty($tenant['email']) && shouldNotifyEmail('document_uploaded', $tenantRole)) {
+                $tenantNotifyEmail = empty($tenant['archived_at']) && !empty($tenant['email']) && shouldNotifyEmail('document_uploaded', $tenantRole);
+                if (!$tenantNotifyEmail && empty($tenant['archived_at']) && !empty($tenant['email'])) {
+                    foreach (effective_roles($tenant) as $tenantRoleCandidate) {
+                        if (shouldNotifyEmail('document_uploaded', $tenantRoleCandidate)) {
+                            $tenantNotifyEmail = true;
+                            break;
+                        }
+                    }
+                }
+                if ($tenantNotifyEmail) {
                     \App\Core\Mailer::sendTemplate(
                         $tenant['email'],
                         __('New document uploaded'),

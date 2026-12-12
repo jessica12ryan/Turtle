@@ -2072,6 +2072,18 @@ function defaultNotifications(): array
         }
     }
 
+    // Admin opts out of ticket noise by default (in-app and email share defaults).
+    foreach (['ticket_created', 'ticket_comment', 'ticket_internal_comment'] as $event) {
+        $roles = $defaults[$event];
+        $filtered = [];
+        foreach ($roles as $role) {
+            if ($role !== 'admin') {
+                $filtered[] = $role;
+            }
+        }
+        $defaults[$event] = $filtered;
+    }
+
     return $defaults;
 }
 
@@ -2443,8 +2455,8 @@ function notifyInApp(int $userId, string $event, string $data, ?string $type = n
         }
 
         $allowed = false;
-        if ($roleOverride !== null) {
-            $allowed = shouldNotifyInApp($event, $roleOverride);
+        if ($roleOverride !== null && shouldNotifyInApp($event, $roleOverride)) {
+            $allowed = true;
         } else {
             foreach (effective_roles($user) as $role) {
                 if (shouldNotifyInApp($event, $role)) {
@@ -2492,18 +2504,27 @@ function propertyNotificationRecipients(int $propertyId, string $event, string $
             return [];
         }
 
-        $allowed = $channel === 'email'
-            ? shouldNotifyEmail($event, $recipientRole)
-            : shouldNotifyInApp($event, $recipientRole);
-        if (!$allowed) {
-            return [];
-        }
-
         $user = \App\Core\Database::fetch(
             "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
             [$recipientId]
         );
         if ($user === null || is_tenant_only_user($user)) {
+            return [];
+        }
+
+        $allowed = $channel === 'email'
+            ? shouldNotifyEmail($event, $recipientRole)
+            : shouldNotifyInApp($event, $recipientRole);
+        if (!$allowed) {
+            foreach (effective_roles($user) as $role) {
+                $roleAllowed = $channel === 'email' ? shouldNotifyEmail($event, $role) : shouldNotifyInApp($event, $role);
+                if ($roleAllowed) {
+                    $allowed = true;
+                    break;
+                }
+            }
+        }
+        if (!$allowed) {
             return [];
         }
         $user['_notify_role_override'] = $recipientRole;

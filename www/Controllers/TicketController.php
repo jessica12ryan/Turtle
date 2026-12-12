@@ -311,7 +311,16 @@ class TicketController
             $commentBody = ticket_assignment_comment_body($user['name'], $assignee['name']);
             if (Access::staffTicket($id, $assignee)) {
                 $assigneeRole = highest_role($assignee) ?? (string)($assignee['role'] ?? '');
-                if (!empty($assignee['email']) && shouldNotifyEmail('ticket_assigned', $assigneeRole)) {
+                $assigneeNotify = !empty($assignee['email']) && shouldNotifyEmail('ticket_assigned', $assigneeRole);
+                if (!$assigneeNotify && !empty($assignee['email'])) {
+                    foreach (effective_roles($assignee) as $assigneeRoleCandidate) {
+                        if (shouldNotifyEmail('ticket_assigned', $assigneeRoleCandidate)) {
+                            $assigneeNotify = true;
+                            break;
+                        }
+                    }
+                }
+                if ($assigneeNotify) {
                     Mailer::sendTemplate(
                         $assignee['email'],
                         'Ticket Assigned: ' . $ticket['subject'],
@@ -502,7 +511,16 @@ class TicketController
         );
         if ($tenant && empty($tenant['archived_at']) && Access::ticket($id, $tenant)) {
             $tenantRole = highest_role($tenant) ?? (string)($tenant['role'] ?? 'tenant');
-            if (!empty($tenant['email']) && shouldNotifyEmail('ticket_status_updated', $tenantRole)) {
+            $tenantNotifyEmail = !empty($tenant['email']) && shouldNotifyEmail('ticket_status_updated', $tenantRole);
+            if (!$tenantNotifyEmail && !empty($tenant['email'])) {
+                foreach (effective_roles($tenant) as $tenantRoleCandidate) {
+                    if (shouldNotifyEmail('ticket_status_updated', $tenantRoleCandidate)) {
+                        $tenantNotifyEmail = true;
+                        break;
+                    }
+                }
+            }
+            if ($tenantNotifyEmail) {
                 Mailer::sendTemplate(
                     $tenant['email'],
                     'Ticket Update: ' . $ticket['subject'],
@@ -591,8 +609,8 @@ class TicketController
                 notifyInApp($recipientId, $event, $data, null, $roleOverride);
 
                 $sendEmail = false;
-                if ($roleOverride !== null) {
-                    $sendEmail = shouldNotifyEmail($event, $roleOverride);
+                if ($roleOverride !== null && shouldNotifyEmail($event, $roleOverride)) {
+                    $sendEmail = true;
                 } else {
                     foreach (effective_roles($recipient) as $role) {
                         if (shouldNotifyEmail($event, $role)) {
