@@ -6711,8 +6711,8 @@
       {
         "label": "properties.access",
         "area": "tenant/properties.access",
-        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
-        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "canAccess": "Default: granted by default. Tenants always keep this permission so they can view their own properties.",
+        "cannotAccess": "Not toggleable off for tenant role in custom permissions (server preserves access).",
         "verifications": [
           {
             "type": "playwright",
@@ -6722,17 +6722,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant properties.access: custom permission unchecked denies"
+            "title": "permissions tenant properties.access: tenant always keeps access"
           }
         ]
       },

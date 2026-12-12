@@ -107,6 +107,14 @@ const TENANT_NEVER_PERMS = new Set([
   'dnr.view_comments',
 ]);
 
+// Permissions that are always preserved for a role by server-side policy,
+// regardless of custom-permissions toggles.
+const ALWAYS_ALLOWED_BY_ROLE: Record<string, Set<string>> = {
+  tenant: new Set([
+    'properties.access', // tenants must always see their own properties
+  ]),
+};
+
 function defaultsFor(role: string): string[] { return [...(DEFAULTS[role] || [])]; }
 function withFlip(role: string, perm: string, grant: boolean): Record<string,string[]> {
   const out: Record<string,string[]> = {};
@@ -487,6 +495,18 @@ test.describe('Permissions matrix (custom)', () => {
             const actualProbe = await resolveProbe(adminPage, probe, role.key, perm, adminCsrf, intended);
             const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
             expect(result.allowed, `tenant role denied ${perm} even when granted (${result.status} ${result.url})`).toBeFalsy();
+          });
+          continue;
+        }
+
+        // Some permissions are intentionally preserved for a role by server-side policy.
+        if (role.key === 'tenant' && ALWAYS_ALLOWED_BY_ROLE.tenant?.has(perm)) {
+          test(`permissions ${role.key} ${perm}: tenant always keeps access`, async () => {
+            const intended = withFlip(role.key, perm, false);
+            await setCustomPerms(adminPage, adminCsrf, intended);
+            const actualProbe = await resolveProbe(adminPage, probe, role.key, perm, adminCsrf, intended);
+            const result = await probeAs(rolePage, roleCsrf, actualProbe, perm);
+            expect(result.allowed, `tenant role must keep ${perm} even when toggled off (${result.status} ${result.url})`).toBeTruthy();
           });
           continue;
         }
