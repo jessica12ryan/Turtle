@@ -2451,6 +2451,9 @@ function emailNotificationMode(): string
 
 function shouldNotifyEmail(string $event, string $role): bool
 {
+    if (notification_setting_hidden($event, $role)) {
+        return false;
+    }
     try {
         if (emailNotificationMode() === 'custom') {
             $row = \App\Core\Database::fetch(
@@ -2467,6 +2470,9 @@ function shouldNotifyEmail(string $event, string $role): bool
 
 function shouldNotifyInApp(string $event, string $role): bool
 {
+    if (notification_setting_hidden($event, $role)) {
+        return false;
+    }
     try {
         if (inappNotificationMode() === 'custom') {
             $row = \App\Core\Database::fetch(
