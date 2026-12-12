@@ -41,10 +41,17 @@
     <div class="bg-white rounded-lg shadow p-6">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-lg font-semibold text-gray-700"><?= __('Application Activity') ?></h3>
-            <a href="/settings/logs/download/activity?<?= h($_SERVER['QUERY_STRING'] ?? '') ?>" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                <span><?= __('Download') ?></span>
-            </a>
+            <form method="POST" action="/settings/logs/download/activity" class="inline">
+                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                <input type="hidden" name="action_filter" value="<?= h($_GET['action_filter'] ?? '') ?>">
+                <input type="hidden" name="user_id" value="<?= h($_GET['user_id'] ?? '') ?>">
+                <input type="hidden" name="from_date" value="<?= h($_GET['from_date'] ?? '') ?>">
+                <input type="hidden" name="to_date" value="<?= h($_GET['to_date'] ?? '') ?>">
+                <button type="submit" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span><?= __('Download') ?></span>
+                </button>
+            </form>
         </div>
 
         <form method="GET" action="/settings" class="mb-4">
@@ -159,10 +166,13 @@
             <h3 class="text-lg font-semibold text-gray-700"><?= __('PHP Error Log') ?></h3>
             <div class="flex items-center space-x-3">
                 <span class="text-xs text-gray-400"><?= h($phpLogPath) ?></span>
-                <a href="/settings/logs/download/php" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span><?= __('Download') ?></span>
-                </a>
+                <form method="POST" action="/settings/logs/download/php" class="inline">
+                    <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                    <button type="submit" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span><?= __('Download') ?></span>
+                    </button>
+                </form>
             </div>
         </div>
 
@@ -177,10 +187,13 @@
     <div class="bg-white rounded-lg shadow p-6">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-lg font-semibold text-gray-700"><?= __('Apache Logs') ?></h3>
-            <a href="/settings/logs/download/apache" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
+            <form method="POST" action="/settings/logs/download/apache" class="inline">
+                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                <button type="submit" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.293.707l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span><?= __('Download All') ?></span>
-            </a>
+                </button>
+            </form>
         </div>
 
         <?php if (empty($apacheLogs)): ?>
@@ -199,10 +212,13 @@
     <div class="bg-white rounded-lg shadow p-6">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-lg font-semibold text-gray-700"><?= __('MySQL Logs') ?></h3>
-            <a href="/settings/logs/download/mysql" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
+            <form method="POST" action="/settings/logs/download/mysql" class="inline">
+                <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                <button type="submit" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.293.707l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span><?= __('Download All') ?></span>
-            </a>
+                </button>
+            </form>
         </div>
 
         <?php if (empty($mysqlLogs)): ?>

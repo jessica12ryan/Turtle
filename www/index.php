@@ -580,9 +580,9 @@ $router->get('/tickets/{ticketId}/files/{fileId}/download', 'TicketController@do
 $router->get('/documents/{id}', 'DocumentController@show', ['auth', 'perm:leases.access']);
 $router->get('/documents/{id}/view', 'DocumentController@view', ['auth', 'perm:leases.access']);
 $router->get('/documents/{id}/download', 'DocumentController@download', ['auth', 'perm:documents.download']);
-$router->post('/documents/{id}/delete', 'DocumentController@destroy', ['auth', 'perm:documents.delete']);
+$router->post('/documents/{id}/delete', 'DocumentController@destroy', ['auth', 'perm:leases.delete']);
 $router->post('/documents/{id}/restore', 'DocumentController@restore', ['auth', 'perm:leases.restore']);
-$router->post('/documents/{id}/hard-delete', 'DocumentController@hardDelete', ['auth', 'perm:documents.delete']);
+$router->post('/documents/{id}/hard-delete', 'DocumentController@hardDelete', ['auth', 'perm:leases.delete']);
 
 // Messaging
 $router->get('/messages/users', 'MessageController@users', ['auth']);
@@ -658,7 +658,7 @@ $router->post('/settings/messenger/presence/reset', 'SettingsController@resetMes
 $router->post('/settings/logging', 'SettingsController@saveLogging', ['auth', 'role:admin']);
 $router->post('/settings/site-policies', 'SettingsController@saveSitePolicies', ['auth', 'role:admin']);
 $router->post('/settings/applications', 'ApplicationController@saveSettings', ['auth', 'role:admin']);
-$router->get('/settings/logs/download/{type}', 'SettingsController@downloadLogs', ['auth', 'role:admin']);
+$router->post('/settings/logs/download/{type}', 'SettingsController@downloadLogs', ['auth', 'role:admin']);
 $router->post('/settings/backup', 'SettingsController@exportBackup', ['auth', 'role:admin']);
 $router->post('/settings/restore', 'SettingsController@importRestore', ['auth', 'role:admin']);
 

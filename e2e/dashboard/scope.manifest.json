@@ -826,7 +826,8 @@
             "file": "62-notification-scope.spec.ts",
             "title": "in-app notifications do not leak outside intended scope"
           }
-        ]
+        ],
+        "note": "Scope/control test case, not a notification event key."
       }
     ],
     "email": [
@@ -918,7 +919,7 @@
       },
       {
         "event": "settings_test_email",
-        "label": "Settings test email",
+        "label": "Settings test email (manual)",
         "trigger": "Admin sends a test email from Settings.",
         "receivers": "The recipient entered in Settings test-email form.",
         "scope": "Manual admin SMTP/config verification. Not a notification preference event.",
@@ -928,7 +929,8 @@
             "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
-        ]
+        ],
+        "note": "Manual admin-triggered email (not a Settings > Notifications toggle)."
       },
       {
         "event": "ticket_created",
@@ -1069,7 +1071,7 @@
         ]
       },
       {
-        "event": "new_guest_chat_staff",
+        "event": "new_guest_chat",
         "label": "Guest chat staff notification email (new chat)",
         "trigger": "A visitor starts a new property conversation.",
         "receivers": "Property manager, or landlord fallback when no manager is assigned.",
@@ -1093,7 +1095,7 @@
         ]
       },
       {
-        "event": "guest_chat_reply_staff",
+        "event": "guest_chat_reply",
         "label": "Guest chat staff notification email (visitor follow-up)",
         "trigger": "A visitor sends a follow-up message on an existing guest chat.",
         "receivers": "Property manager, or landlord fallback when no manager is assigned.",
@@ -1118,7 +1120,7 @@
       },
       {
         "event": "guest_chat_link",
-        "label": "Guest conversation link email",
+        "label": "Guest conversation link email (automatic)",
         "trigger": "Visitor starts a guest chat and provides an email address.",
         "receivers": "Visitor email address.",
         "scope": "Contains private conversation link (and hub link when appropriate). Only token hashes are stored; link is bearer credential.",
@@ -1128,11 +1130,12 @@
             "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
-        ]
+        ],
+        "note": "Automatic workflow email (not a Settings > Notifications toggle)."
       },
       {
         "event": "guest_chat_hub_link",
-        "label": "Guest conversations hub link email",
+        "label": "Guest conversations hub link email (automatic)",
         "trigger": "Visitor requests a conversations link from the listings page.",
         "receivers": "Visitor email address (if matching conversations exist).",
         "scope": "Generic response prevents enumeration. Hub link opens all property conversations for the guest identity; earlier links remain valid.",
@@ -1142,11 +1145,12 @@
             "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
-        ]
+        ],
+        "note": "Automatic workflow email (not a Settings > Notifications toggle)."
       },
       {
         "event": "guest_chat_staff_reply",
-        "label": "Guest chat staff reply email",
+        "label": "Guest chat staff reply email (automatic)",
         "trigger": "A staff member replies to a guest chat.",
         "receivers": "Visitor email address.",
         "scope": "Sends a fresh direct conversation link for that chat. Earlier links remain valid. No guest in-app notification (guest has no account).",
@@ -1156,7 +1160,8 @@
             "file": "00-smoke.spec.ts",
             "title": "fresh install: setup, navigation, ticket, email and re-login"
           }
-        ]
+        ],
+        "note": "Automatic workflow email (not a Settings > Notifications toggle)."
       },
       {
         "event": "document_uploaded",
@@ -1208,7 +1213,8 @@
             "file": "62-notification-scope.spec.ts",
             "title": "email notifications do not leak outside intended scope"
           }
-        ]
+        ],
+        "note": "Scope/control test case, not a notification event key."
       }
     ]
   },

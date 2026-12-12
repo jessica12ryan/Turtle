@@ -1051,40 +1051,37 @@ class SettingsController
         );
 
         if ($mode === 'custom') {
-            if (isset($_POST['perms'])) {
-                $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
-                $blockedByRole = [
-                    'maintenance' => [
-                        'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
-                        'properties.delete', 'tenants.delete', 'leases.delete',
-                        'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
-                        'applications.delete', 'guest_chats.delete',
-                    ],
-                    'tenant' => tenantNeverPermissions(),
-                ];
-                Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
-                foreach ($roles as $role) {
-                    $granted = $_POST['perms'][$role] ?? [];
-                    // Tenants always keep properties.access so they can see their own properties.
-                    if ($role === 'tenant' && !in_array('properties.access', $granted, true)) {
-                        $granted[] = 'properties.access';
-                    }
-                    foreach ($granted as $perm) {
-                        if (in_array($perm, $blockedByRole[$role] ?? [], true)) {
-                            continue;
-                        }
-                        Database::execute("INSERT INTO role_permissions (role, permission) VALUES (?, ?)", [$role, $perm]);
-                    }
+            $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
+            $blockedByRole = [
+                'maintenance' => [
+                    'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
+                    'properties.delete', 'tenants.delete', 'leases.delete',
+                    'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
+                    'applications.delete', 'guest_chats.delete',
+                ],
+                'tenant' => tenantNeverPermissions(),
+            ];
+            // Treat missing role entries as an intentional empty selection.
+            // (Browsers omit unchecked checkbox groups entirely.)
+            $postedPerms = is_array($_POST['perms'] ?? null) ? $_POST['perms'] : [];
+            Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
+            foreach ($roles as $role) {
+                $granted = $postedPerms[$role] ?? [];
+                if (!is_array($granted)) {
+                    $granted = [];
                 }
-            } else {
-                $row = Database::fetch("SELECT COUNT(*) as c FROM role_permissions");
-                if ($row && $row['c'] == 0) {
-                    $defaults = defaultPermissions();
-                    foreach ($defaults as $role => $perms) {
-                        foreach ($perms as $perm) {
-                            Database::execute("INSERT IGNORE INTO role_permissions (role, permission) VALUES (?, ?)", [$role, $perm]);
-                        }
+                // Tenants always keep properties.access so they can see their own properties.
+                if ($role === 'tenant' && !in_array('properties.access', $granted, true)) {
+                    $granted[] = 'properties.access';
+                }
+                foreach ($granted as $perm) {
+                    if (!is_string($perm)) {
+                        continue;
                     }
+                    if (in_array($perm, $blockedByRole[$role] ?? [], true)) {
+                        continue;
+                    }
+                    Database::execute("INSERT INTO role_permissions (role, permission) VALUES (?, ?)", [$role, $perm]);
                 }
             }
         } else {
@@ -1348,6 +1345,11 @@ class SettingsController
 
     public function downloadLogs(string $type = 'php'): void
     {
+        if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
+            flash('error', __('Invalid security token.'));
+            redirect('/settings?tab=logging');
+        }
+
         $content = '';
         $filename = 'turtle-logs.txt';
 
@@ -1356,12 +1358,13 @@ class SettingsController
                 $conditions = [];
                 $params = [];
 
-                if (!empty($_GET['action_filter'])) {
+                $actionFilter = $_POST['action_filter'] ?? '';
+                if ($actionFilter !== '') {
                     $conditions[] = 'action = ?';
-                    $params[] = $_GET['action_filter'];
+                    $params[] = $actionFilter;
                 }
 
-                $userId = $_GET['user_id'] ?? '';
+                $userId = (string)($_POST['user_id'] ?? '');
                 if ($userId === 'system') {
                     $conditions[] = 'user_id IS NULL';
                 } elseif ($userId !== '' && $userId !== 'all') {
@@ -1369,14 +1372,16 @@ class SettingsController
                     $params[] = (int)$userId;
                 }
 
-                if (!empty($_GET['from_date'])) {
+                $fromDate = $_POST['from_date'] ?? '';
+                if ($fromDate !== '') {
                     $conditions[] = 'DATE(created_at) >= ?';
-                    $params[] = $_GET['from_date'];
+                    $params[] = $fromDate;
                 }
 
-                if (!empty($_GET['to_date'])) {
+                $toDate = $_POST['to_date'] ?? '';
+                if ($toDate !== '') {
                     $conditions[] = 'DATE(created_at) <= ?';
-                    $params[] = $_GET['to_date'];
+                    $params[] = $toDate;
                 }
 
                 $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';

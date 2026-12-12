@@ -6,7 +6,7 @@
   "scripts": {
     "test": "playwright test",
     "report": "playwright show-report",
-    "dashboard": "node dashboard/build-dashboard.mjs --manifest dashboard/scope.manifest.json --playwright test-results/results.json --out ../docs/test-dashboard"
+    "dashboard": "node dashboard/build-dashboard.mjs --manifest dashboard/scope.manifest.json --playwright test-results/results.json --phpunit-junit ../test-results/phpunit-junit.xml --php-clover ../coverage/clover.xml --php-coverage ../coverage/coverage-summary.json --out ../docs/test-dashboard"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",
