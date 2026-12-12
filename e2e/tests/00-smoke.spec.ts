@@ -315,17 +315,31 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
   await expect(logoutButton).toContainText(admin.name);
   expect((await logoutButton.boundingBox())?.width ?? 0, 'logout button stays compact').toBeLessThanOrEqual(176);
 
-  // The public apply link is hidden while tenancy applications are disabled.
+  // The public apply link is shown by default and can be hidden via settings.
   const anonymousContext = await browser.newContext();
   const anonymousPage = await anonymousContext.newPage();
   await anonymousPage.goto('/listings');
-  await expect(anonymousPage.getByRole('link', { name: 'Application for Tenancy' })).toHaveCount(0);
+  await expect(anonymousPage.getByRole('link', { name: 'Application for Tenancy' })).toBeVisible();
   await anonymousContext.close();
 
-  // Enable applications, so listed properties can offer the public form.
+  // Disable applications, so the public form link is hidden.
   await page.goto('/settings?tab=applications');
-  const applicationsCsrf = await page.locator('form[action="/settings/applications"] input[name="_csrf"]').inputValue();
-  const applicationsResponse = await page.request.post('/settings/applications', {
+  let applicationsCsrf = await page.locator('form[action="/settings/applications"] input[name="_csrf"]').inputValue();
+  let applicationsResponse = await page.request.post('/settings/applications', {
+    form: { _csrf: applicationsCsrf },
+  });
+  expect(applicationsResponse.status(), 'application settings should save').toBe(200);
+
+  const anonymousDisabledContext = await browser.newContext();
+  const anonymousDisabledPage = await anonymousDisabledContext.newPage();
+  await anonymousDisabledPage.goto('/listings');
+  await expect(anonymousDisabledPage.getByRole('link', { name: 'Application for Tenancy' })).toHaveCount(0);
+  await anonymousDisabledContext.close();
+
+  // Re-enable applications, so listed properties can offer the public form.
+  await page.goto('/settings?tab=applications');
+  applicationsCsrf = await page.locator('form[action="/settings/applications"] input[name="_csrf"]').inputValue();
+  applicationsResponse = await page.request.post('/settings/applications', {
     form: { _csrf: applicationsCsrf, applications_enabled: '1' },
   });
   expect(applicationsResponse.status(), 'application settings should save').toBe(200);

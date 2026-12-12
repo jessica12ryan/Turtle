@@ -13,7 +13,27 @@ test.describe('CRUD edge flows', () => {
 
   test('admin can archive and restore a guest chat', async () => {
     await page.goto('/guest-chats');
-    const link = page.locator('a[href^="/guest-chats/"]').first();
+    let link = page.locator('a[href^="/guest-chats/"]').first();
+    if (await link.count() === 0) {
+      // Ensure a guest chat exists (self-contained; does not depend on earlier tests).
+      await page.goto('/listings');
+      const card = page.getByTestId('listing-card').first();
+      if (await card.count() === 0) test.skip(true, 'No listed properties for guest chat');
+      const messageButton = card.getByTestId('message-button');
+      if (await messageButton.count() > 0) {
+        await messageButton.click();
+      }
+      await card.locator('input[name="guest_name"]').fill('E2E Guest');
+      await card.locator('input[name="guest_email"]').fill('e2e-guest@example.com');
+      await card.locator('textarea[name="body"]').fill('Hello, I need help with this listing.');
+      await card.getByTestId('send-message').click();
+      await expect(page).toHaveURL(/\/listings\/chat\//);
+
+      // Re-login as admin (public chat flow does not preserve admin nav context).
+      await loginAsAdmin(page);
+      await page.goto('/guest-chats');
+      link = page.locator('a[href^="/guest-chats/"]').first();
+    }
     if (await link.count() === 0) test.skip(true, 'No guest chats');
     const href = await link.getAttribute('href');
     await link.click();
