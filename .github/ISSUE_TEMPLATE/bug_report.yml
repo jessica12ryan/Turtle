@@ -1,7 +1,7 @@
 name: Bug Report
 description: Create a bug report to help us improve Turtle
 title: "Bug: "
-labels: "bug"
+labels: "triage,bug"
 body:
   - type: "input"
     attributes:
