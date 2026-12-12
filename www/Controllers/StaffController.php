@@ -216,6 +216,33 @@ class StaffController
         }
         $canManage = Access::canManageUser($staff, $viewer);
 
+        // Only show properties the logged-in viewer can access.
+        $landlordProperties = [];
+        if (has_role($staff, 'landlord')) {
+            $candidates = Database::fetchAll(
+                "SELECT id, name, address, city FROM properties WHERE landlord_id = ? AND archived_at IS NULL ORDER BY name",
+                [$id]
+            );
+            foreach ($candidates as $property) {
+                if (Access::staffProperty((int)$property['id'], $viewer)) {
+                    $landlordProperties[] = $property;
+                }
+            }
+        }
+
+        $managedProperties = [];
+        if (has_role($staff, 'property_manager')) {
+            $candidates = Database::fetchAll(
+                "SELECT id, name, address, city FROM properties WHERE property_manager_id = ? AND archived_at IS NULL ORDER BY name",
+                [$id]
+            );
+            foreach ($candidates as $property) {
+                if (Access::staffProperty((int)$property['id'], $viewer)) {
+                    $managedProperties[] = $property;
+                }
+            }
+        }
+
         // A staff profile may only show tickets on properties the viewer can
         // access — otherwise a cross-company manager's assignments leak here.
         $candidates = Database::fetchAll(
@@ -239,7 +266,7 @@ class StaffController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => $staff['name']]);
-        $view->render('staff/show', compact('staff', 'assignedTickets', 'canManage'));
+        $view->render('staff/show', compact('staff', 'assignedTickets', 'canManage', 'landlordProperties', 'managedProperties'));
     }
 
     public function edit(int $id): void

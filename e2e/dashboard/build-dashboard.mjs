@@ -224,7 +224,7 @@ function collectManifestWarnings(manifest) {
         if (!v || (v.type !== 'phpunit' && v.type !== 'playwright')) {
           push(`${label}: "${row?.label || key}" has an unknown verification type.`);
         }
-        if (v?.type === 'phpunit' && (!v.file || !v.test)) {
+        if (v?.type === 'phpunit' && !(v.test || v.name)) {
           push(`${label}: "${row?.label || key}" has an incomplete PHPUnit verification mapping.`);
         }
         if (v?.type === 'playwright' && (!v.file || !v.title)) {

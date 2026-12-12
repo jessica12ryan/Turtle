@@ -499,7 +499,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testTicketFallbackUsesActualRecipientRoleForCustomPrefs"
+            "name": "testTicketFallbackUsesActualRecipientRoleForCustomPrefs",
+            "test": "testTicketFallbackUsesActualRecipientRoleForCustomPrefs",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -518,12 +520,16 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testTicketAssignedNotificationTargetsOnlyAssignee"
+            "name": "testTicketAssignedNotificationTargetsOnlyAssignee",
+            "test": "testTicketAssignedNotificationTargetsOnlyAssignee",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testNotifyInAppRespectsDefaultAndCustomPreferences"
+            "name": "testNotifyInAppRespectsDefaultAndCustomPreferences",
+            "test": "testNotifyInAppRespectsDefaultAndCustomPreferences",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -542,17 +548,23 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testTicketCommentNotificationsAreScopedToTicketProperty"
+            "name": "testTicketCommentNotificationsAreScopedToTicketProperty",
+            "test": "testTicketCommentNotificationsAreScopedToTicketProperty",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testTicketCommentFallsBackToLandlordAndRespectsCustomPrefs"
+            "name": "testTicketCommentFallsBackToLandlordAndRespectsCustomPrefs",
+            "test": "testTicketCommentFallsBackToLandlordAndRespectsCustomPrefs",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testInternalTicketCommentDoesNotNotifyTenants"
+            "name": "testInternalTicketCommentDoesNotNotifyTenants",
+            "test": "testInternalTicketCommentDoesNotNotifyTenants",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -571,7 +583,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testInternalTicketCommentDoesNotNotifyTenants"
+            "name": "testInternalTicketCommentDoesNotNotifyTenants",
+            "test": "testInternalTicketCommentDoesNotNotifyTenants",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           }
         ]
       },
@@ -585,12 +599,16 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testTicketStatusUpdatedNotificationTargetsOnlyTicketTenant"
+            "name": "testTicketStatusUpdatedNotificationTargetsOnlyTicketTenant",
+            "test": "testTicketStatusUpdatedNotificationTargetsOnlyTicketTenant",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testNotifyInAppRespectsDefaultAndCustomPreferences"
+            "name": "testNotifyInAppRespectsDefaultAndCustomPreferences",
+            "test": "testNotifyInAppRespectsDefaultAndCustomPreferences",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -609,7 +627,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testNewMessageNotificationTargetsRecipientOnly"
+            "name": "testNewMessageNotificationTargetsRecipientOnly",
+            "test": "testNewMessageNotificationTargetsRecipientOnly",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -628,7 +648,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly"
+            "name": "testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly",
+            "test": "testDocumentUploadedNotificationTargetsActivePropertyTenantsOnly",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -647,7 +669,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testWelcomeNotificationsTargetCreatedUserOnly"
+            "name": "testWelcomeNotificationsTargetCreatedUserOnly",
+            "test": "testWelcomeNotificationsTargetCreatedUserOnly",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -666,7 +690,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testWelcomeNotificationsTargetCreatedUserOnly"
+            "name": "testWelcomeNotificationsTargetCreatedUserOnly",
+            "test": "testWelcomeNotificationsTargetCreatedUserOnly",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -699,22 +725,30 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testIneligibleTenantDoesNotRotatePasswordOrLogSent"
+            "name": "testIneligibleTenantDoesNotRotatePasswordOrLogSent",
+            "test": "testIneligibleTenantDoesNotRotatePasswordOrLogSent",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testUnknownEmailDoesNotLeakOrSend"
+            "name": "testUnknownEmailDoesNotLeakOrSend",
+            "test": "testUnknownEmailDoesNotLeakOrSend",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testFailedSendDoesNotRotatePasswordOrClaimSuccess"
+            "name": "testFailedSendDoesNotRotatePasswordOrClaimSuccess",
+            "test": "testFailedSendDoesNotRotatePasswordOrClaimSuccess",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated"
+            "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated",
+            "test": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "playwright",
@@ -733,12 +767,16 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "test": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs"
+            "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs",
+            "test": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -757,7 +795,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testTenantIsNeverAPropertyNotificationRecipient"
+            "name": "testTenantIsNeverAPropertyNotificationRecipient",
+            "test": "testTenantIsNeverAPropertyNotificationRecipient",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -767,7 +807,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "test": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -805,7 +847,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware"
+            "name": "testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware",
+            "test": "testPreventiveMaintenanceRecipientsAreScopedAndPreferenceAware",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -841,7 +885,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled"
+            "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled",
+            "test": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -860,7 +906,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled"
+            "name": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled",
+            "test": "testWelcomeAndPasswordResetEmailPreferencesDefaultEnabled",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -893,22 +941,30 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testIneligibleTenantDoesNotRotatePasswordOrLogSent"
+            "name": "testIneligibleTenantDoesNotRotatePasswordOrLogSent",
+            "test": "testIneligibleTenantDoesNotRotatePasswordOrLogSent",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testUnknownEmailDoesNotLeakOrSend"
+            "name": "testUnknownEmailDoesNotLeakOrSend",
+            "test": "testUnknownEmailDoesNotLeakOrSend",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testFailedSendDoesNotRotatePasswordOrClaimSuccess"
+            "name": "testFailedSendDoesNotRotatePasswordOrClaimSuccess",
+            "test": "testFailedSendDoesNotRotatePasswordOrClaimSuccess",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\OnboardingEmailTest",
-            "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated"
+            "name": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated",
+            "test": "testPendingTenantReceivesOnboardingEmailAndPasswordIsRotated",
+            "file": "tests/Integration/OnboardingEmailTest.php"
           },
           {
             "type": "playwright",
@@ -942,7 +998,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings"
+            "name": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings",
+            "test": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -961,7 +1019,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings"
+            "name": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings",
+            "test": "testTicketCreatedAndCommentEmailPreferencesRespectRoleDefaultsAndCustomSettings",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -980,7 +1040,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testTicketAssignedEmailPreferenceRespectsRoleDefaultsAndCustomSettings"
+            "name": "testTicketAssignedEmailPreferenceRespectsRoleDefaultsAndCustomSettings",
+            "test": "testTicketAssignedEmailPreferenceRespectsRoleDefaultsAndCustomSettings",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -999,7 +1061,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testTicketStatusUpdatedEmailPreferenceUsesTenantRole"
+            "name": "testTicketStatusUpdatedEmailPreferenceUsesTenantRole",
+            "test": "testTicketStatusUpdatedEmailPreferenceUsesTenantRole",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -1018,7 +1082,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testInternalTicketCommentDoesNotNotifyTenants"
+            "name": "testInternalTicketCommentDoesNotNotifyTenants",
+            "test": "testInternalTicketCommentDoesNotNotifyTenants",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           }
         ]
       },
@@ -1032,7 +1098,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testNewMessageEmailPreferenceAllowsRecipientRole"
+            "name": "testNewMessageEmailPreferenceAllowsRecipientRole",
+            "test": "testNewMessageEmailPreferenceAllowsRecipientRole",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -1051,17 +1119,23 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "test": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs"
+            "name": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs",
+            "test": "testPropertyNotificationUsesActualRecipientRoleForCustomPrefs",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testPropertyEmailRecipientsUseActualRecipientRoleAndFallback"
+            "name": "testPropertyEmailRecipientsUseActualRecipientRoleAndFallback",
+            "test": "testPropertyEmailRecipientsUseActualRecipientRoleAndFallback",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -1080,12 +1154,16 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testTenantIsNeverAPropertyNotificationRecipient"
+            "name": "testTenantIsNeverAPropertyNotificationRecipient",
+            "test": "testTenantIsNeverAPropertyNotificationRecipient",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "test": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -1109,7 +1187,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
-            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback"
+            "name": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "test": "testManagerReceivesPropertyNotificationWithLandlordFallback",
+            "file": "tests/Integration/PropertyNotificationIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -1173,7 +1253,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testDocumentUploadedEmailRecipientsAreActivePropertyTenants"
+            "name": "testDocumentUploadedEmailRecipientsAreActivePropertyTenants",
+            "test": "testDocumentUploadedEmailRecipientsAreActivePropertyTenants",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -1192,7 +1274,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\NotificationTriggerIntegrationTest",
-            "name": "testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware"
+            "name": "testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware",
+            "test": "testPreventiveMaintenanceEmailRecipientsAreScopedAndPreferenceAware",
+            "file": "tests/Integration/NotificationTriggerIntegrationTest.php"
           },
           {
             "type": "playwright",
@@ -1234,7 +1318,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\ControllerIndexSmokeTest",
-            "name": "testAdminIndexPagesRender"
+            "name": "testAdminIndexPagesRender",
+            "test": "testAdminIndexPagesRender",
+            "file": "tests/Integration/ControllerIndexSmokeTest.php"
           }
         ]
       },
@@ -7334,7 +7420,9 @@
           {
             "type": "phpunit",
             "class": "Tests\\Integration\\GuestChatIntegrationTest",
-            "name": "testInboxRowsAndUnreadBadgeAreScopedForStaff"
+            "name": "testInboxRowsAndUnreadBadgeAreScopedForStaff",
+            "test": "testInboxRowsAndUnreadBadgeAreScopedForStaff",
+            "file": "tests/Integration/GuestChatIntegrationTest.php"
           }
         ]
       }
