@@ -312,4 +312,38 @@ final class NotificationTriggerIntegrationTest extends IntegrationTestCase
         self::assertContains($pmId, $ids);
         self::assertNotContains($maintenanceId, $ids);
     }
+
+    public function testSecondaryRoleInheritsNotificationPreferenceWhenPrimaryNotAllowed(): void
+    {
+        $companyId = $this->insertCompany('Secondary Role Notify Co');
+        $landlordId = $this->insertUser('secondary-role-landlord@example.com', 'landlord');
+        $tenantOnlyId = $this->insertUser('secondary-role-tenant-only@example.com', 'tenant');
+        $tenantWithPmId = $this->insertUser('secondary-role-tenant-pm@example.com', 'tenant');
+        Database::execute("UPDATE users SET secondary_roles = ? WHERE id = ?", ['property_manager', $tenantWithPmId]);
+
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('inapp_notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('notification_mode', 'custom') ON DUPLICATE KEY UPDATE `value` = 'custom'");
+        Database::execute("DELETE FROM inapp_notification_events WHERE event = 'ticket_created'");
+        Database::execute("DELETE FROM notification_events WHERE event = 'new_application'");
+        Database::execute("INSERT INTO inapp_notification_events (event, role) VALUES ('ticket_created', 'property_manager')");
+        Database::execute("INSERT INTO notification_events (event, role) VALUES ('new_application', 'property_manager')");
+
+        // A role override for the primary role must not block a qualifying secondary role.
+        notifyInApp($tenantWithPmId, 'ticket_created', 'Secondary role should inherit', null, 'tenant');
+        notifyInApp($tenantOnlyId, 'ticket_created', 'Tenant only should not inherit', null, 'tenant');
+
+        $rows = Database::fetchAll(
+            "SELECT user_id, data FROM notifications WHERE type = 'ticket_created' ORDER BY id ASC"
+        );
+        self::assertCount(1, $rows);
+        self::assertSame($tenantWithPmId, (int) $rows[0]['user_id']);
+
+        // Property recipient resolution also falls back to effective roles.
+        $propertyId = $this->insertProperty($companyId, $landlordId, 'Secondary Role Property');
+        Database::execute("UPDATE properties SET property_manager_id = ? WHERE id = ?", [$tenantWithPmId, $propertyId]);
+
+        $recipients = propertyNotificationRecipients($propertyId, 'new_application', 'email');
+        $ids = array_map(static fn($r) => (int) $r['id'], $recipients);
+        self::assertSame([$tenantWithPmId], $ids);
+    }
 }

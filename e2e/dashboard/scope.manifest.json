@@ -3033,6 +3033,174 @@
             "title": "permissions landlord guest_chats.delete: custom permission unchecked denies"
           }
         ]
+      },
+      {
+        "label": "dnr.access",
+        "area": "landlord/dnr.access",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions landlord dnr.access: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.access: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.access: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.access: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.create",
+        "area": "landlord/dnr.create",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions landlord dnr.create: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.create: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.create: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.create: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.edit",
+        "area": "landlord/dnr.edit",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions landlord dnr.edit: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.edit: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.edit: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.edit: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.delete",
+        "area": "landlord/dnr.delete",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions landlord dnr.delete: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.delete: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.delete: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.delete: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_id",
+        "area": "landlord/dnr.view_id",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions landlord dnr.view_id: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.view_id: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.view_id: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.view_id: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_comments",
+        "area": "landlord/dnr.view_comments",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions landlord dnr.view_comments: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.view_comments: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.view_comments: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions landlord dnr.view_comments: custom permission unchecked denies"
+          }
+        ]
       }
     ],
     "property_manager": [
@@ -4853,6 +5021,174 @@
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
             "title": "permissions property_manager guest_chats.delete: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.access",
+        "area": "property_manager/dnr.access",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions property_manager dnr.access: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.access: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.access: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.access: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.create",
+        "area": "property_manager/dnr.create",
+        "canAccess": "Default: granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions property_manager dnr.create: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.create: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.create: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.create: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.edit",
+        "area": "property_manager/dnr.edit",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions property_manager dnr.edit: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.edit: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.edit: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.edit: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.delete",
+        "area": "property_manager/dnr.delete",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions property_manager dnr.delete: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.delete: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.delete: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.delete: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_id",
+        "area": "property_manager/dnr.view_id",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions property_manager dnr.view_id: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.view_id: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.view_id: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.view_id: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_comments",
+        "area": "property_manager/dnr.view_comments",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions property_manager dnr.view_comments: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.view_comments: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.view_comments: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions property_manager dnr.view_comments: custom permission unchecked denies"
           }
         ]
       }
@@ -6677,6 +7013,174 @@
             "title": "permissions maintenance guest_chats.delete: custom permission unchecked denies"
           }
         ]
+      },
+      {
+        "label": "dnr.access",
+        "area": "maintenance/dnr.access",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions maintenance dnr.access: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.access: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.access: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.access: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.create",
+        "area": "maintenance/dnr.create",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions maintenance dnr.create: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.create: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.create: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.create: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.edit",
+        "area": "maintenance/dnr.edit",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions maintenance dnr.edit: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.edit: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.edit: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.edit: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.delete",
+        "area": "maintenance/dnr.delete",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions maintenance dnr.delete: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.delete: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.delete: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.delete: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_id",
+        "area": "maintenance/dnr.view_id",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions maintenance dnr.view_id: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.view_id: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.view_id: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.view_id: custom permission unchecked denies"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_comments",
+        "area": "maintenance/dnr.view_comments",
+        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "cannotAccess": "When not granted (default off / custom off), action is blocked.",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions maintenance dnr.view_comments: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.view_comments: opposite of default permission"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.view_comments: custom permission checked allows"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions maintenance dnr.view_comments: custom permission unchecked denies"
+          }
+        ]
       }
     ],
     "guest": [
@@ -6711,8 +7215,8 @@
       {
         "label": "properties.access",
         "area": "tenant/properties.access",
-        "canAccess": "Default: granted by default. Tenants always keep this permission so they can view their own properties.",
-        "cannotAccess": "Not toggleable off for tenant role in custom permissions (server preserves access).",
+        "canAccess": "Default: granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
         "verifications": [
           {
             "type": "playwright",
@@ -7995,6 +8499,114 @@
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
             "title": "permissions tenant guest_chats.delete: tenant role cannot access"
+          }
+        ]
+      },
+      {
+        "label": "dnr.access",
+        "area": "tenant/dnr.access",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions tenant dnr.access: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant dnr.access: tenant role cannot access"
+          }
+        ]
+      },
+      {
+        "label": "dnr.create",
+        "area": "tenant/dnr.create",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions tenant dnr.create: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant dnr.create: tenant role cannot access"
+          }
+        ]
+      },
+      {
+        "label": "dnr.edit",
+        "area": "tenant/dnr.edit",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions tenant dnr.edit: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant dnr.edit: tenant role cannot access"
+          }
+        ]
+      },
+      {
+        "label": "dnr.delete",
+        "area": "tenant/dnr.delete",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions tenant dnr.delete: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant dnr.delete: tenant role cannot access"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_id",
+        "area": "tenant/dnr.view_id",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions tenant dnr.view_id: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant dnr.view_id: tenant role cannot access"
+          }
+        ]
+      },
+      {
+        "label": "dnr.view_comments",
+        "area": "tenant/dnr.view_comments",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
+        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "verifications": [
+          {
+            "type": "playwright",
+            "file": "permissions/default.spec.ts",
+            "title": "permissions tenant dnr.view_comments: default permission works"
+          },
+          {
+            "type": "playwright",
+            "file": "permissions/custom.spec.ts",
+            "title": "permissions tenant dnr.view_comments: tenant role cannot access"
           }
         ]
       }
