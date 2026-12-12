@@ -152,10 +152,19 @@ class StaffController
 
         $creator = Auth::instance()->user();
         if (is_admin_user($creator)) {
-            Database::execute(
-                "INSERT IGNORE INTO company_user (company_id, user_id) SELECT id, ? FROM companies",
-                [$userId]
-            );
+            // Admin manages staff globally (no landlord/company picker). Do NOT add
+            // new users to all companies, which would leak cross-landlord access.
+            // Landlords get their own company so property/maintenance scoping works.
+            if (($_POST['role'] ?? '') === 'landlord') {
+                $companyId = Database::insert(
+                    "INSERT INTO companies (name, created_at, updated_at) VALUES (?, NOW(), NOW())",
+                    [trim((string)($_POST['name'] ?? 'Landlord')) . "'s Properties"]
+                );
+                Database::execute(
+                    "INSERT IGNORE INTO company_user (company_id, user_id) VALUES (?, ?)",
+                    [$companyId, $userId]
+                );
+            }
         } else {
             $creatorCompanies = Database::fetchAll(
                 "SELECT company_id FROM company_user WHERE user_id = ?",
@@ -427,13 +436,13 @@ class StaffController
 
         // Check for conflicts: properties and tickets assigned to this staff member
         $properties = Database::fetchAll(
-            "SELECT p.id, p.name, p.company_id, p.property_manager_id FROM properties p
+            "SELECT p.id, p.name, p.company_id, p.landlord_id, p.property_manager_id FROM properties p
              WHERE p.property_manager_id = ? AND p.archived_at IS NULL",
             [$id]
         );
         $tickets = Database::fetchAll(
             "SELECT t.id, t.subject, p.id as property_id, p.name as property_name,
-                    p.company_id, p.property_manager_id
+                    p.company_id, p.landlord_id, p.property_manager_id
              FROM tickets t
              JOIN properties p ON p.id = t.property_id
              WHERE t.assigned_to = ? AND t.archived_at IS NULL AND t.status != 'closed'",
@@ -477,6 +486,7 @@ class StaffController
 
                 $property = [
                     'company_id' => $ticket['company_id'],
+                    'landlord_id' => $ticket['landlord_id'] ?? 0,
                     'property_manager_id' => $ticket['property_manager_id'],
                 ];
                 $ticketAccess[$ticketId] = [];
@@ -560,7 +570,7 @@ class StaffController
             [$id]
         );
         $tickets = Database::fetchAll(
-            "SELECT t.id, p.id as property_id, p.company_id, p.property_manager_id
+            "SELECT t.id, p.id as property_id, p.company_id, p.landlord_id, p.property_manager_id
              FROM tickets t
              JOIN properties p ON p.id = t.property_id
              WHERE t.assigned_to = ? AND t.archived_at IS NULL AND t.status != 'closed'",
@@ -625,6 +635,7 @@ class StaffController
             $assigneeId = (int)$value;
             $property = [
                 'company_id' => $ticket['company_id'],
+                'landlord_id' => $ticket['landlord_id'] ?? 0,
                 'property_manager_id' => $ticket['property_manager_id'],
             ];
             $hasAccess = user_can_access_property(

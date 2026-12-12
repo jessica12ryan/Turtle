@@ -271,7 +271,7 @@ class Access
             }
         }
         $property = Database::fetch(
-            "SELECT id, company_id, property_manager_id FROM properties WHERE id = ?",
+            "SELECT id, company_id, landlord_id, property_manager_id FROM properties WHERE id = ?",
             [$propertyId]
         );
         return $property ? \user_can_access_property($user, $property) : false;
@@ -279,8 +279,9 @@ class Access
 
     /**
      * Staff authority over a property. Residency alone never qualifies:
-     * property managers must be assigned to the property; landlords and
-     * maintenance are scoped by company; admins may act on any property.
+     * property managers must be assigned to the property; landlords are scoped
+     * to properties they own; maintenance is scoped by company; admins may act
+     * on any property.
      */
     public static function staffProperty(int $propertyId, ?array $user = null): bool
     {
@@ -292,7 +293,7 @@ class Access
             return true;
         }
         $property = Database::fetch(
-            "SELECT id, company_id, property_manager_id FROM properties WHERE id = ?",
+            "SELECT id, company_id, landlord_id, property_manager_id FROM properties WHERE id = ?",
             [$propertyId]
         );
         return $property ? \user_can_access_property($user, $property) : false;
@@ -343,7 +344,7 @@ class Access
             return true;
         }
         $row = Database::fetch(
-            "SELECT p.company_id, p.property_manager_id
+            "SELECT p.company_id, p.landlord_id, p.property_manager_id
              FROM tenant_applications a
              LEFT JOIN properties p ON p.id = a.property_id
              WHERE a.id = ?",
@@ -354,6 +355,7 @@ class Access
         }
         $property = [
             'company_id' => $row['company_id'] ?? 0,
+            'landlord_id' => $row['landlord_id'] ?? 0,
             'property_manager_id' => $row['property_manager_id'] ?? 0,
         ];
         return \user_can_access_property($user, $property);

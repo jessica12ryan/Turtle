@@ -60,30 +60,43 @@ final class AccessTest extends TestCase
         ));
     }
 
-    public function testPropertyWithoutCompanyIsNotAccessible(): void
+    public function testPropertyWithoutCompanyIsNotAccessibleToMaintenance(): void
     {
         self::assertFalse(user_can_access_property(
-            ['id' => 2, 'role' => 'landlord'],
-            ['company_id' => 0, 'property_manager_id' => 2],
+            ['id' => 2, 'role' => 'maintenance'],
+            ['company_id' => 0, 'property_manager_id' => 2, 'landlord_id' => 99],
             [1]
         ));
     }
 
-    public function testLandlordAndMaintenanceUseCompanyMembership(): void
+    public function testLandlordUsesPropertyOwnership(): void
     {
-        foreach (['landlord', 'maintenance'] as $role) {
-            self::assertTrue(user_can_access_property(
-                ['id' => 3, 'role' => $role],
-                ['company_id' => 1, 'property_manager_id' => 99],
-                [1, 2]
-            ), $role);
+        self::assertTrue(user_can_access_property(
+            ['id' => 3, 'role' => 'landlord'],
+            ['company_id' => 1, 'property_manager_id' => 99, 'landlord_id' => 3],
+            []
+        ));
 
-            self::assertFalse(user_can_access_property(
-                ['id' => 3, 'role' => $role],
-                ['company_id' => 5, 'property_manager_id' => 99],
-                [1, 2]
-            ), $role);
-        }
+        self::assertFalse(user_can_access_property(
+            ['id' => 3, 'role' => 'landlord'],
+            ['company_id' => 1, 'property_manager_id' => 99, 'landlord_id' => 4],
+            [1]
+        ));
+    }
+
+    public function testMaintenanceUsesCompanyMembership(): void
+    {
+        self::assertTrue(user_can_access_property(
+            ['id' => 3, 'role' => 'maintenance'],
+            ['company_id' => 1, 'property_manager_id' => 99, 'landlord_id' => 99],
+            [1, 2]
+        ));
+
+        self::assertFalse(user_can_access_property(
+            ['id' => 3, 'role' => 'maintenance'],
+            ['company_id' => 5, 'property_manager_id' => 99, 'landlord_id' => 99],
+            [1, 2]
+        ));
     }
 
     public function testPropertyManagerUsesDirectAssignment(): void

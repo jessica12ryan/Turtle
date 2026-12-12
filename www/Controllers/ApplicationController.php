@@ -166,28 +166,8 @@ class ApplicationController
             $scopeClause = '';
             $params = [];
             if (!is_admin_user($user)) {
-                $companyIds = Database::fetchAll(
-                    "SELECT company_id FROM company_user WHERE user_id = ?",
-                    [$user['id']]
-                );
-                $companyIdValues = array_map('intval', array_column($companyIds, 'company_id'));
-                $clauses = [];
-                if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                    if ($companyIdValues === []) {
-                        $clauses[] = '1=0';
-                    } else {
-                        $placeholders = implode(',', array_fill(0, count($companyIdValues), '?'));
-                        $clauses[] = "p.company_id IN ({$placeholders})";
-                        foreach ($companyIdValues as $companyId) {
-                            $params[] = $companyId;
-                        }
-                    }
-                }
-                if (is_property_manager_user($user)) {
-                    $clauses[] = "p.property_manager_id = ?";
-                    $params[] = $user['id'];
-                }
-                $scopeClause = $clauses ? ' AND (' . implode(' OR ', $clauses) . ')' : ' AND 1=0';
+                [$scopeSql, $params] = property_scope_sql($user, 'p');
+                $scopeClause = ' AND ' . $scopeSql;
             }
 
             $applications = Database::fetchAll(
@@ -247,20 +227,9 @@ class ApplicationController
             $scopeClause = '';
             $params = [$id];
             if (!is_admin_user($user)) {
-                $companyIds = Database::fetchAll(
-                    "SELECT company_id FROM company_user WHERE user_id = ?",
-                    [$user['id']]
-                );
-                $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-                $clauses = [];
-                if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                    $clauses[] = "p.company_id IN ({$companyIdList})";
-                }
-                if (is_property_manager_user($user)) {
-                    $clauses[] = "p.property_manager_id = ?";
-                    $params[] = $user['id'];
-                }
-                $scopeClause = $clauses ? ' AND (' . implode(' OR ', $clauses) . ')' : ' AND 1=0';
+                [$scopeSql, $scopeParams] = property_scope_sql($user, 'p');
+                $scopeClause = ' AND ' . $scopeSql;
+                $params = array_merge([$id], $scopeParams);
             }
 
             $application = Database::fetch(

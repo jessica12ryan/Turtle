@@ -66,23 +66,8 @@ class PropertyController
                  ORDER BY p.archived_at IS NULL DESC, p.name"
             );
         } else {
-            $companyIds = Database::fetchAll(
-                "SELECT company_id FROM company_user WHERE user_id = ?",
-                [$auth->id()]
-            );
-            $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
             $archivedClause = $showArchived ? '' : ' AND p.archived_at IS NULL';
-
-            $clauses = [];
-            $params = [];
-            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                $clauses[] = "p.company_id IN ({$companyIdList})";
-            }
-            if (is_property_manager_user($user)) {
-                $clauses[] = "p.property_manager_id = ?";
-                $params[] = $auth->id();
-            }
-            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
+            [$scope, $params] = property_scope_sql($user, 'p');
 
             $properties = Database::fetchAll(
                 "SELECT {$baseQuery}, p.archived_at
@@ -146,9 +131,17 @@ class PropertyController
 
     public function create(): void
     {
-        $landlords = Database::fetchAll(
-            "SELECT id, name, email FROM users WHERE (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) AND archived_at IS NULL ORDER BY name"
-        );
+        $actor = Auth::instance()->user();
+        if ($actor && has_role($actor, 'landlord') && !is_admin_user($actor)) {
+            $landlords = Database::fetchAll(
+                "SELECT id, name, email FROM users WHERE id = ? AND archived_at IS NULL",
+                [(int)$actor['id']]
+            );
+        } else {
+            $landlords = Database::fetchAll(
+                "SELECT id, name, email FROM users WHERE (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) AND archived_at IS NULL ORDER BY name"
+            );
+        }
 
         $propertyManagers = Database::fetchAll(
             "SELECT id, name, email FROM users WHERE (role = 'property_manager' OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) AND archived_at IS NULL ORDER BY name"
@@ -184,7 +177,13 @@ class PropertyController
             redirect('/properties/create');
         }
 
-        $companyId = $this->ensureLandlordCompany((int)$_POST['landlord_id']);
+        $actor = Auth::instance()->user();
+        $landlordId = (int)$_POST['landlord_id'];
+        if ($actor && has_role($actor, 'landlord') && !is_admin_user($actor)) {
+            $landlordId = (int)$actor['id'];
+        }
+
+        $companyId = $this->ensureLandlordCompany($landlordId);
 
         $rentAmount = !empty($_POST['rent_amount']) ? (float)$_POST['rent_amount'] : null;
         $rentDueDay = !empty($_POST['rent_due_day']) ? (int)$_POST['rent_due_day'] : null;
@@ -194,7 +193,7 @@ class PropertyController
 
         $propertyId = Database::insert(
             "INSERT INTO properties (landlord_id, company_id, property_manager_id, name, address, apt_suite, city, province, postal_code, country, rent_amount, rent_due_day, heating_type, security_deposit, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())",
-            [(int)$_POST['landlord_id'], $companyId, (int)$_POST['property_manager_id'], $_POST['name'], $_POST['address'] ?? '', $_POST['apt_suite'] ?? '', $_POST['city'] ?? '', $_POST['province'] ?? '', $_POST['postal_code'] ?? '', $_POST['country'] ?? 'CA', $rentAmount, $rentDueDay, $heatingType, $securityDeposit]
+            [$landlordId, $companyId, (int)$_POST['property_manager_id'], $_POST['name'], $_POST['address'] ?? '', $_POST['apt_suite'] ?? '', $_POST['city'] ?? '', $_POST['province'] ?? '', $_POST['postal_code'] ?? '', $_POST['country'] ?? 'CA', $rentAmount, $rentDueDay, $heatingType, $securityDeposit]
         );
 
         log_activity('property.created', "Property '{$_POST['name']}' created");
@@ -305,9 +304,17 @@ class PropertyController
         }
         Access::require(Access::staffProperty($id));
 
-        $landlords = Database::fetchAll(
-            "SELECT id, name, email FROM users WHERE (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) AND archived_at IS NULL ORDER BY name"
-        );
+        $actor = Auth::instance()->user();
+        if ($actor && has_role($actor, 'landlord') && !is_admin_user($actor)) {
+            $landlords = Database::fetchAll(
+                "SELECT id, name, email FROM users WHERE id = ? AND archived_at IS NULL",
+                [(int)$actor['id']]
+            );
+        } else {
+            $landlords = Database::fetchAll(
+                "SELECT id, name, email FROM users WHERE (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) AND archived_at IS NULL ORDER BY name"
+            );
+        }
 
         $propertyManagers = Database::fetchAll(
             "SELECT id, name, email FROM users WHERE (role = 'property_manager' OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) AND archived_at IS NULL ORDER BY name"
@@ -351,7 +358,13 @@ class PropertyController
             redirect('/properties/' . $id . '/edit');
         }
 
-        $companyId = $this->ensureLandlordCompany((int)$_POST['landlord_id']);
+        $actor = Auth::instance()->user();
+        $landlordId = (int)$_POST['landlord_id'];
+        if ($actor && has_role($actor, 'landlord') && !is_admin_user($actor)) {
+            $landlordId = (int)$actor['id'];
+        }
+
+        $companyId = $this->ensureLandlordCompany($landlordId);
 
         $rentAmount = !empty($_POST['rent_amount']) ? (float)$_POST['rent_amount'] : null;
         $rentDueDay = !empty($_POST['rent_due_day']) ? (int)$_POST['rent_due_day'] : null;
@@ -361,7 +374,7 @@ class PropertyController
 
         Database::execute(
             "UPDATE properties SET landlord_id = ?, company_id = ?, property_manager_id = ?, name = ?, address = ?, apt_suite = ?, city = ?, province = ?, postal_code = ?, country = ?, rent_amount = ?, rent_due_day = ?, heating_type = ?, security_deposit = ?, ad_description = ?, updated_at = NOW() WHERE id = ?",
-            [(int)$_POST['landlord_id'], $companyId, (int)$_POST['property_manager_id'], $_POST['name'], $_POST['address'] ?? '', $_POST['apt_suite'] ?? '', $_POST['city'] ?? '', $_POST['province'] ?? '', $_POST['postal_code'] ?? '', $_POST['country'] ?? 'CA', $rentAmount, $rentDueDay, $heatingType, $securityDeposit, trim((string)($_POST['ad_description'] ?? '')) !== '' ? trim((string)$_POST['ad_description']) : null, $id]
+            [$landlordId, $companyId, (int)$_POST['property_manager_id'], $_POST['name'], $_POST['address'] ?? '', $_POST['apt_suite'] ?? '', $_POST['city'] ?? '', $_POST['province'] ?? '', $_POST['postal_code'] ?? '', $_POST['country'] ?? 'CA', $rentAmount, $rentDueDay, $heatingType, $securityDeposit, trim((string)($_POST['ad_description'] ?? '')) !== '' ? trim((string)$_POST['ad_description']) : null, $id]
         );
 
         log_activity('property.updated', "Property '{$_POST['name']}' updated");

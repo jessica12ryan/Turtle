@@ -158,22 +158,7 @@ class TenantController
                  {$orderBy}"
             );
         } else {
-            $companyIds = Database::fetchAll(
-                "SELECT company_id FROM company_user WHERE user_id = ?",
-                [Auth::instance()->id()]
-            );
-            $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-
-            $clauses = [];
-            $params = [];
-            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                $clauses[] = "p.company_id IN ({$companyIdList})";
-            }
-            if (is_property_manager_user($user)) {
-                $clauses[] = "p.property_manager_id = ?";
-                $params[] = Auth::instance()->id();
-            }
-            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
+            [$scope, $params] = property_scope_sql($user, 'p');
 
             $tenants = Database::fetchAll(
                 "SELECT u.*, pt.is_main_tenant, pt.moved_out_at, pt.assigned_at,
@@ -204,22 +189,7 @@ class TenantController
                  ORDER BY p.name"
             );
         } else {
-            $companyIds = Database::fetchAll(
-                "SELECT company_id FROM company_user WHERE user_id = ?",
-                [$user['id']]
-            );
-            $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-
-            $clauses = [];
-            $params = [];
-            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                $clauses[] = "p.company_id IN ({$companyIdList})";
-            }
-            if (is_property_manager_user($user)) {
-                $clauses[] = "p.property_manager_id = ?";
-                $params[] = $user['id'];
-            }
-            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
+            [$scope, $params] = property_scope_sql($user, 'p');
 
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
@@ -446,22 +416,7 @@ class TenantController
                  ORDER BY p.name"
             );
         } else {
-            $companyIds = Database::fetchAll(
-                "SELECT company_id FROM company_user WHERE user_id = ?",
-                [$user['id']]
-            );
-            $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-
-            $clauses = [];
-            $params = [];
-            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                $clauses[] = "p.company_id IN ({$companyIdList})";
-            }
-            if (is_property_manager_user($user)) {
-                $clauses[] = "p.property_manager_id = ?";
-                $params[] = $user['id'];
-            }
-            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
+            [$scope, $params] = property_scope_sql($user, 'p');
 
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 

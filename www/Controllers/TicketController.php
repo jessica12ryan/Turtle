@@ -105,21 +105,7 @@ class TicketController
                  ORDER BY p.name"
             );
         } else {
-            $companyIds = Database::fetchAll(
-                "SELECT company_id FROM company_user WHERE user_id = ?",
-                [$auth->id()]
-            );
-            $companyIdList = implode(',', array_column($companyIds, 'company_id')) ?: '0';
-            $clauses = [];
-            $params = [];
-            if (has_role($user, 'landlord') || has_role($user, 'maintenance')) {
-                $clauses[] = "p.company_id IN ({$companyIdList})";
-            }
-            if (is_property_manager_user($user)) {
-                $clauses[] = "p.property_manager_id = ?";
-                $params[] = $auth->id();
-            }
-            $scope = $clauses ? '(' . implode(' OR ', $clauses) . ')' : '1=0';
+            [$scope, $params] = property_scope_sql($user, 'p');
             $properties = Database::fetchAll(
                 "SELECT p.*, u.name as landlord_name FROM properties p 
                  JOIN users u ON u.id = p.landlord_id 
@@ -942,7 +928,7 @@ class TicketController
     {
         $actor = Auth::instance()->user();
         $properties = Database::fetchAll(
-            "SELECT id, name, company_id, property_manager_id FROM properties WHERE archived_at IS NULL ORDER BY name"
+            "SELECT id, name, company_id, landlord_id, property_manager_id FROM properties WHERE archived_at IS NULL ORDER BY name"
         );
 
         return array_values(array_filter(
@@ -954,7 +940,7 @@ class TicketController
     private function restoreConflicts(array $ticket): array
     {
         $property = Database::fetch(
-            "SELECT id, name, company_id, property_manager_id FROM properties WHERE id = ? AND archived_at IS NULL",
+            "SELECT id, name, company_id, landlord_id, property_manager_id FROM properties WHERE id = ? AND archived_at IS NULL",
             [$ticket['property_id']]
         );
 
