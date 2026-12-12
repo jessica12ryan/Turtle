@@ -493,7 +493,7 @@
         "event": "ticket_created",
         "label": "Ticket created",
         "trigger": "A tenant submits a new maintenance ticket.",
-        "receivers": "Property manager, or landlord fallback when no manager is assigned; company maintenance staff; admins (when role is enabled).",
+        "receivers": "Property manager, or landlord fallback when no manager is assigned; company maintenance staff; admins only when enabled (off by default).",
         "scope": "Scoped to the ticket's property/company. Actor is excluded. Tenant candidates are evaluated by the helper but the default role policy excludes tenants for this event.",
         "verifications": [
           {
@@ -535,9 +535,9 @@
       {
         "event": "ticket_comment",
         "label": "Ticket comment",
-        "trigger": "A user posts a comment on a maintenance ticket (public or internal).",
-        "receivers": "Property manager or landlord fallback, company maintenance staff, admins, and active property tenants for public comments.",
-        "scope": "Scoped to the ticket's property/company. Actor is excluded. Internal comments never notify tenants. Tenants must be active on the ticket property.",
+        "trigger": "A user posts a public comment on a maintenance ticket.",
+        "receivers": "Property manager or landlord fallback, company maintenance staff, admins only when enabled (off by default), and active property tenants.",
+        "scope": "Scoped to the ticket's property/company. Actor is excluded. Internal comments use the separate ticket_internal_comment event. Tenants must be active on the ticket property.",
         "verifications": [
           {
             "type": "phpunit",
@@ -558,6 +558,20 @@
             "type": "playwright",
             "file": "60-notifications.spec.ts",
             "title": "ticket comment sends in-app notification to scoped recipients"
+          }
+        ]
+      },
+      {
+        "event": "ticket_internal_comment",
+        "label": "Internal comment on ticket",
+        "trigger": "A staff user posts an internal comment on a maintenance ticket.",
+        "receivers": "Property manager or landlord fallback, company maintenance staff, and admins only when enabled (off by default). Tenants never receive internal comments.",
+        "scope": "Scoped to the ticket's property/company. Actor is excluded. Tenants are never notified. Uses separate in-app/email notification setting from public ticket comments.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testInternalTicketCommentDoesNotNotifyTenants"
           }
         ]
       },
@@ -951,6 +965,20 @@
             "type": "playwright",
             "file": "60-notifications.spec.ts",
             "title": "ticket status update sends in-app + email to tenant"
+          }
+        ]
+      },
+      {
+        "event": "ticket_internal_comment",
+        "label": "Internal comment on ticket email",
+        "trigger": "A staff user posts an internal comment on a maintenance ticket.",
+        "receivers": "Property manager or landlord fallback, company maintenance staff, and admins only when enabled (off by default). Tenants never receive internal comments.",
+        "scope": "Scoped to the ticket's property/company. Actor is excluded. Tenants are never notified. Uses separate email notification setting from public ticket comments.",
+        "verifications": [
+          {
+            "type": "phpunit",
+            "class": "Tests\\Integration\\PropertyNotificationIntegrationTest",
+            "name": "testInternalTicketCommentDoesNotNotifyTenants"
           }
         ]
       },
@@ -4973,7 +5001,7 @@
       {
         "label": "properties.delete",
         "area": "maintenance/properties.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -5253,7 +5281,7 @@
       {
         "label": "tenants.delete",
         "area": "maintenance/tenants.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -5393,7 +5421,7 @@
       {
         "label": "leases.delete",
         "area": "maintenance/leases.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -5785,7 +5813,7 @@
       {
         "label": "staff.create",
         "area": "maintenance/staff.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -5813,7 +5841,7 @@
       {
         "label": "staff.edit",
         "area": "maintenance/staff.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -5841,7 +5869,7 @@
       {
         "label": "staff.archive",
         "area": "maintenance/staff.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -5869,7 +5897,7 @@
       {
         "label": "staff.restore",
         "area": "maintenance/staff.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -5897,7 +5925,7 @@
       {
         "label": "staff.delete",
         "area": "maintenance/staff.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6261,7 +6289,7 @@
       {
         "label": "rents.access",
         "area": "maintenance/rents.access",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6289,7 +6317,7 @@
       {
         "label": "rents.payments.create",
         "area": "maintenance/rents.payments.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6317,7 +6345,7 @@
       {
         "label": "rents.payments.edit",
         "area": "maintenance/rents.payments.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6345,7 +6373,7 @@
       {
         "label": "rents.payments.archive",
         "area": "maintenance/rents.payments.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6373,7 +6401,7 @@
       {
         "label": "rents.payments.restore",
         "area": "maintenance/rents.payments.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6513,7 +6541,7 @@
       {
         "label": "applications.delete",
         "area": "maintenance/applications.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6625,7 +6653,7 @@
       {
         "label": "guest_chats.delete",
         "area": "maintenance/guest_chats.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6711,7 +6739,7 @@
       {
         "label": "properties.create",
         "area": "tenant/properties.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6729,7 +6757,7 @@
       {
         "label": "properties.edit",
         "area": "tenant/properties.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6747,7 +6775,7 @@
       {
         "label": "properties.archive",
         "area": "tenant/properties.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6765,7 +6793,7 @@
       {
         "label": "properties.restore",
         "area": "tenant/properties.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6783,7 +6811,7 @@
       {
         "label": "properties.delete",
         "area": "tenant/properties.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6801,7 +6829,7 @@
       {
         "label": "photos.create",
         "area": "tenant/photos.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6819,7 +6847,7 @@
       {
         "label": "photos.edit",
         "area": "tenant/photos.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6865,7 +6893,7 @@
       {
         "label": "photos.delete",
         "area": "tenant/photos.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6911,7 +6939,7 @@
       {
         "label": "tenants.create",
         "area": "tenant/tenants.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6929,7 +6957,7 @@
       {
         "label": "tenants.edit",
         "area": "tenant/tenants.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6947,7 +6975,7 @@
       {
         "label": "tenants.archive",
         "area": "tenant/tenants.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6965,7 +6993,7 @@
       {
         "label": "tenants.restore",
         "area": "tenant/tenants.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -6983,7 +7011,7 @@
       {
         "label": "tenants.delete",
         "area": "tenant/tenants.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7029,7 +7057,7 @@
       {
         "label": "leases.create",
         "area": "tenant/leases.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7047,7 +7075,7 @@
       {
         "label": "leases.archive",
         "area": "tenant/leases.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7065,7 +7093,7 @@
       {
         "label": "leases.restore",
         "area": "tenant/leases.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7083,7 +7111,7 @@
       {
         "label": "leases.delete",
         "area": "tenant/leases.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7241,7 +7269,7 @@
       {
         "label": "tickets.archive",
         "area": "tenant/tickets.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7259,7 +7287,7 @@
       {
         "label": "tickets.restore",
         "area": "tenant/tickets.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7277,7 +7305,7 @@
       {
         "label": "tickets.delete",
         "area": "tenant/tickets.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7323,7 +7351,7 @@
       {
         "label": "tickets.internal_comment",
         "area": "tenant/tickets.internal_comment",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7425,7 +7453,7 @@
       {
         "label": "staff.create",
         "area": "tenant/staff.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7443,7 +7471,7 @@
       {
         "label": "staff.edit",
         "area": "tenant/staff.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7461,7 +7489,7 @@
       {
         "label": "staff.archive",
         "area": "tenant/staff.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7479,7 +7507,7 @@
       {
         "label": "staff.restore",
         "area": "tenant/staff.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7497,7 +7525,7 @@
       {
         "label": "staff.delete",
         "area": "tenant/staff.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7571,7 +7599,7 @@
       {
         "label": "resources.edit",
         "area": "tenant/resources.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7589,7 +7617,7 @@
       {
         "label": "resources.delete",
         "area": "tenant/resources.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7607,7 +7635,7 @@
       {
         "label": "calendar.access",
         "area": "tenant/calendar.access",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7625,7 +7653,7 @@
       {
         "label": "preventive_maintenance.access",
         "area": "tenant/preventive_maintenance.access",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7643,7 +7671,7 @@
       {
         "label": "preventive_maintenance.create",
         "area": "tenant/preventive_maintenance.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7661,7 +7689,7 @@
       {
         "label": "preventive_maintenance.edit",
         "area": "tenant/preventive_maintenance.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7679,7 +7707,7 @@
       {
         "label": "preventive_maintenance.archive",
         "area": "tenant/preventive_maintenance.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7697,7 +7725,7 @@
       {
         "label": "preventive_maintenance.restore",
         "area": "tenant/preventive_maintenance.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7715,7 +7743,7 @@
       {
         "label": "preventive_maintenance.delete",
         "area": "tenant/preventive_maintenance.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7733,7 +7761,7 @@
       {
         "label": "ai_assistant.access",
         "area": "tenant/ai_assistant.access",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7779,7 +7807,7 @@
       {
         "label": "rents.payments.create",
         "area": "tenant/rents.payments.create",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7797,7 +7825,7 @@
       {
         "label": "rents.payments.edit",
         "area": "tenant/rents.payments.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7815,7 +7843,7 @@
       {
         "label": "rents.payments.archive",
         "area": "tenant/rents.payments.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7833,7 +7861,7 @@
       {
         "label": "rents.payments.restore",
         "area": "tenant/rents.payments.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7851,7 +7879,7 @@
       {
         "label": "applications.view",
         "area": "tenant/applications.view",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7869,7 +7897,7 @@
       {
         "label": "applications.edit",
         "area": "tenant/applications.edit",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7887,7 +7915,7 @@
       {
         "label": "applications.archive",
         "area": "tenant/applications.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7905,7 +7933,7 @@
       {
         "label": "applications.restore",
         "area": "tenant/applications.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7923,7 +7951,7 @@
       {
         "label": "applications.delete",
         "area": "tenant/applications.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7941,7 +7969,7 @@
       {
         "label": "guest_chats.access",
         "area": "tenant/guest_chats.access",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7959,7 +7987,7 @@
       {
         "label": "guest_chats.archive",
         "area": "tenant/guest_chats.archive",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7977,7 +8005,7 @@
       {
         "label": "guest_chats.restore",
         "area": "tenant/guest_chats.restore",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
@@ -7995,7 +8023,7 @@
       {
         "label": "guest_chats.delete",
         "area": "tenant/guest_chats.delete",
-        "canAccess": "Default: not granted by default. When granted, role can perform this permission's action.",
+        "canAccess": "Default: not granted by default. This role can never be granted this permission without a secondary role.",
         "cannotAccess": "When not granted (default off / custom off), action is blocked.",
         "verifications": [
           {
