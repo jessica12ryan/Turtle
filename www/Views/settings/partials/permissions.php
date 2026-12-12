@@ -166,6 +166,7 @@
         $scopeGuestChat = __('Property managers are limited to guest chats for properties they manage. Maintenance and landlords are limited to guest chats for properties in their company.');
         $scopePm = __('Property managers are limited to preventive maintenance for properties they manage. Maintenance and landlords are limited to preventive maintenance for properties in their company.');
         $scopeCalendar = __('Property managers only see calendars for properties they manage. Maintenance and landlords only see calendars for properties in their company.');
+        $scopeDnr = __('Staff only. Tenants never have access to the Do Not Rent list.');
 
         $permissionCriteria = [
             'properties.access' => $scopeProperty,
@@ -228,6 +229,12 @@
             'guest_chats.archive' => $scopeGuestChat,
             'guest_chats.restore' => $scopeGuestChat,
             'guest_chats.delete' => $scopeGuestChat,
+            'dnr.access' => $scopeDnr,
+            'dnr.create' => $scopeDnr,
+            'dnr.edit' => __('Allows editing any Do Not Rent entry when granted. Staff only; tenants never have access.'),
+            'dnr.delete' => __('Allows deleting any Do Not Rent entry when granted. Staff only; tenants never have access.'),
+            'dnr.view_id' => __('Controls visibility and download access for uploaded ID files on Do Not Rent entries. Staff only; tenants never have access.'),
+            'dnr.view_comments' => __('Controls visibility of comments on Do Not Rent entries. Staff only; tenants never have access.'),
         ];
 
         $groups = [];
