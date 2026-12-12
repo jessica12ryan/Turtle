@@ -105,10 +105,6 @@ class DoNotRentController
             $this->notFound();
             return;
         }
-        if (!can_modify_resource($entry)) {
-            $this->forbidden();
-            return;
-        }
 
         $canViewId = can('dnr.view_id');
         $canViewComments = can('dnr.view_comments');
@@ -127,10 +123,6 @@ class DoNotRentController
         $entry = $this->findEntry($id);
         if (!$entry) {
             $this->notFound();
-            return;
-        }
-        if (!can_modify_resource($entry)) {
-            $this->forbidden();
             return;
         }
         $canViewId = can('dnr.view_id');
@@ -196,10 +188,6 @@ class DoNotRentController
         $entry = $this->findEntry($id);
         if (!$entry) {
             $this->notFound();
-            return;
-        }
-        if (!can_modify_resource($entry)) {
-            $this->forbidden();
             return;
         }
 

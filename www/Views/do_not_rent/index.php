@@ -15,13 +15,7 @@ $canViewComments = can('dnr.view_comments');
         <div class="p-6 text-center text-gray-500"><?= __('No entries added yet.') ?></div>
     <?php else: ?>
         <?php
-        $showActions = false;
-        if (can('dnr.edit') || can('dnr.delete')) {
-            foreach ($entries as $entry) {
-                $canModifyEntry = $user !== null && can_modify_resource($entry, $user);
-                if ($canModifyEntry) { $showActions = true; break; }
-            }
-        }
+        $showActions = can('dnr.edit') || can('dnr.delete');
         ?>
         <div class="md:hidden divide-y divide-gray-200">
             <?php foreach ($entries as $entry): ?>
@@ -51,8 +45,7 @@ $canViewComments = can('dnr.view_comments');
                         <?php endif; ?>
                     </div>
                     <div class="flex flex-wrap gap-3 pt-1">
-                        <?php $canModifyEntry = $user !== null && can_modify_resource($entry, $user); ?>
-                        <?php if ((can('dnr.edit') || can('dnr.delete')) && $canModifyEntry): ?>
+                        <?php if (can('dnr.edit') || can('dnr.delete')): ?>
                             <?php if (can('dnr.edit')): ?>
                                 <a href="/do-not-rent/<?= (int)$entry['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
                             <?php endif; ?>
@@ -111,8 +104,7 @@ $canViewComments = can('dnr.view_comments');
                                 <?php endif; ?>
                             </td>
 <?php if ($showActions): ?>                            <td class="px-6 py-4 space-x-2">
-                                <?php $canModifyEntry = $user !== null && can_modify_resource($entry, $user); ?>
-                                <?php if ((can('dnr.edit') || can('dnr.delete')) && $canModifyEntry): ?>
+                                <?php if (can('dnr.edit') || can('dnr.delete')): ?>
                                     <?php if (can('dnr.edit')): ?>
                                         <a href="/do-not-rent/<?= (int)$entry['id'] ?>/edit" class="text-blue-600 hover:underline text-sm" data-tooltip="<?= __('Edit this item') ?>"><?= __('Edit') ?></a>
                                     <?php endif; ?>
