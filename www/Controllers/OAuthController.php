@@ -205,6 +205,10 @@ class OAuthController
 
     /**
      * @param array<string,mixed> $post
+     *
+     * Intentional (M3): setup draft is stored server-side in session to survive
+     * the OAuth redirect during initial setup and is cleared on setup completion.
+     * This includes setup credential/mail fields; do not expose draft contents.
      */
     private function storeSetupDraft(array $post): void
     {

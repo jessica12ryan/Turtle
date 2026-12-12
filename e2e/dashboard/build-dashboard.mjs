@@ -200,6 +200,67 @@ function notificationStats(rows, phpunit, playwright) {
   return { total: list.length, pass, fail, notRun, notVerified };
 }
 
+function collectManifestWarnings(manifest) {
+  const warnings = [];
+  const push = (msg) => { if (msg) warnings.push(String(msg)); };
+  if (!manifest || typeof manifest !== 'object') {
+    push('Manifest is missing or invalid; dashboard coverage mappings may be incomplete.');
+    return warnings;
+  }
+
+  const checkRows = (rows, label, opts = {}) => {
+    if (!Array.isArray(rows)) {
+      push(`${label}: expected an array.`);
+      return;
+    }
+    const seen = new Set();
+    for (const row of rows) {
+      const key = row?.event || row?.id || row?.label || row?.area || JSON.stringify(row);
+      if (seen.has(key)) push(`${label}: duplicate entry "${key}".`);
+      seen.add(key);
+      const checks = Array.isArray(row?.verifications) ? row.verifications : [];
+      if (checks.length === 0) push(`${label}: "${row?.label || key}" has no automated verification mapping.`);
+      for (const v of checks) {
+        if (!v || (v.type !== 'phpunit' && v.type !== 'playwright')) {
+          push(`${label}: "${row?.label || key}" has an unknown verification type.`);
+        }
+        if (v?.type === 'phpunit' && (!v.file || !v.test)) {
+          push(`${label}: "${row?.label || key}" has an incomplete PHPUnit verification mapping.`);
+        }
+        if (v?.type === 'playwright' && (!v.file || !v.title)) {
+          push(`${label}: "${row?.label || key}" has an incomplete Playwright verification mapping.`);
+        }
+      }
+      if (opts.requireEvent && !row?.event) {
+        push(`${label}: "${row?.label || key}" is missing an event key.`);
+      }
+    }
+  };
+
+  checkRows((manifest.notifications && manifest.notifications.inApp) || [], 'In-app notifications');
+  checkRows((manifest.notifications && manifest.notifications.email) || [], 'Email notifications');
+
+  const inAppEvents = new Set(((manifest.notifications && manifest.notifications.inApp) || []).map(r => r?.event).filter(Boolean));
+  const emailEvents = new Set(((manifest.notifications && manifest.notifications.email) || []).map(r => r?.event).filter(Boolean));
+  for (const ev of inAppEvents) {
+    // scope/control rows are intentionally not email notification events.
+    const inAppRow = ((manifest.notifications && manifest.notifications.inApp) || []).find(r => r?.event === ev);
+    const isScopeControl = /scope/i.test(String(inAppRow?.label || '')) || /scope/i.test(String(inAppRow?.note || ''));
+    if (!isScopeControl && !emailEvents.has(ev)) {
+      push(`Notifications: in-app event "${ev}" has no matching email mapping (may be intentional).`);
+    }
+  }
+
+  const perms = (manifest.permissions && typeof manifest.permissions === 'object') ? manifest.permissions : null;
+  if (perms) {
+    for (const [role, rows] of Object.entries(perms)) {
+      checkRows(Array.isArray(rows) ? rows : [], `Permissions (${role})`);
+    }
+  }
+
+  return warnings;
+}
+
 function renderNotificationTable(rows, phpunit, playwright) {
   if (!Array.isArray(rows) || rows.length === 0) return '<p class="muted">No notification rows defined.</p>';
   return `<div class="table-scroll"><table>
@@ -500,6 +561,7 @@ const permissions = (manifest.permissions && typeof manifest.permissions === 'ob
   : ((manifest.visibility && typeof manifest.visibility === 'object') ? manifest.visibility : {});
 const permissionStats = Object.fromEntries(permissionRoles.map(r => [r.key, notificationStats(permissions[r.key] || [], phpunit, verificationPlaywright)]));
 const permissionsTotal = notificationStats(permissionRoles.flatMap(r => permissions[r.key] || []), phpunit, verificationPlaywright);
+const manifestWarnings = collectManifestWarnings(manifest);
 
 const personaCards = (manifest.personas || []).map(p => {
   const st = statusForFiles(p.specs || [], playwright.byFile);
@@ -626,6 +688,9 @@ const html = `<!doctype html>
   .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
   .dot.pass{background:var(--pass)} .dot.fail{background:var(--fail)} .dot.skip{background:var(--skip)}
   .note { font-size:13px; color:var(--muted); background:var(--note-bg); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .warning-box { font-size:13px; color:var(--warn); background:var(--badge-warn-bg); border:1px solid var(--warn); border-radius:10px; padding:12px 14px; margin:0 0 20px; }
+  .warning-box strong { display:block; margin-bottom:6px; }
+  .warning-box ul { margin:0; padding-left:18px; color:var(--ink); }
   .section-lead { color:var(--muted); margin:-4px 0 12px; font-size:14px; }
   code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:0.92em; }
   pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -676,6 +741,11 @@ const html = `<!doctype html>
   </div>
 
   <section class="tab-panel" role="tabpanel" id="tab-overview" aria-labelledby="tabbtn-overview" data-tab-panel="overview">
+  ${manifestWarnings.length ? `
+  <div class="warning-box" role="status" aria-label="Manifest warnings">
+    <strong>⚠️ Manifest warnings (non-blocking)</strong>
+    <ul>${manifestWarnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+  </div>` : ''}
   <div class="grid">
     <div class="card">
       <h3>Overall status</h3>

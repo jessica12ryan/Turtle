@@ -67,7 +67,8 @@ document.getElementById('restore-form')?.addEventListener('submit', function(e) 
         e.preventDefault();
         return;
     }
-    if (!confirm('<?= __('Are you sure you want to restore this backup? All current data will be replaced. This cannot be undone.') ?>')) {
+    var typed = window.prompt('<?= __('Type RESTORE to replace all current data with this backup. This cannot be undone.') ?>');
+    if (typed !== 'RESTORE') {
         e.preventDefault();
         return;
     }

@@ -82,7 +82,7 @@
                 <h2 class="text-lg font-semibold text-red-600 mb-4"><?= __('Reset Data') ?></h2>
                 <p class="text-sm text-gray-600 mb-6"><?= __('Select the data you want to reset. This action cannot be undone.') ?></p>
 
-                <form method="POST" action="/settings/reset" x-data="{
+                <form method="POST" action="/settings/reset" id="reset-form" x-data="{
                     resetAll: false,
                     toggleAll() {
                         this.resetAll = !this.resetAll;
@@ -128,8 +128,23 @@
                         </label>
                     </div>
 
-                    <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 font-medium" data-confirm="<?= __('Are you sure you want to reset the selected data? This cannot be undone.') ?>"><?= __('Reset Selected Data') ?></button>
+                    <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 font-medium"><?= __('Reset Selected Data') ?></button>
                 </form>
+                <script nonce="<?= h(csp_nonce()) ?>">
+                document.getElementById('reset-form')?.addEventListener('submit', function(e) {
+                    var resetAll = this.querySelector('#reset_all')?.checked;
+                    if (resetAll) {
+                        var typed = window.prompt('<?= __('Type RESET to permanently erase all data and files. This cannot be undone.') ?>');
+                        if (typed !== 'RESET') {
+                            e.preventDefault();
+                        }
+                        return;
+                    }
+                    if (!window.confirm('<?= __('Are you sure you want to reset the selected data? This cannot be undone.') ?>')) {
+                        e.preventDefault();
+                    }
+                });
+                </script>
             </div>
         <?php endif; ?>
     </div>
