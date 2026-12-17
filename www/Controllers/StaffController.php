@@ -369,7 +369,8 @@ class StaffController
             $params[] = $_POST['email'];
         }
 
-        if (!empty($_POST['password'])) {
+        $passwordChanged = !empty($_POST['password']);
+        if ($passwordChanged) {
             $sql .= ", password = ?";
             $params[] = password_hash($_POST['password'], PASSWORD_DEFAULT);
         }
@@ -389,6 +390,22 @@ class StaffController
         $sql .= " WHERE id = ?";
         $params[] = $id;
         Database::execute($sql, $params);
+
+        if ($passwordChanged) {
+            try {
+                Database::execute("UPDATE users SET session_version = COALESCE(session_version, 0) + 1 WHERE id = ?", [$id]);
+                if ($id === Auth::instance()->id()) {
+                    $row = Database::fetch("SELECT session_version FROM users WHERE id = ?", [$id]);
+                    if ($row) {
+                        $_SESSION['session_version'] = (int)($row['session_version'] ?? 0);
+                    }
+                    \App\Core\Auth::regenerateSessionId();
+                    \App\Core\Auth::rotateCsrfToken();
+                }
+            } catch (\Throwable $e) {
+                // Older schema without session_version.
+            }
+        }
 
         if ($id === Auth::instance()->id()) {
             if ($language) {

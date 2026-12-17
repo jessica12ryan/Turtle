@@ -143,15 +143,16 @@
                         </label>
                     </div>
 
-                    <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 font-medium"><?= __('Reset Selected Data') ?></button>
+                    <p id="reset-everything-note" class="hidden text-xs text-amber-700 dark:text-amber-400 mb-3"><?= __('“Everything” is selected. Individual options below are included automatically.') ?></p>
+                    <button type="submit" id="reset-submit-btn" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 font-medium"><?= __('Reset Selected Data') ?></button>
                 </form>
 
                 <div id="reset-confirm-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-hidden="true">
                     <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
                         <div id="reset-confirm-backdrop" class="fixed inset-0 bg-gray-500/75 dark:bg-slate-950/80"></div>
-                        <div class="relative transform overflow-hidden rounded-lg bg-white dark:bg-slate-900 text-left shadow-xl sm:my-8 sm:w-full sm:max-w-xl border border-gray-200 dark:border-slate-700">
+                        <div role="dialog" aria-modal="true" aria-labelledby="reset-confirm-title" class="relative transform overflow-hidden rounded-lg bg-white dark:bg-slate-900 text-left shadow-xl sm:my-8 sm:w-full sm:max-w-xl border border-gray-200 dark:border-slate-700">
                             <div class="px-4 pb-4 pt-5 sm:p-6">
-                                <h3 class="text-lg font-semibold text-red-700 dark:text-red-400"><?= __('Confirm reset') ?></h3>
+                                <h3 id="reset-confirm-title" class="text-lg font-semibold text-red-700 dark:text-red-400"><?= __('Confirm reset') ?></h3>
                                 <p id="reset-confirm-message" class="mt-2 text-sm text-gray-600 dark:text-slate-300"></p>
                                 <div id="reset-confirm-list-wrap" class="mt-4">
                                     <p class="text-sm font-medium text-gray-800 dark:text-slate-100"><?= __('This will be wiped:') ?></p>
@@ -178,6 +179,7 @@
                     var all = form.querySelector('#reset_all');
                     var items = Array.prototype.slice.call(form.querySelectorAll('.reset-checkbox'));
                     var modal = document.getElementById('reset-confirm-modal');
+                    var dialog = modal ? modal.querySelector('[role="dialog"]') : null;
                     var backdrop = document.getElementById('reset-confirm-backdrop');
                     var list = document.getElementById('reset-confirm-list');
                     var msg = document.getElementById('reset-confirm-message');
@@ -186,7 +188,10 @@
                     var typed = document.getElementById('reset-confirm-typed');
                     var submitBtn = document.getElementById('reset-confirm-submit');
                     var cancelBtn = document.getElementById('reset-confirm-cancel');
+                    var triggerBtn = document.getElementById('reset-submit-btn');
+                    var everythingNote = document.getElementById('reset-everything-note');
                     var confirmed = false;
+                    var lastFocus = null;
 
                     var scopes = {
                         reset_all: { label: <?= json_encode(__('Everything')) ?>, wipes: <?= json_encode(__('All app data (users, properties, leases, tickets, payments, messages, settings, logs, and related records) and all uploaded files.')) ?>, keeps: <?= json_encode(__('Only the installed app and database structure. You will be taken to setup.')) ?> },
@@ -198,20 +203,47 @@
                         reset_resources: { label: <?= json_encode(__('Resource Data')) ?>, wipes: <?= json_encode(__('All resources and uploaded resource files.')) ?>, keeps: <?= json_encode(__('All other data.')) ?> }
                     };
 
-                    function syncAll() {
-                        if (!all) return;
-                        all.checked = items.length > 0 && items.every(function(cb) { return cb.checked; });
+                    function syncEverythingState() {
+                        var isAll = !!(all && all.checked);
+                        items.forEach(function(cb) {
+                            cb.disabled = isAll;
+                            var label = cb.closest('label');
+                            if (label) {
+                                label.classList.toggle('opacity-60', isAll);
+                                label.classList.toggle('cursor-not-allowed', isAll);
+                            }
+                        });
+                        if (everythingNote) everythingNote.classList.toggle('hidden', !isAll);
+                        if (triggerBtn) triggerBtn.textContent = isAll ? <?= json_encode(__('Erase Everything...')) ?> : <?= json_encode(__('Reset Selected Data')) ?>;
                     }
+
                     if (all) {
                         all.addEventListener('change', function() {
-                            items.forEach(function(cb) { cb.checked = all.checked; });
+                            if (all.checked) {
+                                items.forEach(function(cb) { cb.checked = false; });
+                            }
+                            syncEverythingState();
                         });
                     }
-                    items.forEach(function(cb) { cb.addEventListener('change', syncAll); });
+                    items.forEach(function(cb) {
+                        cb.addEventListener('change', function() {
+                            if (all && all.checked) {
+                                all.checked = false;
+                            }
+                            syncEverythingState();
+                        });
+                    });
+                    syncEverythingState();
 
                     function selectedKeys() {
                         if (all && all.checked) return ['reset_all'];
                         return items.filter(function(cb) { return cb.checked; }).map(function(cb) { return cb.name; });
+                    }
+
+                    function focusable() {
+                        if (!modal) return [];
+                        return Array.prototype.slice.call(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+                            .filter(function(el) { return !el.disabled && !el.classList.contains('hidden') && el.offsetParent !== null; });
                     }
 
                     function openModal(keys) {
@@ -225,21 +257,29 @@
                         });
                         var isAll = keys.indexOf('reset_all') !== -1;
                         msg.textContent = isAll
-                            ? <?= json_encode(__('This will permanently erase this Turtle installation\'s data.')) ?>
+                            ? <?= json_encode(__('This will permanently erase this Turtle installation\'s data. This cannot be undone.')) ?>
                             : <?= json_encode(__('This cannot be undone. The selected data will be permanently removed.')) ?>;
-                        kept.textContent = isAll ? scopes.reset_all.keeps : (keys.length === 1 && scopes[keys[0]] ? scopes[keys[0]].keeps : <?= json_encode(__('Anything not listed above will be kept.')) ?>);
+                        kept.textContent = isAll ? (<?= json_encode(__('Kept: ')) ?> + scopes.reset_all.keeps) : (<?= json_encode(__('Kept: ')) ?> + (keys.length === 1 && scopes[keys[0]] ? scopes[keys[0]].keeps : <?= json_encode(__('Anything not listed above.')) ?>));
                         typedWrap.classList.toggle('hidden', !isAll);
                         typed.value = '';
                         submitBtn.disabled = isAll;
                         submitBtn.textContent = isAll ? <?= json_encode(__('Type RESET to enable')) ?> : <?= json_encode(__('Yes, reset selected data')) ?>;
+                        lastFocus = document.activeElement;
                         modal.classList.remove('hidden');
                         modal.setAttribute('aria-hidden', 'false');
+                        setTimeout(function() {
+                            if (isAll) { typed.focus(); }
+                            else { submitBtn.focus(); }
+                        }, 0);
                     }
 
                     function closeModal() {
                         modal.classList.add('hidden');
                         modal.setAttribute('aria-hidden', 'true');
                         confirmed = false;
+                        if (lastFocus && typeof lastFocus.focus === 'function') {
+                            lastFocus.focus();
+                        }
                     }
 
                     if (typed) {
@@ -272,7 +312,23 @@
                     cancelBtn.addEventListener('click', closeModal);
                     backdrop.addEventListener('click', closeModal);
                     document.addEventListener('keydown', function(e) {
-                        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+                        if (!modal || modal.classList.contains('hidden')) return;
+                        if (e.key === 'Escape') {
+                            e.preventDefault();
+                            closeModal();
+                            return;
+                        }
+                        if (e.key === 'Tab') {
+                            var nodes = focusable();
+                            if (nodes.length === 0) return;
+                            var first = nodes[0];
+                            var last = nodes[nodes.length - 1];
+                            if (e.shiftKey && document.activeElement === first) {
+                                e.preventDefault(); last.focus();
+                            } else if (!e.shiftKey && document.activeElement === last) {
+                                e.preventDefault(); first.focus();
+                            }
+                        }
                     });
                 })();
                 </script>

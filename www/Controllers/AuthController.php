@@ -207,10 +207,17 @@ class AuthController
             redirect('/login');
         }
 
-        Database::execute(
-            "UPDATE users SET password = ?, must_change_password = 0 WHERE email = ?",
-            [password_hash($_POST['password'], PASSWORD_DEFAULT), $_POST['email']]
-        );
+        try {
+            Database::execute(
+                "UPDATE users SET password = ?, must_change_password = 0, session_version = session_version + 1 WHERE email = ?",
+                [password_hash($_POST['password'], PASSWORD_DEFAULT), $_POST['email']]
+            );
+        } catch (\Throwable $e) {
+            Database::execute(
+                "UPDATE users SET password = ?, must_change_password = 0 WHERE email = ?",
+                [password_hash($_POST['password'], PASSWORD_DEFAULT), $_POST['email']]
+            );
+        }
         Database::execute("DELETE FROM password_reset_tokens WHERE email = ?", [$_POST['email']]);
 
         log_activity('auth.password_reset', "Password reset for '{$_POST['email']}'");
@@ -286,10 +293,17 @@ class AuthController
             redirect('/onboarding');
         }
 
-        Database::execute(
-            "UPDATE users SET password = ?, must_change_password = 1 WHERE id = ?",
-            [password_hash($password, PASSWORD_DEFAULT), $user['id']]
-        );
+        try {
+            Database::execute(
+                "UPDATE users SET password = ?, must_change_password = 1, session_version = session_version + 1 WHERE id = ?",
+                [password_hash($password, PASSWORD_DEFAULT), $user['id']]
+            );
+        } catch (\Throwable $e) {
+            Database::execute(
+                "UPDATE users SET password = ?, must_change_password = 1 WHERE id = ?",
+                [password_hash($password, PASSWORD_DEFAULT), $user['id']]
+            );
+        }
 
         notifyInApp((int)$user['id'], 'onboarding', 'Your Turtle account is ready. Please log in to complete onboarding.');
 
@@ -323,12 +337,27 @@ class AuthController
             redirect('/password/change');
         }
 
-        Database::execute(
-            "UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?",
-            [password_hash($_POST['password'], PASSWORD_DEFAULT), Auth::instance()->id()]
-        );
+        $userId = Auth::instance()->id();
+        try {
+            Database::execute(
+                "UPDATE users SET password = ?, must_change_password = 0, session_version = session_version + 1 WHERE id = ?",
+                [password_hash($_POST['password'], PASSWORD_DEFAULT), $userId]
+            );
+            $row = Database::fetch("SELECT session_version FROM users WHERE id = ?", [$userId]);
+            if ($row) {
+                $_SESSION['session_version'] = (int)($row['session_version'] ?? 0);
+            }
+        } catch (\Throwable $e) {
+            Database::execute(
+                "UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?",
+                [password_hash($_POST['password'], PASSWORD_DEFAULT), $userId]
+            );
+        }
 
-        log_activity('auth.password_changed', "Password changed for user #" . Auth::instance()->id());
+        \App\Core\Auth::regenerateSessionId();
+        \App\Core\Auth::rotateCsrfToken();
+
+        log_activity('auth.password_changed', "Password changed for user #" . (int)$userId);
         flash('success', __('Password changed successfully.'));
         redirect('/home');
     }

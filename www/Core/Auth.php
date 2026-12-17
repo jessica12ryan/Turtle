@@ -35,17 +35,38 @@ class Auth
         }
 
         try {
-            return Database::fetch(
-                "SELECT id, name, email, phone, role, secondary_roles, avatar_path, theme, language, timezone, must_change_password, archived_at FROM users WHERE id = ? AND archived_at IS NULL",
+            $user = Database::fetch(
+                "SELECT id, name, email, phone, role, secondary_roles, avatar_path, theme, language, timezone, must_change_password, session_version, archived_at FROM users WHERE id = ? AND archived_at IS NULL",
                 [$_SESSION['user_id']]
             );
         } catch (\Throwable $e) {
-            // Older installs may not have run the avatar_path migration yet.
-            return Database::fetch(
-                "SELECT id, name, email, phone, role, secondary_roles, theme, language, timezone, must_change_password, archived_at FROM users WHERE id = ? AND archived_at IS NULL",
-                [$_SESSION['user_id']]
-            );
+            // Older installs may not have run newer migrations yet.
+            try {
+                $user = Database::fetch(
+                    "SELECT id, name, email, phone, role, secondary_roles, avatar_path, theme, language, timezone, must_change_password, archived_at FROM users WHERE id = ? AND archived_at IS NULL",
+                    [$_SESSION['user_id']]
+                );
+            } catch (\Throwable $e2) {
+                $user = Database::fetch(
+                    "SELECT id, name, email, phone, role, secondary_roles, theme, language, timezone, must_change_password, archived_at FROM users WHERE id = ? AND archived_at IS NULL",
+                    [$_SESSION['user_id']]
+                );
+            }
         }
+
+        if (!$user) {
+            return null;
+        }
+
+        // Invalidate sessions after password changes/resets.
+        if (array_key_exists('session_version', $user) && isset($_SESSION['session_version'])) {
+            if ((int)$_SESSION['session_version'] !== (int)$user['session_version']) {
+                $this->logout();
+                return null;
+            }
+        }
+
+        return $user;
     }
 
     public function id(): ?int
@@ -149,7 +170,14 @@ class Auth
         );
 
         $_SESSION[self::IMPERSONATOR_SESSION_KEY] = (int) $actor['id'];
+        $_SESSION['impersonator_session_version'] = $_SESSION['session_version'] ?? null;
         $_SESSION['user_id'] = (int) $target['id'];
+        try {
+            $targetSession = Database::fetch("SELECT session_version FROM users WHERE id = ?", [(int)$target['id']]);
+            $_SESSION['session_version'] = (int)($targetSession['session_version'] ?? 0);
+        } catch (\Throwable $e) {
+            unset($_SESSION['session_version']);
+        }
         self::regenerateSessionId();
         self::rotateCsrfToken();
 
@@ -176,6 +204,21 @@ class Auth
         }
 
         $_SESSION['user_id'] = (int) $impersonator['id'];
+        if (array_key_exists('impersonator_session_version', $_SESSION)) {
+            if ($_SESSION['impersonator_session_version'] === null) {
+                unset($_SESSION['session_version']);
+            } else {
+                $_SESSION['session_version'] = (int)$_SESSION['impersonator_session_version'];
+            }
+            unset($_SESSION['impersonator_session_version']);
+        } else {
+            try {
+                $impSession = Database::fetch("SELECT session_version FROM users WHERE id = ?", [(int)$impersonator['id']]);
+                $_SESSION['session_version'] = (int)($impSession['session_version'] ?? 0);
+            } catch (\Throwable $e) {
+                unset($_SESSION['session_version']);
+            }
+        }
         unset($_SESSION[self::IMPERSONATOR_SESSION_KEY]);
         self::regenerateSessionId();
         self::rotateCsrfToken();
@@ -197,10 +240,17 @@ class Auth
 
     public function login(string $email, string $password): bool
     {
-        $user = Database::fetch(
-            "SELECT id, name, email, phone, password, role, language FROM users WHERE email = ? AND archived_at IS NULL",
-            [$email]
-        );
+        try {
+            $user = Database::fetch(
+                "SELECT id, name, email, phone, password, role, language, session_version FROM users WHERE email = ? AND archived_at IS NULL",
+                [$email]
+            );
+        } catch (\Throwable $e) {
+            $user = Database::fetch(
+                "SELECT id, name, email, phone, password, role, language FROM users WHERE email = ? AND archived_at IS NULL",
+                [$email]
+            );
+        }
 
         if (!$user || !password_verify($password, $user['password'])) {
             return false;
@@ -208,8 +258,13 @@ class Auth
 
         $user['password'] = self::rehashPasswordIfNeeded((int)$user['id'], $user['password'], $password);
 
-        unset($_SESSION[self::IMPERSONATOR_SESSION_KEY]);
+        unset($_SESSION[self::IMPERSONATOR_SESSION_KEY], $_SESSION['impersonator_session_version']);
         $_SESSION['user_id'] = (int) $user['id'];
+        if (array_key_exists('session_version', $user)) {
+            $_SESSION['session_version'] = (int)$user['session_version'];
+        } else {
+            unset($_SESSION['session_version']);
+        }
         self::regenerateSessionId();
 
         // A token issued before authentication must not survive the privilege
@@ -248,6 +303,8 @@ class Auth
         unset(
             $_SESSION['user_id'],
             $_SESSION[self::IMPERSONATOR_SESSION_KEY],
+            $_SESSION['impersonator_session_version'],
+            $_SESSION['session_version'],
             $_SESSION['_csrf_token']
         );
         self::regenerateSessionId();
@@ -265,14 +322,14 @@ class Auth
         return $user && \is_staff_access_user($user);
     }
 
-    private static function regenerateSessionId(): void
+    public static function regenerateSessionId(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
     }
 
-    private static function rotateCsrfToken(): void
+    public static function rotateCsrfToken(): void
     {
         unset($_SESSION['_csrf_token']);
         \csrf_token();
