@@ -846,51 +846,12 @@ class SettingsController
         $resetAll = !empty($_POST['reset_all']);
 
         if ($resetAll) {
-            // Best-effort file cleanup for all uploaded data.
-            foreach ($this->resetUploadRoots() as $root) {
-                if (!is_dir($root)) {
-                    continue;
-                }
-                $iterator = new \RecursiveIteratorIterator(
-                    new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
-                    \RecursiveIteratorIterator::CHILD_FIRST
-                );
-                foreach ($iterator as $file) {
-                    $path = $file->getPathname();
-                    if ($file->isDir()) {
-                        @rmdir($path);
-                    } else {
-                        @unlink($path);
-                    }
-                }
-                @rmdir($root);
-            }
-
-            // Wipe all table data. FK checks are disabled so this stays correct as
-            // tables are added/removed without needing to maintain a delete order.
-            $pdo = Database::instance()->getConnection();
-            $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
             try {
-                $tables = Database::fetchAll('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"');
-                foreach ($tables as $row) {
-                    $table = (string)array_values($row)[0];
-                    if ($table === '') {
-                        continue;
-                    }
-                    Database::execute("DELETE FROM `{$table}`");
-                }
-            } finally {
-                $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
-            }
-
-            // Preserve installed app version so the post-reset setup/UI does not
-            // fall back to 0.0.0 and so update checks keep a real baseline.
-            $appVersion = detect_app_version();
-            if ($appVersion !== '' && $appVersion !== '0.0.0') {
-                Database::execute(
-                    "INSERT INTO settings (`key`, `value`) VALUES ('app_version', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                    [$appVersion, $appVersion]
-                );
+                $this->resetEverything();
+            } catch (\Throwable $e) {
+                \App\Core\Logger::error('SettingsController::reset (everything) failed: ' . $e->getMessage());
+                flash('error', __('Reset failed. No data was changed.'));
+                redirect('/settings?tab=reset');
             }
 
             if (session_status() === PHP_SESSION_ACTIVE) {
@@ -902,64 +863,410 @@ class SettingsController
             redirect('/setup');
         }
 
-        if (!empty($_POST['reset_leases'])) {
-            $leases = Database::fetchAll("SELECT id FROM leases WHERE archived_at IS NULL", []);
-            foreach ($leases as $lease) {
-                $docs = Database::fetchAll("SELECT file_path FROM documents WHERE documentable_type = 'lease' AND documentable_id = ?", [$lease['id']]);
-                foreach ($docs as $doc) {
-                    $path = $doc['file_path'];
-                    $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
-                    if (file_exists($fullPath)) {
-                        unlink($fullPath);
-                    }
-                }
-                Database::execute("DELETE FROM documents WHERE documentable_type = 'lease' AND documentable_id = ?", [$lease['id']]);
-            }
-            Database::execute("DELETE FROM leases WHERE 1=1", []);
-        }
-
-        if (!empty($_POST['reset_tickets'])) {
-            Database::execute("DELETE FROM ticket_comments WHERE 1=1", []);
-            Database::execute("DELETE FROM tickets WHERE 1=1", []);
-        }
-
-        if (!empty($_POST['reset_tenants'])) {
-            $tenantIds = Database::fetchAll("SELECT id FROM users WHERE role = 'tenant' AND archived_at IS NULL", []);
-            $idList = array_map('intval', array_column($tenantIds, 'id'));
-            if (!empty($idList)) {
-                $placeholders = implode(',', array_fill(0, count($idList), '?'));
-                Database::execute("DELETE FROM property_tenant WHERE tenant_id IN ({$placeholders})", $idList);
-                Database::execute("DELETE FROM users WHERE id IN ({$placeholders})", $idList);
-            }
-        }
-
+        $actions = [];
         if (!empty($_POST['reset_properties'])) {
-            Database::execute("DELETE FROM property_tenant WHERE 1=1", []);
-            Database::execute("DELETE FROM properties WHERE 1=1", []);
+            $actions[] = 'properties';
         }
-
+        if (!empty($_POST['reset_tenants'])) {
+            $actions[] = 'tenants';
+        }
         if (!empty($_POST['reset_staff'])) {
-            $staffIds = Database::fetchAll(
-                "SELECT id FROM users WHERE role IN ('landlord','property_manager','maintenance') AND id != ? AND archived_at IS NULL",
-                [$admin['id']]
-            );
-            $idList = array_map('intval', array_column($staffIds, 'id'));
-            if (!empty($idList)) {
-                $placeholders = implode(',', array_fill(0, count($idList), '?'));
-                Database::execute("DELETE FROM company_user WHERE user_id IN ({$placeholders})", $idList);
-                Database::execute("DELETE FROM users WHERE id IN ({$placeholders})", $idList);
-            }
+            $actions[] = 'staff';
         }
-
+        if (!empty($_POST['reset_leases'])) {
+            $actions[] = 'leases';
+        }
+        if (!empty($_POST['reset_tickets'])) {
+            $actions[] = 'tickets';
+        }
         if (!empty($_POST['reset_resources'])) {
-            Database::execute("DELETE FROM resources WHERE 1=1", []);
+            $actions[] = 'resources';
         }
 
-        log_activity('settings.data_reset', __('Data reset completed'));
+        if ($actions === []) {
+            flash('error', __('Select at least one data type to reset.'));
+            redirect('/settings?tab=reset');
+        }
+
+        $pdo = Database::instance()->getConnection();
+        $filesToDelete = [];
+        try {
+            $pdo->beginTransaction();
+            foreach ($actions as $action) {
+                switch ($action) {
+                    case 'properties':
+                        $filesToDelete = array_merge($filesToDelete, $this->resetPropertiesData());
+                        break;
+                    case 'tenants':
+                        $filesToDelete = array_merge($filesToDelete, $this->resetTenantsData());
+                        break;
+                    case 'staff':
+                        $filesToDelete = array_merge($filesToDelete, $this->resetStaffData((int)$admin['id']));
+                        break;
+                    case 'leases':
+                        $filesToDelete = array_merge($filesToDelete, $this->resetLeasesData());
+                        break;
+                    case 'tickets':
+                        $filesToDelete = array_merge($filesToDelete, $this->resetTicketsData());
+                        break;
+                    case 'resources':
+                        $filesToDelete = array_merge($filesToDelete, $this->resetResourcesData());
+                        break;
+                }
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            \App\Core\Logger::error('SettingsController::reset failed: ' . $e->getMessage());
+            flash('error', __('Reset failed. No data was changed.'));
+            redirect('/settings?tab=reset');
+        }
+
+        $this->deleteStoredFiles($filesToDelete);
+
+        log_activity('settings.data_reset', __('Data reset completed') . ': ' . implode(', ', $actions));
         flash('success', __('Reset completed successfully.'));
-        redirect('/settings');
+        redirect('/settings?tab=reset');
     }
 
+
+    private function resetEverything(): void
+    {
+        $pdo = Database::instance()->getConnection();
+        $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+        try {
+            if (!$pdo->inTransaction()) {
+                $pdo->beginTransaction();
+            }
+            $tables = Database::fetchAll('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"');
+            foreach ($tables as $row) {
+                $table = (string)array_values($row)[0];
+                if ($table === '' || !preg_match('/\A[A-Za-z0-9_]+\z/', $table)) {
+                    continue;
+                }
+                Database::execute("DELETE FROM `{$table}`");
+            }
+
+            // Preserve installed app version so the post-reset setup/UI does not
+            // fall back to 0.0.0 and so update checks keep a real baseline.
+            $appVersion = detect_app_version();
+            if ($appVersion !== '' && $appVersion !== '0.0.0') {
+                Database::execute(
+                    "INSERT INTO settings (`key`, `value`) VALUES ('app_version', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+                    [$appVersion, $appVersion]
+                );
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        } finally {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+        }
+
+        // Remove uploaded files only after the DB wipe succeeds.
+        foreach ($this->resetUploadRoots() as $root) {
+            $this->deleteDirectoryContents($root);
+        }
+    }
+
+    /** @return list<string> */
+    private function resetResourcesData(): array
+    {
+        $files = [];
+        foreach (Database::fetchAll("SELECT file_path FROM resources WHERE file_path IS NOT NULL AND file_path != ''", []) as $row) {
+            $files[] = (string)$row['file_path'];
+        }
+        Database::execute("DELETE FROM resources WHERE 1=1", []);
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function resetTicketsData(): array
+    {
+        $files = $this->collectTicketFiles();
+        Database::execute("DELETE FROM ticket_files WHERE 1=1", []);
+        Database::execute("DELETE FROM ticket_comments WHERE 1=1", []);
+        Database::execute("DELETE FROM tickets WHERE 1=1", []);
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function resetLeasesData(): array
+    {
+        $files = [];
+        $docs = Database::fetchAll("SELECT file_path FROM documents WHERE documentable_type = 'lease'", []);
+        foreach ($docs as $doc) {
+            $files[] = (string)($doc['file_path'] ?? '');
+        }
+        Database::execute("DELETE FROM documents WHERE documentable_type = 'lease'", []);
+        Database::execute("DELETE FROM leases WHERE 1=1", []);
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function resetPropertiesData(): array
+    {
+        $files = [];
+        foreach (Database::fetchAll("SELECT file_path FROM property_photos", []) as $row) {
+            $files[] = (string)($row['file_path'] ?? '');
+        }
+        foreach (Database::fetchAll("SELECT file_path FROM documents WHERE documentable_type = 'property'", []) as $row) {
+            $files[] = (string)($row['file_path'] ?? '');
+        }
+        foreach (Database::fetchAll("SELECT file_path FROM documents WHERE documentable_type = 'lease'", []) as $row) {
+            $files[] = (string)($row['file_path'] ?? '');
+        }
+        foreach (Database::fetchAll("SELECT data FROM tenant_applications WHERE data IS NOT NULL AND data != ''", []) as $row) {
+            $files = array_merge($files, $this->applicationPhotoPaths((string)$row['data']));
+        }
+        $files = array_merge($files, $this->collectTicketFiles());
+
+        Database::execute("DELETE FROM guest_chat_messages WHERE 1=1", []);
+        Database::execute("DELETE FROM guest_chat_tokens WHERE 1=1", []);
+        Database::execute("DELETE FROM guest_chats WHERE 1=1", []);
+        Database::execute("DELETE FROM guest_visitor_tokens WHERE 1=1", []);
+        Database::execute("DELETE FROM guest_visitors WHERE 1=1", []);
+        Database::execute("DELETE FROM ticket_files WHERE 1=1", []);
+        Database::execute("DELETE FROM ticket_comments WHERE 1=1", []);
+        Database::execute("DELETE FROM tickets WHERE 1=1", []);
+        Database::execute("DELETE FROM rent_period_exemptions WHERE 1=1", []);
+        Database::execute("DELETE FROM payments WHERE 1=1", []);
+        Database::execute("DELETE FROM documents WHERE documentable_type IN ('lease','property')", []);
+        Database::execute("DELETE FROM leases WHERE 1=1", []);
+        Database::execute("DELETE FROM preventive_maintenance_service_logs WHERE 1=1", []);
+        Database::execute("DELETE FROM preventive_maintenance_notification_log WHERE 1=1", []);
+        Database::execute("DELETE FROM preventive_maintenance_items WHERE 1=1", []);
+        Database::execute("DELETE FROM tenant_applications WHERE 1=1", []);
+        Database::execute("DELETE FROM property_photos WHERE 1=1", []);
+        Database::execute("DELETE FROM property_tenant WHERE 1=1", []);
+        Database::execute("DELETE FROM properties WHERE 1=1", []);
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function resetTenantsData(): array
+    {
+        $rows = Database::fetchAll("SELECT id, email, role, secondary_roles, avatar_path FROM users WHERE archived_at IS NULL OR archived_at IS NOT NULL", []);
+        $ids = [];
+        $emails = [];
+        $files = [];
+        foreach ($rows as $row) {
+            if (!\is_tenant_only_user($row)) {
+                continue;
+            }
+            $id = (int)$row['id'];
+            $ids[] = $id;
+            $email = trim((string)($row['email'] ?? ''));
+            if ($email !== '') {
+                $emails[] = $email;
+            }
+            $avatar = trim((string)($row['avatar_path'] ?? ''));
+            if ($avatar !== '') {
+                $files[] = $avatar;
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+
+        $idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
+        $tenancyRows = Database::fetchAll(
+            "SELECT id, property_id FROM property_tenant WHERE tenant_id IN ({$idPlaceholders})",
+            $ids
+        );
+        $tenancyIds = array_map(static fn($r) => (int)$r['id'], $tenancyRows);
+
+        $files = array_merge($files, $this->collectTicketFilesForUsers($ids));
+
+        $leaseRows = Database::fetchAll("SELECT id FROM leases WHERE tenant_id IN ({$idPlaceholders})", $ids);
+        $leaseIds = array_map(static fn($r) => (int)$r['id'], $leaseRows);
+        if ($leaseIds !== []) {
+            $leasePlaceholders = implode(',', array_fill(0, count($leaseIds), '?'));
+            foreach (Database::fetchAll("SELECT file_path FROM documents WHERE documentable_type = 'lease' AND documentable_id IN ({$leasePlaceholders})", $leaseIds) as $doc) {
+                $files[] = (string)($doc['file_path'] ?? '');
+            }
+            Database::execute("DELETE FROM documents WHERE documentable_type = 'lease' AND documentable_id IN ({$leasePlaceholders})", $leaseIds);
+        }
+
+        Database::execute("DELETE FROM ticket_files WHERE uploaded_by IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM ticket_comments WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM tickets WHERE tenant_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM documents WHERE uploaded_by IN ({$idPlaceholders})", $ids);
+
+        if ($tenancyIds !== []) {
+            $tPlaceholders = implode(',', array_fill(0, count($tenancyIds), '?'));
+            Database::execute("DELETE FROM rent_period_exemptions WHERE property_tenant_id IN ({$tPlaceholders})", $tenancyIds);
+            Database::execute("DELETE FROM payments WHERE property_tenant_id IN ({$tPlaceholders})", $tenancyIds);
+        }
+        Database::execute("DELETE FROM leases WHERE tenant_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM property_tenant WHERE tenant_id IN ({$idPlaceholders})", $ids);
+
+        Database::execute("DELETE FROM messages WHERE sender_id IN ({$idPlaceholders}) OR recipient_id IN ({$idPlaceholders})", array_merge($ids, $ids));
+        Database::execute("DELETE FROM group_messages WHERE sender_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM group_message_reads WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM notifications WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM user_presence WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM company_user WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("UPDATE activity_logs SET user_id = NULL WHERE user_id IN ({$idPlaceholders})", $ids);
+
+        if ($emails !== []) {
+            $emailPlaceholders = implode(',', array_fill(0, count($emails), '?'));
+            Database::execute("DELETE FROM password_reset_tokens WHERE email IN ({$emailPlaceholders})", $emails);
+        }
+
+        Database::execute("DELETE FROM users WHERE id IN ({$idPlaceholders})", $ids);
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function resetStaffData(int $currentAdminId): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT id, email, role, secondary_roles, avatar_path FROM users WHERE id != ?",
+            [$currentAdminId]
+        );
+        $ids = [];
+        $emails = [];
+        $files = [];
+        foreach ($rows as $row) {
+            if (!\is_staff_access_user($row) || \is_tenant_only_user($row)) {
+                continue;
+            }
+            // Never remove an admin account.
+            if (\is_admin_user($row)) {
+                continue;
+            }
+            $id = (int)$row['id'];
+            $ids[] = $id;
+            $email = trim((string)($row['email'] ?? ''));
+            if ($email !== '') {
+                $emails[] = $email;
+            }
+            $avatar = trim((string)($row['avatar_path'] ?? ''));
+            if ($avatar !== '') {
+                $files[] = $avatar;
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+
+        $idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
+        $files = array_merge($files, $this->collectTicketFilesForUsers($ids));
+
+        Database::execute("DELETE FROM ticket_files WHERE uploaded_by IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM ticket_comments WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("UPDATE tickets SET assigned_to = NULL WHERE assigned_to IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM messages WHERE sender_id IN ({$idPlaceholders}) OR recipient_id IN ({$idPlaceholders})", array_merge($ids, $ids));
+        Database::execute("DELETE FROM group_messages WHERE sender_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM group_message_reads WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM notifications WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM user_presence WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("DELETE FROM company_user WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("UPDATE activity_logs SET user_id = NULL WHERE user_id IN ({$idPlaceholders})", $ids);
+        Database::execute("UPDATE properties SET property_manager_id = NULL WHERE property_manager_id IN ({$idPlaceholders})", $ids);
+        Database::execute("UPDATE properties SET landlord_id = ? WHERE landlord_id IN ({$idPlaceholders})", array_merge([$currentAdminId], $ids));
+        Database::execute("UPDATE documents SET uploaded_by = ? WHERE uploaded_by IN ({$idPlaceholders})", array_merge([$currentAdminId], $ids));
+        Database::execute("UPDATE resources SET created_by = ? WHERE created_by IN ({$idPlaceholders})", array_merge([$currentAdminId], $ids));
+        Database::execute("UPDATE payments SET recorded_by = ? WHERE recorded_by IN ({$idPlaceholders})", array_merge([$currentAdminId], $ids));
+
+        if ($emails !== []) {
+            $emailPlaceholders = implode(',', array_fill(0, count($emails), '?'));
+            Database::execute("DELETE FROM password_reset_tokens WHERE email IN ({$emailPlaceholders})", $emails);
+        }
+
+        Database::execute("DELETE FROM users WHERE id IN ({$idPlaceholders})", $ids);
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function collectTicketFiles(): array
+    {
+        $files = [];
+        foreach (Database::fetchAll("SELECT file_path FROM ticket_files", []) as $row) {
+            $files[] = (string)($row['file_path'] ?? '');
+        }
+        return $files;
+    }
+
+    /**
+     * @param list<int> $userIds
+     * @return list<string>
+     */
+    private function collectTicketFilesForUsers(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($userIds), '?'));
+        $files = [];
+        foreach (Database::fetchAll("SELECT file_path FROM ticket_files WHERE uploaded_by IN ({$placeholders})", $userIds) as $row) {
+            $files[] = (string)($row['file_path'] ?? '');
+        }
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function applicationPhotoPaths(string $json): array
+    {
+        $data = json_decode($json, true);
+        if (!is_array($data)) {
+            return [];
+        }
+        $paths = [];
+        $primary = $data['primary_applicant']['photo_id'] ?? '';
+        if (is_string($primary) && $primary !== '') {
+            $paths[] = $primary;
+        }
+        foreach (($data['other_tenants'] ?? []) as $tenant) {
+            if (is_array($tenant) && is_string($tenant['photo_id'] ?? null) && $tenant['photo_id'] !== '') {
+                $paths[] = $tenant['photo_id'];
+            }
+        }
+        return $paths;
+    }
+
+    /** @param list<string> $paths */
+    private function deleteStoredFiles(array $paths): void
+    {
+        $seen = [];
+        foreach ($paths as $path) {
+            $path = trim((string)$path);
+            if ($path === '' || isset($seen[$path])) {
+                continue;
+            }
+            $seen[$path] = true;
+            $fullPath = str_starts_with($path, '/') ? $path : base_path(ltrim($path, '/'));
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        }
+    }
+
+    private function deleteDirectoryContents(string $root): void
+    {
+        if (!is_dir($root)) {
+            return;
+        }
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($iterator as $file) {
+            $path = $file->getPathname();
+            if ($file->isDir()) {
+                @rmdir($path);
+            } else {
+                @unlink($path);
+            }
+        }
+        @rmdir($root);
+    }
     public function testMail(): void
     {
         header('Content-Type: application/json');

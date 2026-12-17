@@ -78,72 +78,203 @@
         <?php elseif ($tab === 'logging'): ?>
             <?php require base_path('www/Views/settings/partials/logging.php'); ?>
         <?php else: ?>
-            <div class="bg-white rounded-lg shadow p-6">
-                <h2 class="text-lg font-semibold text-red-600 mb-4"><?= __('Reset Data') ?></h2>
-                <p class="text-sm text-gray-600 mb-6"><?= __('Select the data you want to reset. This action cannot be undone.') ?></p>
+            <div class="bg-white dark:bg-slate-900 rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold text-red-600 mb-2"><?= __('Reset Data') ?></h2>
+                <p class="text-sm text-gray-600 dark:text-slate-400 mb-6"><?= __('Select the data you want to reset. You will see a confirmation listing exactly what will be wiped before anything is deleted.') ?></p>
 
-                <form method="POST" action="/settings/reset" id="reset-form" x-data="{
-                    resetAll: false,
-                    toggleAll() {
-                        this.resetAll = !this.resetAll;
-                        $el.querySelectorAll('.reset-checkbox:not(#reset_all)').forEach(cb => cb.checked = this.resetAll);
-                    }
-                }">
+                <form method="POST" action="/settings/reset" id="reset-form">
                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
 
                     <div class="space-y-3 mb-6">
-                        <label class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                            <input type="checkbox" id="reset_all" name="reset_all" value="1" @change="toggleAll()" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                            <span class="ml-3 font-medium text-gray-800"><?= __('Everything') ?></span>
+                        <label class="flex items-start gap-3 p-3 border border-red-200 dark:border-red-900/50 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/20 cursor-pointer">
+                            <input type="checkbox" id="reset_all" name="reset_all" value="1" class="mt-1 rounded border-gray-300 text-red-600 focus:ring-red-500">
+                            <span>
+                                <span class="block font-medium text-gray-800 dark:text-slate-100"><?= __('Everything') ?></span>
+                                <span class="block text-xs text-gray-500 dark:text-slate-400 mt-1"><?= __('Erases all app data and uploaded files, then returns to setup. Only the installed app and database structure remain.') ?></span>
+                            </span>
                         </label>
 
-                        <label class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-6">
-                            <input type="checkbox" name="reset_properties" value="1" class="reset-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                            <span class="ml-3 text-gray-700"><?= __('Property Data') ?></span>
+                        <label class="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer ml-6 dark:border-slate-700">
+                            <input type="checkbox" name="reset_properties" value="1" class="reset-checkbox mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-gray-700 dark:text-slate-200"><?= __('Property Data') ?></span>
+                                <span class="block text-xs text-gray-500 dark:text-slate-400 mt-1"><?= __('Removes properties, photos, tenancies, leases/documents, tickets, payments, preventive maintenance, guest chats, and applications tied to properties.') ?></span>
+                            </span>
                         </label>
 
-                        <label class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-6">
-                            <input type="checkbox" name="reset_tenants" value="1" class="reset-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                            <span class="ml-3 text-gray-700"><?= __('Tenant Data') ?></span>
+                        <label class="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer ml-6 dark:border-slate-700">
+                            <input type="checkbox" name="reset_tenants" value="1" class="reset-checkbox mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-gray-700 dark:text-slate-200"><?= __('Tenant Data') ?></span>
+                                <span class="block text-xs text-gray-500 dark:text-slate-400 mt-1"><?= __('Removes tenant-only accounts and their related tenancies, leases, payments, tickets/comments/files, messages, notifications, and presence records. Staff/admin accounts are kept.') ?></span>
+                            </span>
                         </label>
 
-                        <label class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-6">
-                            <input type="checkbox" name="reset_staff" value="1" class="reset-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                            <span class="ml-3 text-gray-700"><?= __('Staff Data (leaves your admin account alone)') ?></span>
+                        <label class="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer ml-6 dark:border-slate-700">
+                            <input type="checkbox" name="reset_staff" value="1" class="reset-checkbox mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-gray-700 dark:text-slate-200"><?= __('Staff Data (leaves your admin account alone)') ?></span>
+                                <span class="block text-xs text-gray-500 dark:text-slate-400 mt-1"><?= __('Removes staff accounts (not your admin account) and their messages/notifications/presence records. Business records they created are kept and reassigned where needed.') ?></span>
+                            </span>
                         </label>
 
-                        <label class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-6">
-                            <input type="checkbox" name="reset_leases" value="1" class="reset-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                            <span class="ml-3 text-gray-700"><?= __('Lease Data') ?></span>
+                        <label class="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer ml-6 dark:border-slate-700">
+                            <input type="checkbox" name="reset_leases" value="1" class="reset-checkbox mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-gray-700 dark:text-slate-200"><?= __('Lease Data') ?></span>
+                                <span class="block text-xs text-gray-500 dark:text-slate-400 mt-1"><?= __('Removes all leases and their uploaded lease documents/files.') ?></span>
+                            </span>
                         </label>
 
-                        <label class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-6">
-                            <input type="checkbox" name="reset_tickets" value="1" class="reset-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                            <span class="ml-3 text-gray-700"><?= __('Ticket Data') ?></span>
+                        <label class="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer ml-6 dark:border-slate-700">
+                            <input type="checkbox" name="reset_tickets" value="1" class="reset-checkbox mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-gray-700 dark:text-slate-200"><?= __('Ticket Data') ?></span>
+                                <span class="block text-xs text-gray-500 dark:text-slate-400 mt-1"><?= __('Removes all tickets, comments, and ticket photo/document uploads.') ?></span>
+                            </span>
                         </label>
 
-                        <label class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer ml-6">
-                            <input type="checkbox" name="reset_resources" value="1" class="reset-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                            <span class="ml-3 text-gray-700"><?= __('Resource Data') ?></span>
+                        <label class="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer ml-6 dark:border-slate-700">
+                            <input type="checkbox" name="reset_resources" value="1" class="reset-checkbox mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-gray-700 dark:text-slate-200"><?= __('Resource Data') ?></span>
+                                <span class="block text-xs text-gray-500 dark:text-slate-400 mt-1"><?= __('Removes all resources and their uploaded files.') ?></span>
+                            </span>
                         </label>
                     </div>
 
                     <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 font-medium"><?= __('Reset Selected Data') ?></button>
                 </form>
+
+                <div id="reset-confirm-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-hidden="true">
+                    <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                        <div id="reset-confirm-backdrop" class="fixed inset-0 bg-gray-500/75 dark:bg-slate-950/80"></div>
+                        <div class="relative transform overflow-hidden rounded-lg bg-white dark:bg-slate-900 text-left shadow-xl sm:my-8 sm:w-full sm:max-w-xl border border-gray-200 dark:border-slate-700">
+                            <div class="px-4 pb-4 pt-5 sm:p-6">
+                                <h3 class="text-lg font-semibold text-red-700 dark:text-red-400"><?= __('Confirm reset') ?></h3>
+                                <p id="reset-confirm-message" class="mt-2 text-sm text-gray-600 dark:text-slate-300"></p>
+                                <div id="reset-confirm-list-wrap" class="mt-4">
+                                    <p class="text-sm font-medium text-gray-800 dark:text-slate-100"><?= __('This will be wiped:') ?></p>
+                                    <ul id="reset-confirm-list" class="mt-2 list-disc pl-5 space-y-1 text-sm text-gray-700 dark:text-slate-300"></ul>
+                                </div>
+                                <p id="reset-confirm-kept" class="mt-4 text-sm text-gray-600 dark:text-slate-400"></p>
+                                <div id="reset-confirm-typed-wrap" class="mt-4 hidden">
+                                    <label for="reset-confirm-typed" class="block text-sm font-medium text-gray-800 dark:text-slate-100"><?= __('Type RESET to continue') ?></label>
+                                    <input id="reset-confirm-typed" type="text" autocomplete="off" class="mt-2 w-full rounded-md border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 shadow-sm focus:border-red-500 focus:ring-red-500" placeholder="RESET">
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 dark:bg-slate-800/60 px-4 py-3 sm:flex sm:flex-row-reverse gap-2">
+                                <button type="button" id="reset-confirm-submit" class="inline-flex w-full justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"><?= __('Yes, reset selected data') ?></button>
+                                <button type="button" id="reset-confirm-cancel" class="mt-3 inline-flex w-full justify-center rounded-md bg-white dark:bg-slate-900 px-4 py-2 text-sm font-semibold text-gray-900 dark:text-slate-100 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-slate-600 hover:bg-gray-50 dark:hover:bg-slate-800 sm:mt-0 sm:w-auto"><?= __('Cancel') ?></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <script nonce="<?= h(csp_nonce()) ?>">
-                document.getElementById('reset-form')?.addEventListener('submit', function(e) {
-                    var resetAll = this.querySelector('#reset_all')?.checked;
-                    if (resetAll) {
-                        var typed = window.prompt('<?= __('Type RESET to permanently erase all data and files. This cannot be undone.') ?>');
-                        if (typed !== 'RESET') {
+                (function() {
+                    var form = document.getElementById('reset-form');
+                    if (!form) return;
+                    var all = form.querySelector('#reset_all');
+                    var items = Array.prototype.slice.call(form.querySelectorAll('.reset-checkbox'));
+                    var modal = document.getElementById('reset-confirm-modal');
+                    var backdrop = document.getElementById('reset-confirm-backdrop');
+                    var list = document.getElementById('reset-confirm-list');
+                    var msg = document.getElementById('reset-confirm-message');
+                    var kept = document.getElementById('reset-confirm-kept');
+                    var typedWrap = document.getElementById('reset-confirm-typed-wrap');
+                    var typed = document.getElementById('reset-confirm-typed');
+                    var submitBtn = document.getElementById('reset-confirm-submit');
+                    var cancelBtn = document.getElementById('reset-confirm-cancel');
+                    var confirmed = false;
+
+                    var scopes = {
+                        reset_all: { label: <?= json_encode(__('Everything')) ?>, wipes: <?= json_encode(__('All app data (users, properties, leases, tickets, payments, messages, settings, logs, and related records) and all uploaded files.')) ?>, keeps: <?= json_encode(__('Only the installed app and database structure. You will be taken to setup.')) ?> },
+                        reset_properties: { label: <?= json_encode(__('Property Data')) ?>, wipes: <?= json_encode(__('Properties, property photos, tenancies, leases and lease documents, tickets/comments/files, payments, preventive maintenance, guest chats, and applications tied to properties.')) ?>, keeps: <?= json_encode(__('User accounts, staff settings, resources, and data not tied to properties.')) ?> },
+                        reset_tenants: { label: <?= json_encode(__('Tenant Data')) ?>, wipes: <?= json_encode(__('Tenant-only accounts and their related tenancies, leases, payments, tickets/comments/files, messages, notifications, presence, and password reset tokens.')) ?>, keeps: <?= json_encode(__('Staff/admin accounts and property records.')) ?> },
+                        reset_staff: { label: <?= json_encode(__('Staff Data')) ?>, wipes: <?= json_encode(__('Staff accounts (except your admin account) and their messages, notifications, presence, and password reset tokens.')) ?>, keeps: <?= json_encode(__('Your admin account. Business records are kept; ownership/assignment is reassigned where needed.')) ?> },
+                        reset_leases: { label: <?= json_encode(__('Lease Data')) ?>, wipes: <?= json_encode(__('All leases and uploaded lease documents/files.')) ?>, keeps: <?= json_encode(__('Properties, tenants, tickets, payments, and other data.')) ?> },
+                        reset_tickets: { label: <?= json_encode(__('Ticket Data')) ?>, wipes: <?= json_encode(__('All tickets, ticket comments, and ticket photo/document uploads.')) ?>, keeps: <?= json_encode(__('Properties, tenants, leases, payments, and other data.')) ?> },
+                        reset_resources: { label: <?= json_encode(__('Resource Data')) ?>, wipes: <?= json_encode(__('All resources and uploaded resource files.')) ?>, keeps: <?= json_encode(__('All other data.')) ?> }
+                    };
+
+                    function syncAll() {
+                        if (!all) return;
+                        all.checked = items.length > 0 && items.every(function(cb) { return cb.checked; });
+                    }
+                    if (all) {
+                        all.addEventListener('change', function() {
+                            items.forEach(function(cb) { cb.checked = all.checked; });
+                        });
+                    }
+                    items.forEach(function(cb) { cb.addEventListener('change', syncAll); });
+
+                    function selectedKeys() {
+                        if (all && all.checked) return ['reset_all'];
+                        return items.filter(function(cb) { return cb.checked; }).map(function(cb) { return cb.name; });
+                    }
+
+                    function openModal(keys) {
+                        list.innerHTML = '';
+                        keys.forEach(function(key) {
+                            var scope = scopes[key];
+                            if (!scope) return;
+                            var li = document.createElement('li');
+                            li.textContent = scope.label + ': ' + scope.wipes;
+                            list.appendChild(li);
+                        });
+                        var isAll = keys.indexOf('reset_all') !== -1;
+                        msg.textContent = isAll
+                            ? <?= json_encode(__('This will permanently erase this Turtle installation\'s data.')) ?>
+                            : <?= json_encode(__('This cannot be undone. The selected data will be permanently removed.')) ?>;
+                        kept.textContent = isAll ? scopes.reset_all.keeps : (keys.length === 1 && scopes[keys[0]] ? scopes[keys[0]].keeps : <?= json_encode(__('Anything not listed above will be kept.')) ?>);
+                        typedWrap.classList.toggle('hidden', !isAll);
+                        typed.value = '';
+                        submitBtn.disabled = isAll;
+                        submitBtn.textContent = isAll ? <?= json_encode(__('Type RESET to enable')) ?> : <?= json_encode(__('Yes, reset selected data')) ?>;
+                        modal.classList.remove('hidden');
+                        modal.setAttribute('aria-hidden', 'false');
+                    }
+
+                    function closeModal() {
+                        modal.classList.add('hidden');
+                        modal.setAttribute('aria-hidden', 'true');
+                        confirmed = false;
+                    }
+
+                    if (typed) {
+                        typed.addEventListener('input', function() {
+                            var ok = typed.value === 'RESET';
+                            submitBtn.disabled = !ok;
+                            submitBtn.textContent = ok ? <?= json_encode(__('Erase everything')) ?> : <?= json_encode(__('Type RESET to enable')) ?>;
+                        });
+                    }
+
+                    form.addEventListener('submit', function(e) {
+                        if (confirmed) return;
+                        var keys = selectedKeys();
+                        if (keys.length === 0) {
                             e.preventDefault();
+                            window.alert(<?= json_encode(__('Select at least one data type to reset.')) ?>);
+                            return;
                         }
-                        return;
-                    }
-                    if (!window.confirm('<?= __('Are you sure you want to reset the selected data? This cannot be undone.') ?>')) {
                         e.preventDefault();
-                    }
-                });
+                        openModal(keys);
+                    });
+
+                    submitBtn.addEventListener('click', function() {
+                        var keys = selectedKeys();
+                        if (keys.indexOf('reset_all') !== -1 && typed.value !== 'RESET') return;
+                        confirmed = true;
+                        closeModal();
+                        if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+                    });
+                    cancelBtn.addEventListener('click', closeModal);
+                    backdrop.addEventListener('click', closeModal);
+                    document.addEventListener('keydown', function(e) {
+                        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+                    });
+                })();
                 </script>
             </div>
         <?php endif; ?>
