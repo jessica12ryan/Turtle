@@ -19,7 +19,7 @@ if (!empty($guestChatSearch)) {
     </div>
 
     <div class="flex min-h-[24rem]">
-        <div class="w-1/3 border-r border-gray-200 overflow-y-auto max-h-[32rem]">
+        <div id="guestchat-conv-list" class="w-1/3 border-r border-gray-200 overflow-y-auto max-h-[32rem]" data-next-offset="<?= (int)($guestChatConvNextOffset ?? 0) ?>" data-has-more="<?= !empty($guestChatConvHasMore) ? '1' : '0' ?>" data-q="<?= h($guestChatSearch ?? '') ?>" data-selected="<?= h($selectedGuestChat ?? '') ?>">
             <?php if (empty($guestChatGroups)): ?>
                 <p class="p-4 text-sm text-gray-500"><?= __('No conversations found.') ?></p>
             <?php else: ?>
@@ -90,7 +90,8 @@ if (!empty($guestChatSearch)) {
                         <?php endif; ?>
                     </div>
                 </div>
-                <div class="flex-1 overflow-y-auto p-4 space-y-3" data-testid="guest-chat-thread">
+                <div id="guestchat-thread-loading" class="hidden px-4 py-2 text-xs text-gray-500 text-center border-b border-gray-100"><?= __('Loading older messages...') ?></div>
+                <div id="guestchat-thread" class="flex-1 overflow-y-auto p-4 space-y-3" data-testid="guest-chat-thread" data-conversation="<?= h($selectedGuestChat ?? '') ?>" data-oldest-id="<?= (int)($guestChatThreadOldestId ?? 0) ?>" data-has-more="<?= !empty($guestChatThreadHasMore) ? '1' : '0' ?>">
                     <?php foreach ($guestChatThread as $message): ?>
                         <div class="flex <?= $message['from_staff'] ? 'justify-end' : 'justify-start' ?>">
                             <div class="max-w-[80%] rounded-lg px-4 py-2 <?= $message['from_staff'] ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 dark:bg-slate-700 dark:text-slate-100' ?>">
@@ -111,6 +112,75 @@ if (!empty($guestChatSearch)) {
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+            <div id="guestchat-conv-loading" class="hidden p-3 text-xs text-gray-500 text-center"><?= __('Loading more...') ?></div>
         </div>
     </div>
 </div>
+<script nonce="<?= h(csp_nonce()) ?>">
+(function(){
+    function esc(s){ return String(s ?? '').replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+    var thread=document.getElementById('guestchat-thread');
+    var convList=document.getElementById('guestchat-conv-list');
+    var tLoading=document.getElementById('guestchat-thread-loading');
+    var cLoading=document.getElementById('guestchat-conv-loading');
+    var loadingT=false, loadingC=false;
+    function renderMsg(m){
+        var side = m.from_staff ? 'justify-end' : 'justify-start';
+        var bubble = m.from_staff ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 dark:bg-slate-700 dark:text-slate-100';
+        return '<div class="flex '+side+'"><div class="max-w-[80%] rounded-lg px-4 py-2 '+bubble+'">'
+            + '<div class="flex items-start justify-between gap-3"><div class="text-[11px] mb-1 opacity-80">'+esc(m.sender_name)+'</div></div>'
+            + '<div class="whitespace-pre-wrap break-words text-sm">'+esc(m.body)+'</div>'
+            + '<div class="text-[10px] mt-1 opacity-70">'+esc(m.time || '')+'</div></div></div>';
+    }
+    if (thread) {
+        thread.scrollTop = thread.scrollHeight;
+        thread.addEventListener('scroll', async function(){
+            if (loadingT || thread.dataset.hasMore !== '1' || thread.scrollTop > 40) return;
+            loadingT=true; if(tLoading) tLoading.classList.remove('hidden');
+            var prev=thread.scrollHeight;
+            try {
+                var res = await fetch('/settings/guest-chats/thread?conversation='+encodeURIComponent(thread.dataset.conversation||'')+'&before_id='+encodeURIComponent(thread.dataset.oldestId||'0')+'&limit=15', {credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}});
+                var data = await res.json();
+                var msgs=(data&&data.messages)||[];
+                if(msgs.length){ thread.insertAdjacentHTML('afterbegin', msgs.map(renderMsg).join('')); thread.dataset.oldestId=String(data.oldest_id||thread.dataset.oldestId||'0'); thread.scrollTop = thread.scrollHeight - prev; }
+                thread.dataset.hasMore = data && data.has_more ? '1':'0';
+            } catch(e) {}
+            loadingT=false; if(tLoading) tLoading.classList.add('hidden');
+        });
+    }
+    function renderConv(item){
+        var q = convList ? (convList.dataset.q||'') : '';
+        var selected = convList ? (convList.dataset.selected||'') : '';
+        var href = '/settings?tab=guest_chats&conversation=' + encodeURIComponent(item.key) + (q ? '&q='+encodeURIComponent(q) : '');
+        var cls = 'block px-4 py-3 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 ' + (item.key===selected ? 'bg-blue-50':'');
+        var archived = item.archived ? '<span class="ml-1 text-orange-600">'+esc(<?= json_encode(__('Archived'), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>)+'</span>' : '';
+        return '<a href="'+href+'" data-testid="guest-chat-conversation" class="'+cls+'">'
+            + '<div class="flex items-center justify-between"><span class="text-sm font-medium text-gray-800 truncate">'+esc(item.property||item.name||'')+'</span><span class="text-xs text-gray-400 ml-2 whitespace-nowrap">'+Number(item.count||0)+'</span></div>'
+            + '<p class="text-xs text-gray-500 truncate mt-1">'+esc(item.guest_name||'')+'</p>'
+            + '<p class="text-xs text-gray-500 truncate mt-1">'+esc(item.last_body||'')+'</p>'
+            + '<p class="text-xs text-gray-400 mt-1">'+esc(item.last_at_display||'')+' '+archived+'</p></a>';
+    }
+    function renderGroup(group){
+        var html = '<div class="border-b border-gray-100" data-testid="guest-chat-email-group"><div class="px-4 py-2 bg-gray-50 border-b border-gray-100"><div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-gray-700 truncate" title="'+esc(group.email||'')+'">'+esc(group.email||'')+'</span><span class="text-[11px] text-gray-400 whitespace-nowrap">'+Number(group.count||0)+'</span></div></div>';
+        (group.chats||[]).forEach(function(c){ html += renderConv(c); });
+        html += '</div>';
+        return html;
+    }
+    if (convList) {
+        convList.addEventListener('scroll', async function(){
+            if (loadingC || convList.dataset.hasMore !== '1') return;
+            if (convList.scrollTop + convList.clientHeight < convList.scrollHeight - 40) return;
+            loadingC=true; if(cLoading) cLoading.classList.remove('hidden');
+            try {
+                var res = await fetch('/settings/guest-chats/conversations?offset='+encodeURIComponent(convList.dataset.nextOffset||'0')+'&limit=20&q='+encodeURIComponent(convList.dataset.q||''), {credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}});
+                var data = await res.json();
+                var groups=(data&&data.groups)||[];
+                if(groups.length){ cLoading.insertAdjacentHTML('beforebegin', groups.map(renderGroup).join('')); }
+                convList.dataset.nextOffset = String(data.next_offset || convList.dataset.nextOffset || '0');
+                convList.dataset.hasMore = data && data.has_more ? '1':'0';
+            } catch(e) {}
+            loadingC=false; if(cLoading) cLoading.classList.add('hidden');
+        });
+    }
+})();
+</script>

@@ -38,7 +38,7 @@
     </div>
 
     <div class="bg-white rounded-xl shadow overflow-hidden dark:bg-slate-800">
-        <div id="guest-chat-messages" class="p-5 space-y-3 max-h-[55vh] overflow-y-auto" data-testid="chat-messages">
+        <div id="guest-chat-messages" class="p-5 space-y-3 max-h-[55vh] overflow-y-auto" data-testid="chat-messages" data-has-more="<?= !empty($messagesHasMore) ? '1' : '0' ?>" data-oldest-id="<?= (int)($messagesOldestId ?? 0) ?>">
             <?php foreach ($messages as $message): ?>
                 <div class="flex <?= $message['mine'] ? 'justify-end' : 'justify-start' ?>" data-message-id="<?= (int) $message['id'] ?>">
                     <div class="max-w-[80%] rounded-lg px-4 py-2 <?= $message['mine'] ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 dark:bg-slate-700 dark:text-slate-100' ?>">
@@ -96,9 +96,7 @@
         list.scrollTop = list.scrollHeight;
     }
 
-    function render(messages) {
-        list.textContent = '';
-        messages.forEach(function (message) {
+    function makeNode(message) {
             const wrap = document.createElement('div');
             wrap.className = 'flex ' + (message.mine ? 'justify-end' : 'justify-start');
             wrap.setAttribute('data-message-id', String(message.id));
@@ -113,12 +111,15 @@
             bubble.appendChild(text);
             bubble.appendChild(time);
             wrap.appendChild(bubble);
-            list.appendChild(wrap);
             lastId = Math.max(lastId, Number(message.id) || 0);
-        });
+            return wrap;
+    }
+    function render(messages) {
+        list.textContent = '';
+        messages.forEach(function (message) { list.appendChild(makeNode(message)); });
         scrollToBottom();
     }
-
+    let loadingOlder = false;
     async function poll() {
         try {
             const res = await fetch(url('/listings/chat/' + token + '/messages'), {
@@ -128,8 +129,36 @@
             if (!res.ok) return;
             const data = await res.json();
             if (data.messages && data.messages.length) render(data.messages);
+            if (typeof data.has_more !== 'undefined') list.dataset.hasMore = data.has_more ? '1' : '0';
+            if (typeof data.oldest_id !== 'undefined') list.dataset.oldestId = String(data.oldest_id || 0);
         } catch (e) {}
     }
+    async function loadOlder() {
+        if (loadingOlder || list.dataset.hasMore !== '1') return;
+        const beforeId = list.dataset.oldestId || '0';
+        if (!beforeId || beforeId === '0') return;
+        loadingOlder = true;
+        const prevHeight = list.scrollHeight;
+        try {
+            const res = await fetch(url('/listings/chat/' + token + '/messages?before_id=' + encodeURIComponent(beforeId) + '&limit=15'), {
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            const msgs = data.messages || [];
+            if (msgs.length) {
+                const frag = document.createDocumentFragment();
+                msgs.forEach(function (m) { frag.appendChild(makeNode(m)); });
+                list.insertBefore(frag, list.firstChild);
+                list.scrollTop = list.scrollHeight - prevHeight;
+                list.dataset.oldestId = String(data.oldest_id || list.dataset.oldestId || '0');
+            }
+            list.dataset.hasMore = data.has_more ? '1' : '0';
+        } catch (e) {}
+        loadingOlder = false;
+    }
+    list.addEventListener('scroll', function () { if (list.scrollTop < 40) loadOlder(); });
 
     form.addEventListener('submit', async function (event) {
         event.preventDefault();

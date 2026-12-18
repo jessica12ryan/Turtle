@@ -92,7 +92,7 @@ $messengerStrings = [
                         <span class="text-sm font-medium text-gray-800 dark:text-white break-words min-w-0" x-text="threadTitle(selected)" :title="threadTitle(selected)"></span>
                     </div>
 
-                    <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2" x-ref="thread">
+                    <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2" x-ref="thread" @scroll="if($refs.thread && $refs.thread.scrollTop < 40) loadOlderMessages()">
                         <template x-if="messages.length === 0">
                             <p class="text-sm text-gray-500 text-center" x-text="strings.noMessages"></p>
                         </template>
@@ -154,6 +154,8 @@ function messenger(strings) {
         users: [],
         selected: null,
         messages: [],
+        threadHasMore: false,
+        threadOldestId: null,
         text: '',
         unread: 0,
         lastUnread: 0,
@@ -343,14 +345,30 @@ function messenger(strings) {
                 if (this.isGroup(this.selected)) {
                     endpoint = url('/messages/group-thread') + '?group=' + encodeURIComponent(this.selected.group_key || this.selected.id);
                 }
+                if (options.beforeId) {
+                    endpoint += '&before_id=' + encodeURIComponent(options.beforeId) + '&limit=15';
+                } else if (options.limit) {
+                    endpoint += '&limit=' + encodeURIComponent(options.limit);
+                }
                 const res = await fetch(endpoint, { credentials: 'same-origin', headers: xhrHeaders() });
                 if (!res.ok) throw new Error('failed');
                 const data = await res.json();
-                const grew = (data.messages || []).length > this.messages.length;
-                this.messages = data.messages || [];
-                this.selected.unread = 0;
-                if (grew) {
-                    this.$nextTick(() => { if (this.$refs.thread) this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight; });
+                const incoming = data.messages || [];
+                if (options.beforeId) {
+                    const prev = this.$refs.thread ? this.$refs.thread.scrollHeight : 0;
+                    this.messages = incoming.concat(this.messages || []);
+                    this.threadHasMore = !!data.has_more;
+                    this.threadOldestId = data.oldest_id || this.threadOldestId || null;
+                    this.$nextTick(() => { if (this.$refs.thread) this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight - prev; });
+                } else {
+                    const grew = incoming.length > this.messages.length;
+                    this.messages = incoming;
+                    this.selected.unread = 0;
+                    this.threadHasMore = !!data.has_more;
+                    this.threadOldestId = data.oldest_id || (incoming[0] ? incoming[0].id : null);
+                    if (grew || options.initial) {
+                        this.$nextTick(() => { if (this.$refs.thread) this.$refs.thread.scrollTop = this.$refs.thread.scrollHeight; });
+                    }
                 }
             } catch (e) {
                 if (!options.silent) {
@@ -360,6 +378,10 @@ function messenger(strings) {
                 this.refreshingThread = false;
             }
         },
+        async loadOlderMessages() {
+            if (!this.selected || this.refreshingThread || !this.threadHasMore || !this.threadOldestId) return;
+            await this.refreshThread({ beforeId: this.threadOldestId, silent: true });
+        },
         autogrow(el) {
             el.style.height = 'auto';
             el.style.height = Math.min(el.scrollHeight, 160) + 'px';
@@ -368,13 +390,15 @@ function messenger(strings) {
         async selectUser(user) {
             this.selected = user;
             this.messages = [];
+            this.threadHasMore = false;
+            this.threadOldestId = null;
             this.$nextTick(() => {
                 if (this.$refs.composer) {
                     this.$refs.composer.style.height = 'auto';
                     this.$refs.composer.style.overflowY = 'hidden';
                 }
             });
-            await this.refreshThread();
+            await this.refreshThread({ limit: 15, initial: true });
             await this.poll();
         },
         async send() {

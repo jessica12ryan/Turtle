@@ -225,244 +225,80 @@ class SettingsController
             $data['messagingEnabled'] = ($row['value'] ?? '1') !== '0';
 
             $search = trim((string)($_GET['q'] ?? ''));
-            $data['messageSearch'] = $search;
+            $convOffset = max(0, (int)($_GET['conv_offset'] ?? 0));
+            $convLimit = 20;
+            $threadLimit = 15;
+            $threadBeforeId = max(0, (int)($_GET['before_id'] ?? 0));
 
-            $rows = Database::fetchAll(
-                "SELECT m.id, m.sender_id, m.recipient_id, m.body, m.created_at,
-                        sender.name AS sender_name, recipient.name AS recipient_name
-                 FROM messages m
-                 JOIN users sender ON sender.id = m.sender_id
-                 JOIN users recipient ON recipient.id = m.recipient_id
-                 ORDER BY m.created_at DESC
-                 LIMIT 2000",
-                []
-            );
-
-            $needle = $search !== '' ? mb_strtolower($search) : '';
-            $conversations = [];
-            $matchedRows = [];
-            foreach ($rows as $row) {
-                $a = (int)$row['sender_id'];
-                $b = (int)$row['recipient_id'];
-                $low = min($a, $b);
-                $high = max($a, $b);
-                $key = $low . '-' . $high;
-                if ($needle !== '') {
-                    $haystack = mb_strtolower($row['sender_name'] . ' ' . $row['recipient_name'] . ' ' . $row['body']);
-                    if (strpos($haystack, $needle) === false) {
-                        continue;
-                    }
-                }
-                $row['source'] = 'dm';
-                $matchedRows[] = $row;
-                if (!isset($conversations[$key])) {
-                    $conversations[$key] = [
-                        'key' => $key,
-                        'name' => $a < $b
-                            ? $row['sender_name'] . ' / ' . $row['recipient_name']
-                            : $row['recipient_name'] . ' / ' . $row['sender_name'],
-                        'count' => 0,
-                        'last_at' => $row['created_at'],
-                        'last_body' => $row['body'],
-                    ];
-                }
-                $conversations[$key]['count']++;
-            }
-
-            $groupRows = [];
-            try {
-                $groupRows = Database::fetchAll(
-                    "SELECT gm.id, gm.group_key, gm.sender_id, gm.body, gm.created_at,
-                            sender.name AS sender_name
-                     FROM group_messages gm
-                     JOIN users sender ON sender.id = gm.sender_id
-                     ORDER BY gm.created_at DESC
-                     LIMIT 2000",
-                    []
-                );
-            } catch (\Throwable $e) {
-                $groupRows = [];
-            }
-
-            $matchedGroupRows = [];
-            foreach ($groupRows as $row) {
-                $groupKey = (string)($row['group_key'] ?? '');
-                $groupName = $groupKey === 'staff' ? __('Staff') : $groupKey;
-                if ($needle !== '') {
-                    $haystack = mb_strtolower($groupName . ' ' . $row['sender_name'] . ' ' . $row['body']);
-                    if (strpos($haystack, $needle) === false) {
-                        continue;
-                    }
-                }
-                $key = 'group:' . $groupKey;
-                $row['source'] = 'group';
-                $row['group_name'] = $groupName;
-                $matchedGroupRows[] = $row;
-                if (!isset($conversations[$key])) {
-                    $conversations[$key] = [
-                        'key' => $key,
-                        'name' => $groupName,
-                        'count' => 0,
-                        'last_at' => $row['created_at'],
-                        'last_body' => $row['body'],
-                    ];
-                }
-                $conversations[$key]['count']++;
-            }
-
-            uasort($conversations, static function (array $a, array $b): int {
-                return strcmp((string)($b['last_at'] ?? ''), (string)($a['last_at'] ?? ''));
-            });
-
+            $conv = $this->messengerConversationPage($search, $convLimit, $convOffset);
+            $conversations = $conv['items'];
             $selectedKey = (string)($_GET['conversation'] ?? '');
             if ($selectedKey === '' || !isset($conversations[$selectedKey])) {
-                $selectedKey = array_key_first($conversations) ?? '';
-            }
-            $thread = [];
-            if (str_starts_with($selectedKey, 'group:')) {
-                $selectedGroupKey = substr($selectedKey, strlen('group:'));
-                foreach ($matchedGroupRows as $row) {
-                    if ((string)($row['group_key'] ?? '') !== $selectedGroupKey) {
-                        continue;
+                if ($selectedKey !== '' && $this->messengerConversationExists($selectedKey, $search)) {
+                    $selectedConv = $this->messengerConversationOne($selectedKey);
+                    if ($selectedConv) {
+                        $conversations[$selectedKey] = $selectedConv;
                     }
-                    $thread[] = [
-                        'id' => (int)$row['id'],
-                        'sender_name' => $row['sender_name'],
-                        'recipient_name' => $row['group_name'] ?? $selectedGroupKey,
-                        'body' => $row['body'],
-                        'created_at' => $row['created_at'],
-                        'source' => 'group',
-                    ];
-                }
-            } else {
-                foreach ($matchedRows as $row) {
-                    $low = min((int)$row['sender_id'], (int)$row['recipient_id']);
-                    $high = max((int)$row['sender_id'], (int)$row['recipient_id']);
-                    if ($low . '-' . $high === $selectedKey) {
-                        $thread[] = $row;
-                    }
+                } else {
+                    $selectedKey = array_key_first($conversations) ?? '';
                 }
             }
-            $thread = array_reverse($thread);
+            $threadPage = $selectedKey !== '' ? $this->messengerThreadPage($selectedKey, $threadLimit, $threadBeforeId) : ['items' => [], 'has_more' => false, 'oldest_id' => 0];
 
             $data['messageSearch'] = $search;
             $data['conversations'] = $conversations;
             $data['selectedConversation'] = $selectedKey;
-            $data['threadMessages'] = $thread;
+            $data['threadMessages'] = $threadPage['items'];
+            $data['threadHasMore'] = $threadPage['has_more'];
+            $data['threadOldestId'] = $threadPage['oldest_id'];
+            $data['convHasMore'] = $conv['has_more'];
+            $data['convNextOffset'] = $convOffset + count($conversations);
             $data['messengerUsers'] = Database::fetchAll(
                 "SELECT u.id, u.name, u.email, u.role, u.archived_at, p.last_seen
                  FROM users u
                  LEFT JOIN user_presence p ON p.user_id = u.id
-                 ORDER BY (u.archived_at IS NULL) DESC, u.name",
+                 ORDER BY (u.archived_at IS NULL) DESC, u.name
+                 LIMIT 500",
                 []
             );
         }
 
         if ($tab === 'guest_chats') {
             $guestSearch = trim((string)($_GET['q'] ?? ''));
-            $needle = $guestSearch !== '' ? mb_strtolower($guestSearch) : '';
+            $convOffset = max(0, (int)($_GET['conv_offset'] ?? 0));
+            $convLimit = 20;
+            $threadLimit = 15;
+            $threadBeforeId = max(0, (int)($_GET['before_id'] ?? 0));
 
-            $rows = Database::fetchAll(
-                "SELECT gc.id AS chat_id, gc.guest_name, gc.guest_email, gc.archived_at, gc.last_activity,
-                        p.name AS property_name, m.id AS message_id, m.body, m.created_at, m.sender_type,
-                        u.name AS staff_name
-                 FROM guest_chats gc
-                 JOIN properties p ON p.id = gc.property_id
-                 JOIN guest_chat_messages m ON m.chat_id = gc.id
-                 LEFT JOIN users u ON u.id = m.sender_id
-                 ORDER BY gc.last_activity DESC, m.id DESC
-                 LIMIT 2000",
-                []
-            );
-
-            $guestChatGroups = [];
-            $guestConversations = [];
-            $matchedRows = [];
-            foreach ($rows as $row) {
-                $haystack = mb_strtolower(
-                    $row['guest_name'] . ' ' . $row['guest_email'] . ' ' . $row['property_name'] . ' ' . $row['body']
-                );
-                if ($needle !== '' && strpos($haystack, $needle) === false) {
-                    continue;
-                }
-                $matchedRows[] = $row;
-                $chatId = (int)$row['chat_id'];
-                $emailKey = mb_strtolower((string)$row['guest_email']);
-
-                if (!isset($guestConversations[$chatId])) {
-                    $guestConversations[$chatId] = [
-                        'key' => (string)$chatId,
-                        'chat_id' => $chatId,
-                        'name' => $row['guest_name'] . ' — ' . $row['property_name'],
-                        'guest_name' => (string)$row['guest_name'],
-                        'email' => (string)$row['guest_email'],
-                        'property' => (string)$row['property_name'],
-                        'archived' => !empty($row['archived_at']),
-                        'count' => 0,
-                        'last_at' => (string)$row['last_activity'],
-                        'last_body' => (string)$row['body'],
-                    ];
-                }
-                $guestConversations[$chatId]['count']++;
-
-                if (!isset($guestChatGroups[$emailKey])) {
-                    $guestChatGroups[$emailKey] = [
-                        'email' => (string)$row['guest_email'],
-                        'last_activity' => (string)$row['last_activity'],
-                        'count' => 0,
-                        'chats' => [],
-                    ];
-                }
-                $guestChatGroups[$emailKey]['count']++;
-                if (strcmp((string)$row['last_activity'], (string)$guestChatGroups[$emailKey]['last_activity']) > 0) {
-                    $guestChatGroups[$emailKey]['last_activity'] = (string)$row['last_activity'];
-                }
-                if (!isset($guestChatGroups[$emailKey]['chats'][$chatId])) {
-                    $guestChatGroups[$emailKey]['chats'][$chatId] = $guestConversations[$chatId];
-                } else {
-                    $guestChatGroups[$emailKey]['chats'][$chatId]['count'] = $guestConversations[$chatId]['count'];
-                    $guestChatGroups[$emailKey]['chats'][$chatId]['last_body'] = $guestConversations[$chatId]['last_body'];
-                }
-            }
-
-            // Normalize grouped chats into list form (most recent first)
-            $guestChatGroups = array_values(array_map(static function (array $group): array {
-                $chats = array_values($group['chats']);
-                usort($chats, static fn(array $a, array $b): int => strcmp((string)$b['last_at'], (string)$a['last_at']));
-                $group['chats'] = $chats;
-                return $group;
-            }, $guestChatGroups));
-            usort($guestChatGroups, static fn(array $a, array $b): int => strcmp((string)$b['last_activity'], (string)$a['last_activity']));
+            $chatPage = $this->guestChatConversationPage($guestSearch, $convLimit, $convOffset);
+            $guestConversations = $chatPage['items'];
+            $guestChatGroups = $chatPage['groups'];
 
             $selectedKey = (string)($_GET['conversation'] ?? '');
             if ($selectedKey === '' || !isset($guestConversations[$selectedKey])) {
-                $selectedKey = (string)(array_key_first($guestConversations) ?? '');
-            }
-            $thread = [];
-            $selectedConversation = $guestConversations[$selectedKey] ?? null;
-            foreach ($matchedRows as $row) {
-                if ((string)$row['chat_id'] !== $selectedKey) {
-                    continue;
+                if ($selectedKey !== '' && $this->guestChatConversationExists($selectedKey)) {
+                    $one = $this->guestChatConversationOne($selectedKey);
+                    if ($one) {
+                        $guestConversations[$selectedKey] = $one;
+                        $guestChatGroups = $this->guestChatGroupsFromConversations($guestConversations);
+                    }
+                } else {
+                    $selectedKey = (string)(array_key_first($guestConversations) ?? '');
                 }
-                $thread[] = [
-                    'id' => (int)$row['message_id'],
-                    'chat_id' => (int)$row['chat_id'],
-                    'from_staff' => $row['sender_type'] === 'staff',
-                    'sender_name' => $row['sender_type'] === 'guest'
-                        ? (string)$row['guest_name']
-                        : ((string)($row['staff_name'] ?? '') !== '' ? (string)$row['staff_name'] : __('Staff')),
-                    'body' => (string)$row['body'],
-                    'created_at' => (string)$row['created_at'],
-                ];
             }
-            $thread = array_reverse($thread);
+            $threadPage = $selectedKey !== '' ? $this->guestChatThreadPage((int)$selectedKey, $threadLimit, $threadBeforeId) : ['items' => [], 'has_more' => false, 'oldest_id' => 0];
+            $selectedConversation = $guestConversations[$selectedKey] ?? null;
 
             $data['guestChatSearch'] = $guestSearch;
             $data['guestChatConversations'] = $guestConversations;
             $data['guestChatGroups'] = $guestChatGroups;
             $data['selectedGuestChat'] = $selectedKey;
             $data['selectedGuestConversation'] = $selectedConversation;
-            $data['guestChatThread'] = $thread;
+            $data['guestChatThread'] = $threadPage['items'];
+            $data['guestChatThreadHasMore'] = $threadPage['has_more'];
+            $data['guestChatThreadOldestId'] = $threadPage['oldest_id'];
+            $data['guestChatConvHasMore'] = $chatPage['has_more'];
+            $data['guestChatConvNextOffset'] = $convOffset + count($guestConversations);
         }
 
         if ($tab === 'site_policies') {
@@ -1429,7 +1265,7 @@ class SettingsController
                         if (notification_setting_hidden($event, $role)) {
                             continue;
                         }
-                        Database::execute("INSERT INTO notification_events (event, role) VALUES (?, ?)", [$event, $role]);
+                        Database::execute("INSERT IGNORE INTO notification_events (event, role) VALUES (?, ?)", [$event, $role]);
                     }
                 }
             }
@@ -1487,6 +1323,450 @@ class SettingsController
         redirect('/settings?tab=notifications');
     }
 
+
+    /** @return array{items: array<string, array<string,mixed>>, has_more: bool} */
+    private function messengerConversationPage(string $search, int $limit, int $offset): array
+    {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+        $needle = $search !== '' ? '%' . mb_strtolower($search) . '%' : '';
+        $params = [];
+        $where = '';
+        if ($needle !== '') {
+            $where = "WHERE LOWER(sender.name) LIKE ? OR LOWER(recipient.name) LIKE ? OR LOWER(m.body) LIKE ?";
+            $params = [$needle, $needle, $needle];
+        }
+
+        $dmRows = Database::fetchAll(
+            "SELECT CONCAT(LEAST(m.sender_id, m.recipient_id), '-', GREATEST(m.sender_id, m.recipient_id)) AS conv_key,
+                    LEAST(m.sender_id, m.recipient_id) AS low_id,
+                    GREATEST(m.sender_id, m.recipient_id) AS high_id,
+                    MAX(m.id) AS last_id,
+                    MAX(m.created_at) AS last_at,
+                    COUNT(*) AS msg_count
+             FROM messages m
+             JOIN users sender ON sender.id = m.sender_id
+             JOIN users recipient ON recipient.id = m.recipient_id
+             $where
+             GROUP BY conv_key, low_id, high_id
+             ORDER BY last_at DESC
+             LIMIT " . ($limit + $offset + 1),
+            $params
+        );
+
+        $groupWhere = '';
+        $groupParams = [];
+        if ($needle !== '') {
+            $groupWhere = "WHERE LOWER(COALESCE(gm.group_key,'')) LIKE ? OR LOWER(sender.name) LIKE ? OR LOWER(gm.body) LIKE ?";
+            $groupParams = [$needle, $needle, $needle];
+        }
+        $groupRows = [];
+        try {
+            $groupRows = Database::fetchAll(
+                "SELECT CONCAT('group:', gm.group_key) AS conv_key,
+                        gm.group_key,
+                        MAX(gm.id) AS last_id,
+                        MAX(gm.created_at) AS last_at,
+                        COUNT(*) AS msg_count
+                 FROM group_messages gm
+                 JOIN users sender ON sender.id = gm.sender_id
+                 $groupWhere
+                 GROUP BY gm.group_key
+                 ORDER BY last_at DESC
+                 LIMIT " . ($limit + $offset + 1),
+                $groupParams
+            );
+        } catch (\Throwable $e) {
+            $groupRows = [];
+        }
+
+        $combined = [];
+        foreach ($dmRows as $row) {
+            $combined[] = $row;
+        }
+        foreach ($groupRows as $row) {
+            $combined[] = $row;
+        }
+        usort($combined, static function ($a, $b) {
+            return strcmp((string)($b['last_at'] ?? ''), (string)($a['last_at'] ?? ''));
+        });
+
+        $slice = array_slice($combined, $offset, $limit + 1);
+        $hasMore = count($slice) > $limit;
+        if ($hasMore) {
+            $slice = array_slice($slice, 0, $limit);
+        }
+
+        $items = [];
+        foreach ($slice as $row) {
+            $key = (string)$row['conv_key'];
+            if (str_starts_with($key, 'group:')) {
+                $groupKey = (string)($row['group_key'] ?? substr($key, 6));
+                $last = Database::fetch("SELECT body FROM group_messages WHERE group_key = ? ORDER BY id DESC LIMIT 1", [$groupKey]);
+                $items[$key] = [
+                    'key' => $key,
+                    'name' => $groupKey === 'staff' ? __('Staff') : $groupKey,
+                    'count' => (int)($row['msg_count'] ?? 0),
+                    'last_at' => $row['last_at'] ?? '',
+                    'last_body' => $last['body'] ?? '',
+                ];
+            } else {
+                $low = (int)($row['low_id'] ?? 0);
+                $high = (int)($row['high_id'] ?? 0);
+                $last = Database::fetch(
+                    "SELECT m.body, sender.name AS sender_name, recipient.name AS recipient_name
+                     FROM messages m
+                     JOIN users sender ON sender.id = m.sender_id
+                     JOIN users recipient ON recipient.id = m.recipient_id
+                     WHERE LEAST(m.sender_id,m.recipient_id)=? AND GREATEST(m.sender_id,m.recipient_id)=?
+                     ORDER BY m.id DESC LIMIT 1",
+                    [$low, $high]
+                );
+                $name = '';
+                if ($last) {
+                    $name = $last['sender_name'] . ' / ' . $last['recipient_name'];
+                }
+                $items[$key] = [
+                    'key' => $key,
+                    'name' => $name,
+                    'count' => (int)($row['msg_count'] ?? 0),
+                    'last_at' => $row['last_at'] ?? '',
+                    'last_body' => $last['body'] ?? '',
+                ];
+            }
+        }
+
+        return ['items' => $items, 'has_more' => $hasMore];
+    }
+
+    private function messengerConversationExists(string $key, string $search): bool
+    {
+        if (str_starts_with($key, 'group:')) {
+            $groupKey = substr($key, 6);
+            $row = Database::fetch("SELECT 1 AS ok FROM group_messages WHERE group_key = ? LIMIT 1", [$groupKey]);
+            return (bool)$row;
+        }
+        $parts = explode('-', $key, 2);
+        if (count($parts) !== 2) return false;
+        $low = (int)$parts[0]; $high = (int)$parts[1];
+        if ($low <= 0 || $high <= 0) return false;
+        $row = Database::fetch("SELECT 1 AS ok FROM messages WHERE LEAST(sender_id,recipient_id)=? AND GREATEST(sender_id,recipient_id)=? LIMIT 1", [$low, $high]);
+        return (bool)$row;
+    }
+
+    /** @return array<string,mixed>|null */
+    private function messengerConversationOne(string $key): ?array
+    {
+        if (str_starts_with($key, 'group:')) {
+            $groupKey = substr($key, 6);
+            $row = Database::fetch("SELECT COUNT(*) AS c, MAX(created_at) AS last_at FROM group_messages WHERE group_key = ?", [$groupKey]);
+            if (!$row) return null;
+            $last = Database::fetch("SELECT body FROM group_messages WHERE group_key = ? ORDER BY id DESC LIMIT 1", [$groupKey]);
+            return ['key'=>$key,'name'=>$groupKey === 'staff' ? __('Staff') : $groupKey,'count'=>(int)($row['c'] ?? 0),'last_at'=>$row['last_at'] ?? '','last_body'=>$last['body'] ?? ''];
+        }
+        $parts = explode('-', $key, 2);
+        if (count($parts) !== 2) return null;
+        $low = (int)$parts[0]; $high = (int)$parts[1];
+        $row = Database::fetch("SELECT COUNT(*) AS c, MAX(created_at) AS last_at FROM messages WHERE LEAST(sender_id,recipient_id)=? AND GREATEST(sender_id,recipient_id)=?", [$low,$high]);
+        if (!$row || (int)($row['c'] ?? 0) === 0) return null;
+        $last = Database::fetch(
+            "SELECT m.body, sender.name AS sender_name, recipient.name AS recipient_name
+             FROM messages m JOIN users sender ON sender.id=m.sender_id JOIN users recipient ON recipient.id=m.recipient_id
+             WHERE LEAST(m.sender_id,m.recipient_id)=? AND GREATEST(m.sender_id,m.recipient_id)=?
+             ORDER BY m.id DESC LIMIT 1", [$low,$high]);
+        $name = $last ? ($last['sender_name'] . ' / ' . $last['recipient_name']) : $key;
+        return ['key'=>$key,'name'=>$name,'count'=>(int)$row['c'],'last_at'=>$row['last_at'] ?? '','last_body'=>$last['body'] ?? ''];
+    }
+
+    /** @return array{items: array<int,array<string,mixed>>, has_more: bool, oldest_id: int} */
+    private function messengerThreadPage(string $key, int $limit, int $beforeId = 0): array
+    {
+        $limit = max(1, min(50, $limit));
+        $beforeId = max(0, $beforeId);
+        $items = [];
+        if (str_starts_with($key, 'group:')) {
+            $groupKey = substr($key, 6);
+            $where = "WHERE gm.group_key = ?";
+            $params = [$groupKey];
+            if ($beforeId > 0) { $where .= " AND gm.id < ?"; $params[] = $beforeId; }
+            $rows = Database::fetchAll(
+                "SELECT gm.id, gm.sender_id, gm.body, gm.created_at, sender.name AS sender_name
+                 FROM group_messages gm JOIN users sender ON sender.id = gm.sender_id
+                 $where ORDER BY gm.id DESC LIMIT " . ($limit + 1),
+                $params
+            );
+            $hasMore = count($rows) > $limit;
+            if ($hasMore) $rows = array_slice($rows, 0, $limit);
+            $rows = array_reverse($rows);
+            foreach ($rows as $row) {
+                $items[] = [
+                    'id' => (int)$row['id'],
+                    'sender_name' => $row['sender_name'],
+                    'recipient_name' => $groupKey === 'staff' ? __('Staff') : $groupKey,
+                    'body' => $row['body'],
+                    'created_at' => $row['created_at'],
+                    'source' => 'group',
+                ];
+            }
+        } else {
+            $parts = explode('-', $key, 2);
+            if (count($parts) !== 2) return ['items'=>[], 'has_more'=>false, 'oldest_id'=>0];
+            $low = (int)$parts[0]; $high = (int)$parts[1];
+            $where = "WHERE LEAST(m.sender_id,m.recipient_id)=? AND GREATEST(m.sender_id,m.recipient_id)=?";
+            $params = [$low,$high];
+            if ($beforeId > 0) { $where .= " AND m.id < ?"; $params[] = $beforeId; }
+            $rows = Database::fetchAll(
+                "SELECT m.id, m.sender_id, m.recipient_id, m.body, m.created_at,
+                        sender.name AS sender_name, recipient.name AS recipient_name
+                 FROM messages m
+                 JOIN users sender ON sender.id = m.sender_id
+                 JOIN users recipient ON recipient.id = m.recipient_id
+                 $where ORDER BY m.id DESC LIMIT " . ($limit + 1),
+                $params
+            );
+            $hasMore = count($rows) > $limit;
+            if ($hasMore) $rows = array_slice($rows, 0, $limit);
+            $rows = array_reverse($rows);
+            foreach ($rows as $row) {
+                $items[] = [
+                    'id' => (int)$row['id'],
+                    'sender_name' => $row['sender_name'],
+                    'recipient_name' => $row['recipient_name'],
+                    'body' => $row['body'],
+                    'created_at' => $row['created_at'],
+                    'source' => 'dm',
+                ];
+            }
+        }
+        $oldest = $items ? (int)$items[0]['id'] : 0;
+        return ['items' => $items, 'has_more' => $hasMore, 'oldest_id' => $oldest];
+    }
+
+
+    /** @return array{items: array<string,array<string,mixed>>, groups: array<int,array<string,mixed>>, has_more: bool} */
+    private function guestChatConversationPage(string $search, int $limit, int $offset): array
+    {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+        $where = '';
+        $params = [];
+        if ($search !== '') {
+            $needle = '%' . mb_strtolower($search) . '%';
+            $where = "WHERE LOWER(gc.guest_name) LIKE ? OR LOWER(gc.guest_email) LIKE ? OR LOWER(p.name) LIKE ? OR EXISTS (SELECT 1 FROM guest_chat_messages mm WHERE mm.chat_id = gc.id AND LOWER(mm.body) LIKE ?)";
+            $params = [$needle, $needle, $needle, $needle];
+        }
+        $rows = Database::fetchAll(
+            "SELECT gc.id AS chat_id, gc.guest_name, gc.guest_email, gc.archived_at, gc.last_activity,
+                    p.name AS property_name,
+                    (SELECT COUNT(*) FROM guest_chat_messages m WHERE m.chat_id = gc.id) AS msg_count,
+                    (SELECT m2.body FROM guest_chat_messages m2 WHERE m2.chat_id = gc.id ORDER BY m2.id DESC LIMIT 1) AS last_body
+             FROM guest_chats gc
+             JOIN properties p ON p.id = gc.property_id
+             $where
+             ORDER BY gc.last_activity DESC
+             LIMIT " . ($limit + 1) . " OFFSET " . $offset,
+            $params
+        );
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        $items = [];
+        foreach ($rows as $row) {
+            $chatId = (int)$row['chat_id'];
+            $items[(string)$chatId] = [
+                'key' => (string)$chatId,
+                'chat_id' => $chatId,
+                'name' => $row['guest_name'] . ' — ' . $row['property_name'],
+                'guest_name' => (string)$row['guest_name'],
+                'email' => (string)$row['guest_email'],
+                'property' => (string)$row['property_name'],
+                'archived' => !empty($row['archived_at']),
+                'count' => (int)($row['msg_count'] ?? 0),
+                'last_at' => (string)$row['last_activity'],
+                'last_body' => (string)($row['last_body'] ?? ''),
+            ];
+        }
+        return ['items' => $items, 'groups' => $this->guestChatGroupsFromConversations($items), 'has_more' => $hasMore];
+    }
+
+    /** @param array<string,array<string,mixed>> $conversations */
+    private function guestChatGroupsFromConversations(array $conversations): array
+    {
+        $groups = [];
+        foreach ($conversations as $conv) {
+            $emailKey = mb_strtolower((string)($conv['email'] ?? ''));
+            if (!isset($groups[$emailKey])) {
+                $groups[$emailKey] = ['email' => (string)$conv['email'], 'last_activity' => (string)$conv['last_at'], 'count' => 0, 'chats' => []];
+            }
+            $groups[$emailKey]['count'] += (int)($conv['count'] ?? 0);
+            if (strcmp((string)$conv['last_at'], (string)$groups[$emailKey]['last_activity']) > 0) {
+                $groups[$emailKey]['last_activity'] = (string)$conv['last_at'];
+            }
+            $groups[$emailKey]['chats'][] = $conv;
+        }
+        $groups = array_values(array_map(static function (array $group): array {
+            $chats = array_values($group['chats']);
+            usort($chats, static fn(array $a, array $b): int => strcmp((string)$b['last_at'], (string)$a['last_at']));
+            $group['chats'] = $chats;
+            return $group;
+        }, $groups));
+        usort($groups, static fn(array $a, array $b): int => strcmp((string)$b['last_activity'], (string)$a['last_activity']));
+        return $groups;
+    }
+
+    private function guestChatConversationExists(string $key): bool
+    {
+        $id = (int)$key;
+        if ($id <= 0) return false;
+        $row = Database::fetch("SELECT 1 AS ok FROM guest_chats WHERE id = ? LIMIT 1", [$id]);
+        return (bool)$row;
+    }
+
+    /** @return array<string,mixed>|null */
+    private function guestChatConversationOne(string $key): ?array
+    {
+        $id = (int)$key;
+        if ($id <= 0) return null;
+        $row = Database::fetch(
+            "SELECT gc.id AS chat_id, gc.guest_name, gc.guest_email, gc.archived_at, gc.last_activity,
+                    p.name AS property_name,
+                    (SELECT COUNT(*) FROM guest_chat_messages m WHERE m.chat_id = gc.id) AS msg_count,
+                    (SELECT m2.body FROM guest_chat_messages m2 WHERE m2.chat_id = gc.id ORDER BY m2.id DESC LIMIT 1) AS last_body
+             FROM guest_chats gc JOIN properties p ON p.id = gc.property_id WHERE gc.id = ?",
+            [$id]
+        );
+        if (!$row) return null;
+        $chatId = (int)$row['chat_id'];
+        return [
+            'key' => (string)$chatId,
+            'chat_id' => $chatId,
+            'name' => $row['guest_name'] . ' — ' . $row['property_name'],
+            'guest_name' => (string)$row['guest_name'],
+            'email' => (string)$row['guest_email'],
+            'property' => (string)$row['property_name'],
+            'archived' => !empty($row['archived_at']),
+            'count' => (int)($row['msg_count'] ?? 0),
+            'last_at' => (string)$row['last_activity'],
+            'last_body' => (string)($row['last_body'] ?? ''),
+        ];
+    }
+
+    /** @return array{items: array<int,array<string,mixed>>, has_more: bool, oldest_id: int} */
+    private function guestChatThreadPage(int $chatId, int $limit, int $beforeId = 0): array
+    {
+        $limit = max(1, min(50, $limit));
+        $beforeId = max(0, $beforeId);
+        $where = "WHERE m.chat_id = ?";
+        $params = [$chatId];
+        if ($beforeId > 0) { $where .= " AND m.id < ?"; $params[] = $beforeId; }
+        $rows = Database::fetchAll(
+            "SELECT m.id, m.chat_id, m.sender_type, m.body, m.created_at, gc.guest_name, u.name AS staff_name
+             FROM guest_chat_messages m
+             JOIN guest_chats gc ON gc.id = m.chat_id
+             LEFT JOIN users u ON u.id = m.sender_id
+             $where ORDER BY m.id DESC LIMIT " . ($limit + 1),
+            $params
+        );
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        $rows = array_reverse($rows);
+        $items = [];
+        foreach ($rows as $row) {
+            $items[] = [
+                'id' => (int)$row['id'],
+                'chat_id' => (int)$row['chat_id'],
+                'from_staff' => $row['sender_type'] === 'staff',
+                'sender_name' => $row['sender_type'] === 'guest' ? (string)$row['guest_name'] : ((string)($row['staff_name'] ?? '') !== '' ? (string)$row['staff_name'] : __('Staff')),
+                'body' => (string)$row['body'],
+                'created_at' => (string)$row['created_at'],
+            ];
+        }
+        $oldest = $items ? (int)$items[0]['id'] : 0;
+        return ['items' => $items, 'has_more' => $hasMore, 'oldest_id' => $oldest];
+    }
+
+    public function guestChatThread(): void
+    {
+        header('Content-Type: application/json');
+        $chatId = (int)($_GET['conversation'] ?? 0);
+        $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? 15)));
+        $page = $this->guestChatThreadPage($chatId, $limit, $beforeId);
+        echo json_encode([
+            'messages' => array_map(function ($m) {
+                return [
+                    'id' => (int)$m['id'],
+                    'chat_id' => (int)$m['chat_id'],
+                    'from_staff' => (bool)$m['from_staff'],
+                    'sender_name' => $m['sender_name'],
+                    'body' => $m['body'],
+                    'created_at' => $m['created_at'],
+                    'time' => display_time($m['created_at']),
+                ];
+            }, $page['items']),
+            'has_more' => $page['has_more'],
+            'oldest_id' => $page['oldest_id'],
+        ]);
+    }
+
+    public function guestChatConversations(): void
+    {
+        header('Content-Type: application/json');
+        $search = trim((string)($_GET['q'] ?? ''));
+        $offset = max(0, (int)($_GET['offset'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? 20)));
+        $page = $this->guestChatConversationPage($search, $limit, $offset);
+        $items = [];
+        foreach ($page['items'] as $item) {
+            $item['last_at_display'] = display_time($item['last_at'] ?? null);
+            $items[] = $item;
+        }
+        $groups = $page['groups'];
+        foreach ($groups as &$g) {
+            foreach (($g['chats'] ?? []) as &$c) {
+                $c['last_at_display'] = display_time($c['last_at'] ?? null);
+            }
+        }
+        unset($g, $c);
+        echo json_encode(['items' => array_values($items), 'groups' => $groups, 'has_more' => $page['has_more'], 'next_offset' => $offset + count($items)]);
+    }
+    public function messengerThread(): void
+    {
+        header('Content-Type: application/json');
+        $key = (string)($_GET['conversation'] ?? '');
+        $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? 15)));
+        $page = $this->messengerThreadPage($key, $limit, $beforeId);
+        echo json_encode([
+            'messages' => array_map(function ($m) {
+                return [
+                    'id' => (int)$m['id'],
+                    'sender_name' => $m['sender_name'],
+                    'recipient_name' => $m['recipient_name'],
+                    'body' => $m['body'],
+                    'created_at' => $m['created_at'],
+                    'time' => display_time($m['created_at']),
+                    'source' => $m['source'] ?? 'dm',
+                ];
+            }, $page['items']),
+            'has_more' => $page['has_more'],
+            'oldest_id' => $page['oldest_id'],
+        ]);
+    }
+
+    public function messengerConversations(): void
+    {
+        header('Content-Type: application/json');
+        $search = trim((string)($_GET['q'] ?? ''));
+        $offset = max(0, (int)($_GET['offset'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? 20)));
+        $page = $this->messengerConversationPage($search, $limit, $offset);
+        $items = [];
+        foreach ($page['items'] as $item) {
+            $item['last_at_display'] = display_time($item['last_at'] ?? null);
+            $items[] = $item;
+        }
+        echo json_encode(['items' => array_values($items), 'has_more' => $page['has_more'], 'next_offset' => $offset + count($items)]);
+    }
     public function saveMessenger(): void
     {
         if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {

@@ -1428,4 +1428,6 @@ return [
     'Property managers only see calendars for properties they manage. Landlords only see calendars for their own properties. Maintenance sees calendars across all properties.' => 'Los administradores de propiedades solo ven los calendarios de las propiedades que administran. Los propietarios solo ven los calendarios de sus propias propiedades. El personal de mantenimiento ve los calendarios de todas las propiedades.',
     'Landlords can only create properties for themselves. Property managers are limited to properties they manage. Maintenance can access all properties.' => 'Los propietarios solo pueden crear propiedades para sí mismos. Los administradores de propiedades están limitados a las propiedades que administran. El personal de mantenimiento puede acceder a todas las propiedades.',
     'Update Preventive Maintenance' => 'Actualizar mantenimiento preventivo',
+    'Loading more...' => 'Cargando más...',
+    'Loading older messages...' => 'Cargando mensajes anteriores...',
 ];

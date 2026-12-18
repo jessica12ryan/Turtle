@@ -1,5 +1,37 @@
 <?php
 
+function enforce_activity_log_retention_if_due(): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+
+    try {
+        $retention = (int)(get_setting('activity_log_retention_days', '365') ?? 365);
+        if ($retention <= 0) {
+            return;
+        }
+
+        $lastPruned = (string)(get_setting('activity_log_last_pruned_at', '') ?? '');
+        if ($lastPruned !== '') {
+            $last = strtotime($lastPruned);
+            if ($last !== false && $last > (time() - 86400)) {
+                return;
+            }
+        }
+
+        \App\Core\Database::execute(
+            "DELETE FROM activity_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)",
+            [$retention]
+        );
+        set_setting('activity_log_last_pruned_at', gmdate('Y-m-d H:i:s'));
+    } catch (\Throwable $e) {
+        // Fail safe: retention cleanup must never break requests.
+    }
+}
+
 function log_activity(string $action, string $description = ''): void
 {
     try {
@@ -12,6 +44,7 @@ function log_activity(string $action, string $description = ''): void
             "INSERT INTO activity_logs (user_id, user_name, action, description, ip_address, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
             [$userId, $userName, $action, $description, $_SERVER['REMOTE_ADDR'] ?? '']
         );
+        enforce_activity_log_retention_if_due();
     } catch (\Throwable $e) {
         \App\Core\Logger::error('Failed to log activity: ' . $e->getMessage());
     }
@@ -2820,13 +2853,38 @@ function site_url(): string
 {
     try {
         $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'site_url'");
-        if ($row && $row['value'] !== '') {
-            return rtrim($row['value'], '/');
+        if ($row && !empty($row['value'])) {
+            $configured = rtrim(trim((string)$row['value']), '/');
+            if ($configured !== '') {
+                return $configured;
+            }
         }
     } catch (\Throwable $e) {
     }
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    return $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+
+    // Fallback for backward compatibility (including HA ingress / regular Docker
+    // installs where site_url is not explicitly configured).
+    $forwardedProto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+    if (is_string($forwardedProto) && $forwardedProto !== '') {
+        $forwardedProto = strtolower(trim(explode(',', $forwardedProto)[0]));
+    } else {
+        $forwardedProto = '';
+    }
+    if ($forwardedProto === 'https' || $forwardedProto === 'http') {
+        $scheme = $forwardedProto;
+    } else {
+        $https = $_SERVER['HTTPS'] ?? '';
+        $scheme = (!empty($https) && strtolower((string)$https) !== 'off') ? 'https' : 'http';
+    }
+
+    $host = $_SERVER['HTTP_HOST'] ?? ($_SERVER['SERVER_NAME'] ?? 'localhost');
+    $host = trim((string)$host);
+    // Conservative sanitization: allow normal host[:port] characters only.
+    if ($host === '' || !preg_match('/^[A-Za-z0-9.\-:\[\]]+$/', $host)) {
+        $host = 'localhost';
+    }
+
+    return $scheme . '://' . $host;
 }
 
 function db_timestamp_epoch(?string $datetime): ?int

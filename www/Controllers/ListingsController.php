@@ -189,11 +189,14 @@ class ListingsController
             $hubToken = GuestChat::hubTokenFor((int) $visitor['id']);
         }
 
+        $thread = $this->messagesFor((int) $chat['id'], 15, 0);
         $view = new View();
         $view->layout('layouts/public', $this->publicLayoutData(__('Conversation')));
         $view->render('listings/chat', [
             'chat' => $chat,
-            'messages' => $this->messagesFor((int) $chat['id']),
+            'messages' => $thread['messages'],
+            'messagesHasMore' => $thread['has_more'],
+            'messagesOldestId' => $thread['oldest_id'],
             'token' => $token,
             'hubToken' => $hubToken,
         ]);
@@ -210,7 +213,10 @@ class ListingsController
             echo json_encode(['error' => 'Conversation not found.']);
             return;
         }
-        echo json_encode(['messages' => $this->messagesFor((int) $chat['id'])]);
+        $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? ($beforeId > 0 ? 15 : 200))));
+        $result = $this->messagesFor((int) $chat['id'], $limit, $beforeId);
+        echo json_encode(['messages' => $result['messages'], 'has_more' => $result['has_more'], 'oldest_id' => $result['oldest_id']]);
     }
 
     public function chatSend(string $token): void
@@ -405,19 +411,32 @@ class ListingsController
         ];
     }
 
-    /** @return array<int, array<string, mixed>> */
-    private function messagesFor(int $chatId): array
+    /** @return array{messages: array<int,array<string,mixed>>, has_more: bool, oldest_id: int} */
+    private function messagesFor(int $chatId, int $limit = 200, int $beforeId = 0): array
     {
-        Database::execute(
-            "UPDATE guest_chat_messages SET guest_read_at = NOW()
-             WHERE chat_id = ? AND sender_type = 'staff' AND guest_read_at IS NULL",
-            [$chatId]
-        );
+        if ($beforeId === 0) {
+            Database::execute(
+                "UPDATE guest_chat_messages SET guest_read_at = NOW()
+                 WHERE chat_id = ? AND sender_type = 'staff' AND guest_read_at IS NULL",
+                [$chatId]
+            );
+        }
+        $limit = max(1, min(50, $limit));
+        $beforeId = max(0, $beforeId);
+        $where = "WHERE chat_id = ?";
+        $params = [$chatId];
+        if ($beforeId > 0) {
+            $where .= " AND id < ?";
+            $params[] = $beforeId;
+        }
         $rows = Database::fetchAll(
             "SELECT id, sender_type, body, created_at FROM guest_chat_messages
-             WHERE chat_id = ? ORDER BY id ASC LIMIT 200",
-            [$chatId]
+             $where ORDER BY id DESC LIMIT " . ($limit + 1),
+            $params
         );
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        $rows = array_reverse($rows);
         $messages = [];
         foreach ($rows as $row) {
             $messages[] = [
@@ -427,6 +446,7 @@ class ListingsController
                 'time' => display_time($row['created_at']),
             ];
         }
-        return $messages;
+        $oldest = $messages ? (int)$messages[0]['id'] : 0;
+        return ['messages' => $messages, 'has_more' => $hasMore, 'oldest_id' => $oldest];
     }
 }

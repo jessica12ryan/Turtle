@@ -655,6 +655,10 @@ $router->post('/settings/messenger', 'SettingsController@saveMessenger', ['auth'
 $router->post('/settings/messenger/messages/{id}/delete', 'SettingsController@deleteMessengerMessage', ['auth', 'role:admin']);
 $router->post('/settings/messenger/history/clear', 'SettingsController@clearMessengerHistory', ['auth', 'role:admin']);
 $router->post('/settings/messenger/presence/reset', 'SettingsController@resetMessengerPresence', ['auth', 'role:admin']);
+$router->get('/settings/messenger/thread', 'SettingsController@messengerThread', ['auth', 'role:admin']);
+$router->get('/settings/messenger/conversations', 'SettingsController@messengerConversations', ['auth', 'role:admin']);
+$router->get('/settings/guest-chats/thread', 'SettingsController@guestChatThread', ['auth', 'role:admin']);
+$router->get('/settings/guest-chats/conversations', 'SettingsController@guestChatConversations', ['auth', 'role:admin']);
 $router->post('/settings/logging', 'SettingsController@saveLogging', ['auth', 'role:admin']);
 $router->post('/settings/site-policies', 'SettingsController@saveSitePolicies', ['auth', 'role:admin']);
 $router->post('/settings/applications', 'ApplicationController@saveSettings', ['auth', 'role:admin']);

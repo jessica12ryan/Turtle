@@ -1346,4 +1346,6 @@
     'Property managers only see calendars for properties they manage. Landlords only see calendars for their own properties. Maintenance sees calendars across all properties.' => 'Property managers only see calendars for properties they manage. Landlords only see calendars for their own properties. Maintenance sees calendars across all properties.',
     'Landlords can only create properties for themselves. Property managers are limited to properties they manage. Maintenance can access all properties.' => 'Landlords can only create properties for themselves. Property managers are limited to properties they manage. Maintenance can access all properties.',
     'Update Preventive Maintenance' => 'Update Preventive Maintenance',
+    'Loading more...' => 'Loading more...',
+    'Loading older messages...' => 'Loading older messages...',
 ];

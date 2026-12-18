@@ -158,15 +158,27 @@ class MessageController
             [$other, $me]
         );
 
+        $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? ($beforeId > 0 ? 15 : 200))));
+        $where = "WHERE ((m.sender_id = ? AND m.recipient_id = ?) OR (m.sender_id = ? AND m.recipient_id = ?))";
+        $params = [$me, $other, $other, $me];
+        if ($beforeId > 0) {
+            $where .= " AND m.id < ?";
+            $params[] = $beforeId;
+        }
+
         $rows = Database::fetchAll(
             "SELECT m.*, u.name as sender_name
              FROM messages m
              JOIN users u ON u.id = m.sender_id
-             WHERE (m.sender_id = ? AND m.recipient_id = ?) OR (m.sender_id = ? AND m.recipient_id = ?)
-             ORDER BY m.created_at ASC
-             LIMIT 200",
-            [$me, $other, $other, $me]
+             $where
+             ORDER BY m.id DESC
+             LIMIT " . ($limit + 1),
+            $params
         );
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        $rows = array_reverse($rows);
 
         $messages = [];
         foreach ($rows as $row) {
@@ -180,7 +192,12 @@ class MessageController
             ];
         }
 
-        echo json_encode(['user' => ['id' => (int)$recipient['id'], 'name' => $recipient['name']], 'messages' => $messages]);
+        echo json_encode([
+            'user' => ['id' => (int)$recipient['id'], 'name' => $recipient['name']],
+            'messages' => $messages,
+            'has_more' => $hasMore,
+            'oldest_id' => $messages ? (int)$messages[0]['id'] : 0,
+        ]);
     }
 
     public function unread(): void
@@ -369,15 +386,26 @@ class MessageController
         }
 
         $me = (int)$actor['id'];
+        $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? ($beforeId > 0 ? 15 : 200))));
+        $where = "WHERE gm.group_key = ?";
+        $params = [$groupKey];
+        if ($beforeId > 0) {
+            $where .= " AND gm.id < ?";
+            $params[] = $beforeId;
+        }
         $rows = Database::fetchAll(
             "SELECT gm.*, u.name as sender_name
              FROM group_messages gm
              JOIN users u ON u.id = gm.sender_id
-             WHERE gm.group_key = ?
-             ORDER BY gm.created_at ASC
-             LIMIT 200",
-            [$groupKey]
+             $where
+             ORDER BY gm.id DESC
+             LIMIT " . ($limit + 1),
+            $params
         );
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        $rows = array_reverse($rows);
 
         $readers = [];
         try {
@@ -425,7 +453,7 @@ class MessageController
             ];
         }
 
-        if ($maxId > 0) {
+        if ($beforeId === 0 && $maxId > 0) {
             $this->markGroupRead($groupKey, $me, $maxId);
         }
 
@@ -435,6 +463,8 @@ class MessageController
                 'name' => $this->groupName($groupKey),
             ],
             'messages' => $messages,
+            'has_more' => $hasMore,
+            'oldest_id' => $messages ? (int)$messages[0]['id'] : 0,
         ]);
     }
 

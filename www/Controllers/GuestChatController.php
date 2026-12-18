@@ -102,11 +102,14 @@ class GuestChatController
         }
         $this->markGuestMessagesRead($id);
 
+        $thread = $this->messagesFor($id, 15, 0);
         $view = new View();
         $view->layout('layouts/main', ['title' => __('Guest Chats')]);
         $view->render('guest_chats/show', [
             'chat' => $chat,
-            'messages' => $this->messagesFor($id),
+            'messages' => $thread['messages'],
+            'messagesHasMore' => $thread['has_more'],
+            'messagesOldestId' => $thread['oldest_id'],
         ]);
     }
 
@@ -123,7 +126,10 @@ class GuestChatController
             return;
         }
         $this->markGuestMessagesRead($id);
-        echo json_encode(['messages' => $this->messagesFor($id)]);
+        $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
+        $limit = min(50, max(1, (int)($_GET['limit'] ?? ($beforeId > 0 ? 15 : 200))));
+        $result = $this->messagesFor($id, $limit, $beforeId);
+        echo json_encode(['messages' => $result['messages'], 'has_more' => $result['has_more'], 'oldest_id' => $result['oldest_id']]);
     }
 
     public function reply(int $id): void
@@ -318,14 +324,25 @@ class GuestChatController
         );
     }
 
-    /** @return array<int, array<string, mixed>> */
-    private function messagesFor(int $chatId): array
+    /** @return array{messages: array<int,array<string,mixed>>, has_more: bool, oldest_id: int} */
+    private function messagesFor(int $chatId, int $limit = 200, int $beforeId = 0): array
     {
+        $limit = max(1, min(50, $limit));
+        $beforeId = max(0, $beforeId);
+        $where = "WHERE chat_id = ?";
+        $params = [$chatId];
+        if ($beforeId > 0) {
+            $where .= " AND id < ?";
+            $params[] = $beforeId;
+        }
         $rows = Database::fetchAll(
             "SELECT id, sender_type, body, created_at FROM guest_chat_messages
-             WHERE chat_id = ? ORDER BY id ASC LIMIT 200",
-            [$chatId]
+             $where ORDER BY id DESC LIMIT " . ($limit + 1),
+            $params
         );
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        $rows = array_reverse($rows);
         $messages = [];
         foreach ($rows as $row) {
             $messages[] = [
@@ -335,6 +352,7 @@ class GuestChatController
                 'time' => display_time($row['created_at']),
             ];
         }
-        return $messages;
+        $oldest = $messages ? (int)$messages[0]['id'] : 0;
+        return ['messages' => $messages, 'has_more' => $hasMore, 'oldest_id' => $oldest];
     }
 }
