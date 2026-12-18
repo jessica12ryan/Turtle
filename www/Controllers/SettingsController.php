@@ -1608,12 +1608,12 @@ class SettingsController
         }
         $groups = [];
         foreach ($byEmail as $group) {
-            $chats = is_array($group['chats'] ?? null) ? $group['chats'] : [];
+            $chats = $group['chats'];
             usort($chats, static fn(array $a, array $b): int => strcmp((string)($b['last_at'] ?? ''), (string)($a['last_at'] ?? '')));
-            $group['chats'] = array_values($chats);
+            $group['chats'] = $chats;
             $groups[] = $group;
         }
-        usort($groups, static fn(array $a, array $b): int => strcmp((string)($b['last_activity'] ?? ''), (string)($a['last_activity'] ?? '')));
+        usort($groups, static fn(array $a, array $b): int => strcmp((string)$b['last_activity'], (string)$a['last_activity']));
         return $groups;
     }
 
