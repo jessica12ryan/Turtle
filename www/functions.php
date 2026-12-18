@@ -9,12 +9,14 @@ function enforce_activity_log_retention_if_due(): void
     $checked = true;
 
     try {
-        $retention = (int)(get_setting('activity_log_retention_days', '365') ?? 365);
+        $retentionRow = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = ?", ['activity_log_retention_days']);
+        $retention = (int)($retentionRow['value'] ?? 365);
         if ($retention <= 0) {
             return;
         }
 
-        $lastPruned = (string)(get_setting('activity_log_last_pruned_at', '') ?? '');
+        $lastPrunedRow = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = ?", ['activity_log_last_pruned_at']);
+        $lastPruned = (string)($lastPrunedRow['value'] ?? '');
         if ($lastPruned !== '') {
             $last = strtotime($lastPruned);
             if ($last !== false && $last > (time() - 86400)) {
@@ -26,7 +28,11 @@ function enforce_activity_log_retention_if_due(): void
             "DELETE FROM activity_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)",
             [$retention]
         );
-        set_setting('activity_log_last_pruned_at', gmdate('Y-m-d H:i:s'));
+        $now = gmdate('Y-m-d H:i:s');
+        \App\Core\Database::execute(
+            "INSERT INTO settings (`key`, `value`) VALUES ('activity_log_last_pruned_at', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+            [$now, $now]
+        );
     } catch (\Throwable $e) {
         // Fail safe: retention cleanup must never break requests.
     }

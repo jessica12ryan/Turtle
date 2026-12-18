@@ -1543,7 +1543,7 @@ class SettingsController
     }
 
 
-    /** @return array{items: array<string,array<string,mixed>>, groups: array<int,array<string,mixed>>, has_more: bool} */
+    /** @return array{items: array<int,array<string,mixed>>, groups: list<array<string,mixed>>, has_more: bool} */
     private function guestChatConversationPage(string $search, int $limit, int $offset): array
     {
         $limit = max(1, min(50, $limit));
@@ -1588,28 +1588,32 @@ class SettingsController
         return ['items' => $items, 'groups' => $this->guestChatGroupsFromConversations($items), 'has_more' => $hasMore];
     }
 
-    /** @param array<string,array<string,mixed>> $conversations */
+    /**
+     * @param array<int|string,array<string,mixed>> $conversations
+     * @return list<array<string,mixed>>
+     */
     private function guestChatGroupsFromConversations(array $conversations): array
     {
-        $groups = [];
+        $byEmail = [];
         foreach ($conversations as $conv) {
             $emailKey = mb_strtolower((string)($conv['email'] ?? ''));
-            if (!isset($groups[$emailKey])) {
-                $groups[$emailKey] = ['email' => (string)$conv['email'], 'last_activity' => (string)$conv['last_at'], 'count' => 0, 'chats' => []];
+            if (!isset($byEmail[$emailKey])) {
+                $byEmail[$emailKey] = ['email' => (string)$conv['email'], 'last_activity' => (string)$conv['last_at'], 'count' => 0, 'chats' => []];
             }
-            $groups[$emailKey]['count'] += (int)($conv['count'] ?? 0);
-            if (strcmp((string)$conv['last_at'], (string)$groups[$emailKey]['last_activity']) > 0) {
-                $groups[$emailKey]['last_activity'] = (string)$conv['last_at'];
+            $byEmail[$emailKey]['count'] += (int)($conv['count'] ?? 0);
+            if (strcmp((string)$conv['last_at'], (string)$byEmail[$emailKey]['last_activity']) > 0) {
+                $byEmail[$emailKey]['last_activity'] = (string)$conv['last_at'];
             }
-            $groups[$emailKey]['chats'][] = $conv;
+            $byEmail[$emailKey]['chats'][] = $conv;
         }
-        $groups = array_values(array_map(static function (array $group): array {
-            $chats = array_values($group['chats']);
-            usort($chats, static fn(array $a, array $b): int => strcmp((string)$b['last_at'], (string)$a['last_at']));
-            $group['chats'] = $chats;
-            return $group;
-        }, $groups));
-        usort($groups, static fn(array $a, array $b): int => strcmp((string)$b['last_activity'], (string)$a['last_activity']));
+        $groups = [];
+        foreach ($byEmail as $group) {
+            $chats = is_array($group['chats'] ?? null) ? $group['chats'] : [];
+            usort($chats, static fn(array $a, array $b): int => strcmp((string)($b['last_at'] ?? ''), (string)($a['last_at'] ?? '')));
+            $group['chats'] = array_values($chats);
+            $groups[] = $group;
+        }
+        usort($groups, static fn(array $a, array $b): int => strcmp((string)($b['last_activity'] ?? ''), (string)($a['last_activity'] ?? '')));
         return $groups;
     }
 
@@ -1727,7 +1731,7 @@ class SettingsController
             }
         }
         unset($g, $c);
-        echo json_encode(['items' => array_values($items), 'groups' => $groups, 'has_more' => $page['has_more'], 'next_offset' => $offset + count($items)]);
+        echo json_encode(['items' => $items, 'groups' => $groups, 'has_more' => $page['has_more'], 'next_offset' => $offset + count($items)]);
     }
     public function messengerThread(): void
     {
@@ -1765,7 +1769,7 @@ class SettingsController
             $item['last_at_display'] = display_time($item['last_at'] ?? null);
             $items[] = $item;
         }
-        echo json_encode(['items' => array_values($items), 'has_more' => $page['has_more'], 'next_offset' => $offset + count($items)]);
+        echo json_encode(['items' => $items, 'has_more' => $page['has_more'], 'next_offset' => $offset + count($items)]);
     }
     public function saveMessenger(): void
     {
