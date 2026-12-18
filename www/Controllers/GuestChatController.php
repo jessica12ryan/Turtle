@@ -341,7 +341,9 @@ class GuestChatController
             $params
         );
         $hasMore = count($rows) > $limit;
-        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        if ($hasMore) {
+            $rows = array_slice($rows, 0, $limit);
+        }
         $rows = array_reverse($rows);
         $messages = [];
         foreach ($rows as $row) {

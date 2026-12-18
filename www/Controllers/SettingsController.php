@@ -1447,9 +1447,14 @@ class SettingsController
             return (bool)$row;
         }
         $parts = explode('-', $key, 2);
-        if (count($parts) !== 2) return false;
-        $low = (int)$parts[0]; $high = (int)$parts[1];
-        if ($low <= 0 || $high <= 0) return false;
+        if (count($parts) !== 2) {
+            return false;
+        }
+        $low = (int)$parts[0];
+        $high = (int)$parts[1];
+        if ($low <= 0 || $high <= 0) {
+            return false;
+        }
         $row = Database::fetch("SELECT 1 AS ok FROM messages WHERE LEAST(sender_id,recipient_id)=? AND GREATEST(sender_id,recipient_id)=? LIMIT 1", [$low, $high]);
         return (bool)$row;
     }
@@ -1460,22 +1465,31 @@ class SettingsController
         if (str_starts_with($key, 'group:')) {
             $groupKey = substr($key, 6);
             $row = Database::fetch("SELECT COUNT(*) AS c, MAX(created_at) AS last_at FROM group_messages WHERE group_key = ?", [$groupKey]);
-            if (!$row) return null;
+            if (!$row) {
+                return null;
+            }
             $last = Database::fetch("SELECT body FROM group_messages WHERE group_key = ? ORDER BY id DESC LIMIT 1", [$groupKey]);
-            return ['key'=>$key,'name'=>$groupKey === 'staff' ? __('Staff') : $groupKey,'count'=>(int)($row['c'] ?? 0),'last_at'=>$row['last_at'] ?? '','last_body'=>$last['body'] ?? ''];
+            return ['key' => $key,'name' => $groupKey === 'staff' ? __('Staff') : $groupKey,'count' => (int)($row['c'] ?? 0),'last_at' => $row['last_at'] ?? '','last_body' => $last['body'] ?? ''];
         }
         $parts = explode('-', $key, 2);
-        if (count($parts) !== 2) return null;
-        $low = (int)$parts[0]; $high = (int)$parts[1];
+        if (count($parts) !== 2) {
+            return null;
+        }
+        $low = (int)$parts[0];
+        $high = (int)$parts[1];
         $row = Database::fetch("SELECT COUNT(*) AS c, MAX(created_at) AS last_at FROM messages WHERE LEAST(sender_id,recipient_id)=? AND GREATEST(sender_id,recipient_id)=?", [$low,$high]);
-        if (!$row || (int)($row['c'] ?? 0) === 0) return null;
+        if (!$row || (int)($row['c'] ?? 0) === 0) {
+            return null;
+        }
         $last = Database::fetch(
             "SELECT m.body, sender.name AS sender_name, recipient.name AS recipient_name
              FROM messages m JOIN users sender ON sender.id=m.sender_id JOIN users recipient ON recipient.id=m.recipient_id
              WHERE LEAST(m.sender_id,m.recipient_id)=? AND GREATEST(m.sender_id,m.recipient_id)=?
-             ORDER BY m.id DESC LIMIT 1", [$low,$high]);
+             ORDER BY m.id DESC LIMIT 1",
+            [$low,$high]
+        );
         $name = $last ? ($last['sender_name'] . ' / ' . $last['recipient_name']) : $key;
-        return ['key'=>$key,'name'=>$name,'count'=>(int)$row['c'],'last_at'=>$row['last_at'] ?? '','last_body'=>$last['body'] ?? ''];
+        return ['key' => $key,'name' => $name,'count' => (int)$row['c'],'last_at' => $row['last_at'] ?? '','last_body' => $last['body'] ?? ''];
     }
 
     /** @return array{items: array<int,array<string,mixed>>, has_more: bool, oldest_id: int} */
@@ -1488,7 +1502,10 @@ class SettingsController
             $groupKey = substr($key, 6);
             $where = "WHERE gm.group_key = ?";
             $params = [$groupKey];
-            if ($beforeId > 0) { $where .= " AND gm.id < ?"; $params[] = $beforeId; }
+            if ($beforeId > 0) {
+                $where .= " AND gm.id < ?";
+                $params[] = $beforeId;
+            }
             $rows = Database::fetchAll(
                 "SELECT gm.id, gm.sender_id, gm.body, gm.created_at, sender.name AS sender_name
                  FROM group_messages gm JOIN users sender ON sender.id = gm.sender_id
@@ -1496,7 +1513,9 @@ class SettingsController
                 $params
             );
             $hasMore = count($rows) > $limit;
-            if ($hasMore) $rows = array_slice($rows, 0, $limit);
+            if ($hasMore) {
+                $rows = array_slice($rows, 0, $limit);
+            }
             $rows = array_reverse($rows);
             foreach ($rows as $row) {
                 $items[] = [
@@ -1510,11 +1529,17 @@ class SettingsController
             }
         } else {
             $parts = explode('-', $key, 2);
-            if (count($parts) !== 2) return ['items'=>[], 'has_more'=>false, 'oldest_id'=>0];
-            $low = (int)$parts[0]; $high = (int)$parts[1];
+            if (count($parts) !== 2) {
+                return ['items' => [], 'has_more' => false, 'oldest_id' => 0];
+            }
+            $low = (int)$parts[0];
+            $high = (int)$parts[1];
             $where = "WHERE LEAST(m.sender_id,m.recipient_id)=? AND GREATEST(m.sender_id,m.recipient_id)=?";
             $params = [$low,$high];
-            if ($beforeId > 0) { $where .= " AND m.id < ?"; $params[] = $beforeId; }
+            if ($beforeId > 0) {
+                $where .= " AND m.id < ?";
+                $params[] = $beforeId;
+            }
             $rows = Database::fetchAll(
                 "SELECT m.id, m.sender_id, m.recipient_id, m.body, m.created_at,
                         sender.name AS sender_name, recipient.name AS recipient_name
@@ -1525,7 +1550,9 @@ class SettingsController
                 $params
             );
             $hasMore = count($rows) > $limit;
-            if ($hasMore) $rows = array_slice($rows, 0, $limit);
+            if ($hasMore) {
+                $rows = array_slice($rows, 0, $limit);
+            }
             $rows = array_reverse($rows);
             foreach ($rows as $row) {
                 $items[] = [
@@ -1568,7 +1595,9 @@ class SettingsController
             $params
         );
         $hasMore = count($rows) > $limit;
-        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        if ($hasMore) {
+            $rows = array_slice($rows, 0, $limit);
+        }
         $items = [];
         foreach ($rows as $row) {
             $chatId = (int)$row['chat_id'];
@@ -1620,7 +1649,9 @@ class SettingsController
     private function guestChatConversationExists(string $key): bool
     {
         $id = (int)$key;
-        if ($id <= 0) return false;
+        if ($id <= 0) {
+            return false;
+        }
         $row = Database::fetch("SELECT 1 AS ok FROM guest_chats WHERE id = ? LIMIT 1", [$id]);
         return (bool)$row;
     }
@@ -1629,7 +1660,9 @@ class SettingsController
     private function guestChatConversationOne(string $key): ?array
     {
         $id = (int)$key;
-        if ($id <= 0) return null;
+        if ($id <= 0) {
+            return null;
+        }
         $row = Database::fetch(
             "SELECT gc.id AS chat_id, gc.guest_name, gc.guest_email, gc.archived_at, gc.last_activity,
                     p.name AS property_name,
@@ -1638,7 +1671,9 @@ class SettingsController
              FROM guest_chats gc JOIN properties p ON p.id = gc.property_id WHERE gc.id = ?",
             [$id]
         );
-        if (!$row) return null;
+        if (!$row) {
+            return null;
+        }
         $chatId = (int)$row['chat_id'];
         return [
             'key' => (string)$chatId,
@@ -1661,7 +1696,10 @@ class SettingsController
         $beforeId = max(0, $beforeId);
         $where = "WHERE m.chat_id = ?";
         $params = [$chatId];
-        if ($beforeId > 0) { $where .= " AND m.id < ?"; $params[] = $beforeId; }
+        if ($beforeId > 0) {
+            $where .= " AND m.id < ?";
+            $params[] = $beforeId;
+        }
         $rows = Database::fetchAll(
             "SELECT m.id, m.chat_id, m.sender_type, m.body, m.created_at, gc.guest_name, u.name AS staff_name
              FROM guest_chat_messages m
@@ -1671,7 +1709,9 @@ class SettingsController
             $params
         );
         $hasMore = count($rows) > $limit;
-        if ($hasMore) $rows = array_slice($rows, 0, $limit);
+        if ($hasMore) {
+            $rows = array_slice($rows, 0, $limit);
+        }
         $rows = array_reverse($rows);
         $items = [];
         foreach ($rows as $row) {
