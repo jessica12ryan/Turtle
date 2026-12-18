@@ -203,7 +203,13 @@ class GuestChatController
             $this->markGuestMessagesRead($id);
             header('Content-Type: application/json');
             header('Cache-Control: no-store');
-            echo json_encode(['ok' => true, 'messages' => $this->messagesFor($id)]);
+            $result = $this->messagesFor($id);
+            echo json_encode([
+                'ok' => true,
+                'messages' => $result['messages'],
+                'has_more' => $result['has_more'],
+                'oldest_id' => $result['oldest_id'],
+            ]);
             return;
         }
 
