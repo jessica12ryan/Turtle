@@ -1,10 +1,32 @@
 <?php
 $hideNotifCell = static fn(string $event, string $role): bool => notification_setting_hidden($event, $role);
+$recipientNotes = [
+    __('Property notifications go to the property manager, or to the landlord when no manager is set. Only the actual recipient\'s role toggle applies.'),
+    __('Preventive maintenance reminders go to property managers and maintenance staff with access to the property.'),
+    __('Ticket notifications are scoped to the ticket\'s property: eligible tenants, the property manager or landlord fallback, maintenance staff, and admins when enabled.'),
+];
+$recipientNotesHtml = '<ul class="text-xs text-gray-500 mb-4 space-y-1">';
+foreach ($recipientNotes as $note) {
+    $recipientNotesHtml .= '<li>' . h($note) . '</li>';
+}
+$recipientNotesHtml .= '</ul>';
+$eventGroupNote = static function (string $event) use ($recipientNotes): string {
+    if (in_array($event, propertyNotificationEvents(), true)) {
+        return $recipientNotes[0];
+    }
+    if ($event === 'preventive_maintenance_scheduled') {
+        return $recipientNotes[1];
+    }
+    if (str_starts_with($event, 'ticket_')) {
+        return $recipientNotes[2];
+    }
+    return '';
+};
 ?>
 <div class="bg-white rounded-lg shadow p-6">
     <h2 class="text-lg font-semibold mb-4"><?= __('Email Notifications') ?></h2>
     <p class="text-sm text-gray-600 mb-6"><?= __('Choose who receives email notifications for each event.') ?></p>
-    <p class="text-xs text-gray-500 mb-4"><?= __('Property notifications go to the property manager, or to the landlord when no manager is set.') ?></p>
+    <?= $recipientNotesHtml ?>
 
     <form method="POST" action="/settings/notifications">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -47,8 +69,9 @@ $hideNotifCell = static fn(string $event, string $role): bool => notification_se
                 </thead>
                 <tbody>
                     <?php foreach ($emailLabels as $event => $label): ?>
+                        <?php $eventNote = $eventGroupNote($event); ?>
                         <tr class="border-t border-gray-100 hover:bg-gray-50 <?= $isDefault ? 'opacity-60' : '' ?>">
-                            <td class="py-1.5 pr-4 text-blue-600 font-medium"><?= h($label) ?></td>
+                            <td class="py-1.5 pr-4 text-blue-600 font-medium"<?= $eventNote !== '' ? ' title="' . h($eventNote) . '"' : '' ?>><?= h($label) ?></td>
                             <?php foreach ($notifRoles as $role): ?>
                                 <?php if ($hideNotifCell($event, $role)): ?>
                                     <td class="text-center py-1.5 px-3 text-gray-300">—</td>
@@ -166,7 +189,7 @@ $hideNotifCell = static fn(string $event, string $role): bool => notification_se
 <div class="bg-white rounded-lg shadow p-6 mt-6">
     <h2 class="text-lg font-semibold mb-4"><?= __('In-App Notifications') ?></h2>
     <p class="text-sm text-gray-600 mb-6"><?= __('Choose who receives in-app notifications for each event. Defaults match email notifications.') ?></p>
-    <p class="text-xs text-gray-500 mb-4"><?= __('Property notifications go to the property manager, or to the landlord when no manager is set.') ?></p>
+    <?= $recipientNotesHtml ?>
 
     <form method="POST" action="/settings/inapp-notifications">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
@@ -201,8 +224,9 @@ $hideNotifCell = static fn(string $event, string $role): bool => notification_se
                 </thead>
                 <tbody>
                     <?php foreach ($inappLabels as $event => $label): ?>
+                        <?php $eventNote = $eventGroupNote($event); ?>
                         <tr class="border-t border-gray-100 hover:bg-gray-50 <?= $inappIsDefault ? 'opacity-60' : '' ?>">
-                            <td class="py-1.5 pr-4 text-blue-600 font-medium"><?= h($label) ?></td>
+                            <td class="py-1.5 pr-4 text-blue-600 font-medium"<?= $eventNote !== '' ? ' title="' . h($eventNote) . '"' : '' ?>><?= h($label) ?></td>
                             <?php foreach (($inappRoles ?? []) as $role): ?>
                                 <?php if ($hideNotifCell($event, $role)): ?>
                                     <td class="text-center py-1.5 px-3 text-gray-300">—</td>

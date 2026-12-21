@@ -7431,8 +7431,8 @@
       {
         "label": "properties.access",
         "area": "tenant/properties.access",
-        "canAccess": "Default: granted by default. This role can never be granted this permission without a secondary role.",
-        "cannotAccess": "Blocked for tenant role (unless granted via a secondary staff role).",
+        "canAccess": "Default: granted by default. Always granted to tenants so they can view their own properties; not configurable.",
+        "cannotAccess": "Never blocked for the tenant role: tenants always keep access to their own properties.",
         "verifications": [
           {
             "type": "playwright",

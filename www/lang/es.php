@@ -1430,4 +1430,12 @@ return [
     'Update Preventive Maintenance' => 'Actualizar mantenimiento preventivo',
     'Loading more...' => 'Cargando más...',
     'Loading older messages...' => 'Cargando mensajes anteriores...',
+    'Could not save permissions. Please try again.' => 'No se pudieron guardar los permisos. Inténtalo de nuevo.',
+    'Could not save notification settings. Please try again.' => 'No se pudieron guardar los ajustes de notificaciones. Inténtalo de nuevo.',
+    'Could not save in-app notification settings. Please try again.' => 'No se pudieron guardar los ajustes de notificaciones internas. Inténtalo de nuevo.',
+    'Always granted to tenants so they can view their properties.' => 'Siempre concedido a los inquilinos para que puedan ver sus propiedades.',
+    'Not configurable for this role.' => 'No configurable para este rol.',
+    'Property notifications go to the property manager, or to the landlord when no manager is set. Only the actual recipient\'s role toggle applies.' => 'Las notificaciones de propiedad se envían al administrador, o al propietario si no hay administrador asignado. Solo se aplica la opción de rol del destinatario real.',
+    'Preventive maintenance reminders go to property managers and maintenance staff with access to the property.' => 'Los recordatorios de mantenimiento preventivo se envían a los administradores de propiedades y al personal de mantenimiento con acceso a la propiedad.',
+    'Ticket notifications are scoped to the ticket\'s property: eligible tenants, the property manager or landlord fallback, maintenance staff, and admins when enabled.' => 'Las notificaciones de tickets se limitan a la propiedad del ticket: inquilinos elegibles, el administrador de la propiedad o el propietario si no hay administrador, personal de mantenimiento y administradores cuando está habilitado.',
 ];

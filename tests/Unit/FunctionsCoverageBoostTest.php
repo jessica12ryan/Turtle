@@ -123,7 +123,16 @@ final class FunctionsCoverageBoostTest extends TestCase
         self::assertTrue(notification_setting_hidden('new_application', 'tenant'));
         self::assertFalse(notification_setting_hidden('new_application', 'property_manager'));
         self::assertTrue(notification_setting_hidden('preventive_maintenance_scheduled', 'tenant'));
+        self::assertTrue(notification_setting_hidden('preventive_maintenance_scheduled', 'admin'));
+        self::assertTrue(notification_setting_hidden('preventive_maintenance_scheduled', 'landlord'));
         self::assertFalse(notification_setting_hidden('preventive_maintenance_scheduled', 'property_manager'));
+        self::assertFalse(notification_setting_hidden('preventive_maintenance_scheduled', 'maintenance'));
+        self::assertSame(['property_manager', 'maintenance'], notificationEventAllowedRoles('preventive_maintenance_scheduled'));
+        self::assertSame(['tenant'], notificationEventAllowedRoles('tenant_welcome'));
+        self::assertSame(['admin', 'landlord', 'property_manager', 'maintenance'], notificationEventAllowedRoles('staff_welcome'));
+        self::assertTrue(notification_setting_hidden('ticket_internal_comment', 'tenant'));
+        self::assertFalse(notification_setting_hidden('ticket_internal_comment', 'admin'));
+        self::assertFalse(notification_setting_hidden('ticket_assigned', 'tenant'));
     }
 
     public function testApplicationDnrMatchFormatting(): void

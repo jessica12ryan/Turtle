@@ -94,6 +94,11 @@ final class DashboardManifestTest extends TestCase
                     continue;
                 }
 
+                if ($role === 'tenant' && $perm === 'properties.access') {
+                    self::assertStringContainsString('Always granted to tenants', $can, 'tenant properties.access should be marked always granted');
+                    continue;
+                }
+
                 if ($isHidden) {
                     self::assertStringContainsString('This role can never be granted this permission without a secondary role.', $can, "{$role}/{$perm} should be marked never-grantable");
                 } else {

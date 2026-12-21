@@ -1187,48 +1187,60 @@ class SettingsController
             redirect('/settings?tab=permissions');
         }
 
-        $mode = $_POST['permissions_mode'] ?? 'default';
-        Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('permissions_mode', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [$mode, $mode]
-        );
+        $mode = isset($_POST['permissions_mode']) && is_string($_POST['permissions_mode'])
+            ? $_POST['permissions_mode']
+            : 'default';
+        $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
+        $blockedByRole = [
+            'maintenance' => [
+                'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
+                'properties.delete', 'tenants.delete', 'leases.delete',
+                'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
+                'applications.delete', 'guest_chats.delete',
+            ],
+            'tenant' => tenantNeverPermissions(),
+        ];
+        // Treat missing role entries as an intentional empty selection.
+        // (Browsers omit unchecked checkbox groups entirely.)
+        $postedPerms = is_array($_POST['perms'] ?? null) ? $_POST['perms'] : [];
+        $tenantAlways = array_fill_keys(tenantAlwaysPermissions(), true);
 
-        if ($mode === 'custom') {
-            $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
-            $blockedByRole = [
-                'maintenance' => [
-                    'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
-                    'properties.delete', 'tenants.delete', 'leases.delete',
-                    'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
-                    'applications.delete', 'guest_chats.delete',
-                ],
-                'tenant' => tenantNeverPermissions(),
-            ];
-            // Treat missing role entries as an intentional empty selection.
-            // (Browsers omit unchecked checkbox groups entirely.)
-            $postedPerms = is_array($_POST['perms'] ?? null) ? $_POST['perms'] : [];
-            Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
-            foreach ($roles as $role) {
-                $granted = $postedPerms[$role] ?? [];
-                if (!is_array($granted)) {
-                    $granted = [];
+        try {
+            Database::transaction(static function () use ($mode, $roles, $blockedByRole, $postedPerms, $tenantAlways): void {
+                Database::execute(
+                    "INSERT INTO settings (`key`, `value`) VALUES ('permissions_mode', ?) ON DUPLICATE KEY UPDATE `value` = ?",
+                    [$mode, $mode]
+                );
+
+                Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
+                if ($mode !== 'custom') {
+                    return;
                 }
-                // Tenants always keep properties.access so they can see their own properties.
-                if ($role === 'tenant' && !in_array('properties.access', $granted, true)) {
-                    $granted[] = 'properties.access';
-                }
-                foreach ($granted as $perm) {
-                    if (!is_string($perm)) {
-                        continue;
+
+                foreach ($roles as $role) {
+                    $granted = $postedPerms[$role] ?? [];
+                    if (!is_array($granted)) {
+                        $granted = [];
                     }
-                    if (in_array($perm, $blockedByRole[$role] ?? [], true)) {
-                        continue;
+                    foreach ($granted as $perm) {
+                        if (!is_string($perm)) {
+                            continue;
+                        }
+                        // Tenant capabilities that are always granted are implicit and never stored.
+                        if ($role === 'tenant' && isset($tenantAlways[$perm])) {
+                            continue;
+                        }
+                        if (in_array($perm, $blockedByRole[$role] ?? [], true)) {
+                            continue;
+                        }
+                        Database::execute("INSERT INTO role_permissions (role, permission) VALUES (?, ?)", [$role, $perm]);
                     }
-                    Database::execute("INSERT INTO role_permissions (role, permission) VALUES (?, ?)", [$role, $perm]);
                 }
-            }
-        } else {
-            Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
+            });
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('savePermissions failed: ' . $e->getMessage());
+            flash('error', __('Could not save permissions. Please try again.'));
+            redirect('/settings?tab=permissions');
         }
 
         log_activity('settings.permissions_saved', __('Permissions saved'));
@@ -1243,34 +1255,26 @@ class SettingsController
             redirect('/settings?tab=notifications');
         }
 
-        $mode = $_POST['notification_mode'] ?? 'default';
-        Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('notification_mode', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [$mode, $mode]
-        );
+        $mode = isset($_POST['notification_mode']) && is_string($_POST['notification_mode'])
+            ? $_POST['notification_mode']
+            : 'default';
+        $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
+        $allowedEvents = array_keys(notificationEventLabels());
+        $postedEvents = isset($_POST['events']) && is_array($_POST['events']) ? $_POST['events'] : [];
 
-        if ($mode === 'custom') {
-            $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
-            $allowedEvents = array_keys(notificationEventLabels());
-            Database::execute("DELETE FROM notification_events WHERE 1=1", []);
-            if (isset($_POST['events']) && is_array($_POST['events'])) {
-                foreach ($_POST['events'] as $event => $grantedRoles) {
-                    if (!in_array($event, $allowedEvents, true) || !is_array($grantedRoles)) {
-                        continue;
-                    }
-                    foreach ($grantedRoles as $role) {
-                        if (!in_array($role, $roles, true)) {
-                            continue;
-                        }
-                        if (notification_setting_hidden($event, $role)) {
-                            continue;
-                        }
-                        Database::execute("INSERT IGNORE INTO notification_events (event, role) VALUES (?, ?)", [$event, $role]);
-                    }
-                }
-            }
-        } else {
-            Database::execute("DELETE FROM notification_events WHERE 1=1", []);
+        try {
+            $this->replaceNotificationMatrix(
+                'notification_mode',
+                $mode,
+                'notification_events',
+                $roles,
+                $allowedEvents,
+                $postedEvents
+            );
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveNotifications failed: ' . $e->getMessage());
+            flash('error', __('Could not save notification settings. Please try again.'));
+            redirect('/settings?tab=notifications');
         }
 
         log_activity('settings.notifications_saved', __('Notification settings saved'));
@@ -1285,37 +1289,26 @@ class SettingsController
             redirect('/settings?tab=notifications');
         }
 
-        $mode = $_POST['inapp_mode'] ?? 'default';
-        Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('inapp_notification_mode', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [$mode, $mode]
-        );
+        $mode = isset($_POST['inapp_mode']) && is_string($_POST['inapp_mode'])
+            ? $_POST['inapp_mode']
+            : 'default';
+        $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
+        $allowedEvents = array_keys(notificationEventLabels());
+        $postedEvents = isset($_POST['inapp_events']) && is_array($_POST['inapp_events']) ? $_POST['inapp_events'] : [];
 
-        if ($mode === 'custom') {
-            $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
-            $allowedEvents = array_keys(notificationEventLabels());
-            Database::execute("DELETE FROM inapp_notification_events WHERE 1=1", []);
-            if (isset($_POST['inapp_events']) && is_array($_POST['inapp_events'])) {
-                foreach ($_POST['inapp_events'] as $event => $grantedRoles) {
-                    if (!in_array($event, $allowedEvents, true) || !is_array($grantedRoles)) {
-                        continue;
-                    }
-                    foreach ($grantedRoles as $role) {
-                        if (!in_array($role, $roles, true)) {
-                            continue;
-                        }
-                        if (notification_setting_hidden($event, $role)) {
-                            continue;
-                        }
-                        Database::execute(
-                            "INSERT IGNORE INTO inapp_notification_events (event, role) VALUES (?, ?)",
-                            [$event, $role]
-                        );
-                    }
-                }
-            }
-        } else {
-            Database::execute("DELETE FROM inapp_notification_events WHERE 1=1", []);
+        try {
+            $this->replaceNotificationMatrix(
+                'inapp_notification_mode',
+                $mode,
+                'inapp_notification_events',
+                $roles,
+                $allowedEvents,
+                $postedEvents
+            );
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveInAppNotifications failed: ' . $e->getMessage());
+            flash('error', __('Could not save in-app notification settings. Please try again.'));
+            redirect('/settings?tab=notifications');
         }
 
         log_activity('settings.inapp_notifications_saved', __('In-app notification settings saved'));
@@ -1323,6 +1316,50 @@ class SettingsController
         redirect('/settings?tab=notifications');
     }
 
+    /**
+     * Atomically replace a notification preference matrix and its mode setting.
+     *
+     * @param list<string> $roles
+     * @param list<string> $allowedEvents
+     * @param array<mixed> $postedEvents
+     */
+    private function replaceNotificationMatrix(
+        string $modeKey,
+        string $mode,
+        string $table,
+        array $roles,
+        array $allowedEvents,
+        array $postedEvents
+    ): void {
+        Database::transaction(static function () use ($modeKey, $mode, $table, $roles, $allowedEvents, $postedEvents): void {
+            Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
+                [$modeKey, $mode, $mode]
+            );
+            Database::execute("DELETE FROM {$table} WHERE 1=1", []);
+            if ($mode !== 'custom') {
+                return;
+            }
+
+            foreach ($postedEvents as $event => $grantedRoles) {
+                if (!is_string($event) || !in_array($event, $allowedEvents, true) || !is_array($grantedRoles)) {
+                    continue;
+                }
+                foreach ($grantedRoles as $role) {
+                    if (!is_string($role) || !in_array($role, $roles, true)) {
+                        continue;
+                    }
+                    if (notification_setting_hidden($event, $role)) {
+                        continue;
+                    }
+                    Database::execute(
+                        "INSERT IGNORE INTO {$table} (event, role) VALUES (?, ?)",
+                        [$event, $role]
+                    );
+                }
+            }
+        });
+    }
 
     /** @return array{items: array<string, array<string,mixed>>, has_more: bool} */
     private function messengerConversationPage(string $search, int $limit, int $offset): array

@@ -338,7 +338,12 @@
                                     <?php $isMaintenanceHidden = $role === 'maintenance' && in_array($perm, $hiddenMaintenancePerms); ?>
                                     <td class="text-center py-1.5 px-3">
                                         <?php if ($isTenantHidden || $isMaintenanceHidden): ?>
-                                            <span class="text-gray-300">—</span>
+                                            <?php
+                                            $hiddenTitle = ($role === 'tenant' && $perm === 'properties.access')
+                                                ? __('Always granted to tenants so they can view their properties.')
+                                                : __('Not configurable for this role.');
+                                            ?>
+                                            <span class="text-gray-300" title="<?= h($hiddenTitle) ?>" aria-label="<?= h($hiddenTitle) ?>">—</span>
                                         <?php else: ?>
                                         <input type="checkbox"
                                                name="perms[<?= h($role) ?>][]"

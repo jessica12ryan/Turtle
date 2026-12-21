@@ -529,4 +529,46 @@ class Database
             self::instance()->pdo->rollBack();
         }
     }
+
+    /**
+     * Run a callback inside a database transaction.
+     *
+     * Uses a SAVEPOINT when a transaction is already active (for example in
+     * integration tests) so nested calls can roll back independently.
+     *
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     */
+    public static function transaction(callable $callback): mixed
+    {
+        $pdo = self::instance()->pdo;
+        if ($pdo->inTransaction()) {
+            $savepoint = 'turtle_sp_' . bin2hex(random_bytes(8));
+            $pdo->exec("SAVEPOINT {$savepoint}");
+            try {
+                $result = $callback();
+                $pdo->exec("RELEASE SAVEPOINT {$savepoint}");
+                return $result;
+            } catch (\Throwable $e) {
+                try {
+                    $pdo->exec("ROLLBACK TO SAVEPOINT {$savepoint}");
+                    $pdo->exec("RELEASE SAVEPOINT {$savepoint}");
+                } catch (\Throwable $rollbackError) {
+                    // Preserve the original failure.
+                }
+                throw $e;
+            }
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $result = $callback();
+            $pdo->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            self::rollback();
+            throw $e;
+        }
+    }
 }

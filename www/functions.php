@@ -1330,6 +1330,17 @@ function tenantNeverPermissions(): array
     ];
 }
 
+/**
+ * Permissions always available to the tenant role and not configurable.
+ * Tenants must always be able to see their own properties.
+ *
+ * @return list<string>
+ */
+function tenantAlwaysPermissions(): array
+{
+    return ['properties.access'];
+}
+
 function permissionsMode(): string
 {
     try {
@@ -1360,6 +1371,10 @@ function user_can(array $user, string $permission): bool
     if ($tenantNever === null) {
         $tenantNever = array_fill_keys(tenantNeverPermissions(), true);
     }
+    static $tenantAlways = null;
+    if ($tenantAlways === null) {
+        $tenantAlways = array_fill_keys(tenantAlwaysPermissions(), true);
+    }
 
     foreach (effective_roles($user) as $role) {
         if ($role === 'admin') {
@@ -1370,6 +1385,11 @@ function user_can(array $user, string $permission): bool
         // may still grant them (checked in subsequent loop iterations).
         if ($role === 'tenant' && isset($tenantNever[$permission])) {
             continue;
+        }
+
+        // Inherent tenant capabilities are always granted, even in custom mode.
+        if ($role === 'tenant' && isset($tenantAlways[$permission])) {
+            return true;
         }
 
         if (permissionsMode() === 'custom') {
@@ -2438,13 +2458,32 @@ function propertyNotificationEvents(): array
     return ['new_application', 'new_guest_chat', 'guest_chat_reply'];
 }
 
+/**
+ * Roles that can receive each notification event.
+ *
+ * Mirrors the recipient helpers in this file so the settings matrix only
+ * offers toggles that can actually take effect.
+ *
+ * @return list<string>
+ */
+function notificationEventAllowedRoles(string $event): array
+{
+    if (in_array($event, propertyNotificationEvents(), true)) {
+        return ['property_manager', 'landlord'];
+    }
+
+    return match ($event) {
+        'preventive_maintenance_scheduled' => ['property_manager', 'maintenance'],
+        'staff_welcome' => ['admin', 'landlord', 'property_manager', 'maintenance'],
+        'tenant_welcome' => ['tenant'],
+        'ticket_internal_comment' => ['admin', 'landlord', 'property_manager', 'maintenance'],
+        default => ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'],
+    };
+}
+
 function notification_setting_hidden(string $event, string $role): bool
 {
-    return ($event === 'staff_welcome' && $role === 'tenant')
-        || ($event === 'tenant_welcome' && in_array($role, ['admin', 'landlord', 'property_manager', 'maintenance'], true))
-        || (in_array($event, propertyNotificationEvents(), true) && in_array($role, ['tenant', 'admin', 'maintenance'], true))
-        || ($role === 'tenant' && $event === 'preventive_maintenance_scheduled')
-        || ($role === 'tenant' && $event === 'ticket_internal_comment');
+    return !in_array($role, notificationEventAllowedRoles($event), true);
 }
 
 function notificationEventLabels(): array
@@ -2812,12 +2851,12 @@ function preventiveMaintenanceRecipients(int $propertyId, string $event, string 
             continue;
         }
 
+        $canAccessProperty = user_can_access_property($user, $property);
         $qualifyingRoles = [];
-        if (has_role($user, 'property_manager') && user_can_access_property($user, $property)) {
-            $qualifyingRoles[] = 'property_manager';
-        }
-        if (has_role($user, 'maintenance') && user_can_access_property($user, $property)) {
-            $qualifyingRoles[] = 'maintenance';
+        foreach (notificationEventAllowedRoles('preventive_maintenance_scheduled') as $qualifyingRole) {
+            if ($canAccessProperty && has_role($user, $qualifyingRole)) {
+                $qualifyingRoles[] = $qualifyingRole;
+            }
         }
         // Admins with explicit landlord/admin role do not get this by default unless configured,
         // but if they also have PM/maintenance secondary role they qualify via those roles.

@@ -1348,4 +1348,12 @@
     'Update Preventive Maintenance' => 'Update Preventive Maintenance',
     'Loading more...' => 'Loading more...',
     'Loading older messages...' => 'Loading older messages...',
+    'Could not save permissions. Please try again.' => 'Could not save permissions. Please try again.',
+    'Could not save notification settings. Please try again.' => 'Could not save notification settings. Please try again.',
+    'Could not save in-app notification settings. Please try again.' => 'Could not save in-app notification settings. Please try again.',
+    'Always granted to tenants so they can view their properties.' => 'Always granted to tenants so they can view their properties.',
+    'Not configurable for this role.' => 'Not configurable for this role.',
+    'Property notifications go to the property manager, or to the landlord when no manager is set. Only the actual recipient\'s role toggle applies.' => 'Property notifications go to the property manager, or to the landlord when no manager is set. Only the actual recipient\'s role toggle applies.',
+    'Preventive maintenance reminders go to property managers and maintenance staff with access to the property.' => 'Preventive maintenance reminders go to property managers and maintenance staff with access to the property.',
+    'Ticket notifications are scoped to the ticket\'s property: eligible tenants, the property manager or landlord fallback, maintenance staff, and admins when enabled.' => 'Ticket notifications are scoped to the ticket\'s property: eligible tenants, the property manager or landlord fallback, maintenance staff, and admins when enabled.',
 ];

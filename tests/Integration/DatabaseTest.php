@@ -54,6 +54,39 @@ final class DatabaseTest extends IntegrationTestCase
         self::assertNull(Database::fetch('SELECT id FROM companies WHERE id = ?', [$id]));
     }
 
+    public function testTransactionHelperCommitsAndRollsBackNestedSavepoints(): void
+    {
+        $committedId = null;
+        Database::transaction(static function () use (&$committedId): void {
+            $committedId = Database::insert(
+                'INSERT INTO companies (name, created_at, updated_at) VALUES (?, NOW(), NOW())',
+                ['Transactional Commit']
+            );
+        });
+        self::assertNotNull($committedId);
+        self::assertSame(
+            'Transactional Commit',
+            Database::fetch('SELECT name FROM companies WHERE id = ?', [$committedId])['name'] ?? null
+        );
+
+        $rolledBackId = $this->insertCompany('Transactional Rollback');
+        try {
+            Database::transaction(static function () use ($rolledBackId): void {
+                Database::execute('UPDATE companies SET name = ? WHERE id = ?', ['Changed', $rolledBackId]);
+                throw new \RuntimeException('force rollback');
+            });
+        } catch (\RuntimeException $e) {
+            self::assertSame('force rollback', $e->getMessage());
+        }
+
+        self::assertSame(
+            'Transactional Rollback',
+            Database::fetch('SELECT name FROM companies WHERE id = ?', [$rolledBackId])['name'] ?? null,
+            'Nested transaction rollback must restore only its savepoint.'
+        );
+        self::assertTrue(Database::instance()->getConnection()->inTransaction());
+    }
+
     public function testDumpSqlAndExecuteSqlFile(): void
     {
         $id = $this->insertCompany('DumpMe');
