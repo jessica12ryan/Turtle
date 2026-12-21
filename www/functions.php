@@ -1,43 +1,5 @@
 <?php
 
-function enforce_activity_log_retention_if_due(): void
-{
-    static $checked = false;
-    if ($checked) {
-        return;
-    }
-    $checked = true;
-
-    try {
-        $retentionRow = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = ?", ['activity_log_retention_days']);
-        $retention = (int)($retentionRow['value'] ?? 365);
-        if ($retention <= 0) {
-            return;
-        }
-
-        $lastPrunedRow = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = ?", ['activity_log_last_pruned_at']);
-        $lastPruned = (string)($lastPrunedRow['value'] ?? '');
-        if ($lastPruned !== '') {
-            $last = strtotime($lastPruned);
-            if ($last !== false && $last > (time() - 86400)) {
-                return;
-            }
-        }
-
-        \App\Core\Database::execute(
-            "DELETE FROM activity_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)",
-            [$retention]
-        );
-        $now = gmdate('Y-m-d H:i:s');
-        \App\Core\Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('activity_log_last_pruned_at', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [$now, $now]
-        );
-    } catch (\Throwable $e) {
-        // Fail safe: retention cleanup must never break requests.
-    }
-}
-
 function log_activity(string $action, string $description = ''): void
 {
     try {
@@ -50,7 +12,6 @@ function log_activity(string $action, string $description = ''): void
             "INSERT INTO activity_logs (user_id, user_name, action, description, ip_address, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
             [$userId, $userName, $action, $description, $_SERVER['REMOTE_ADDR'] ?? '']
         );
-        enforce_activity_log_retention_if_due();
     } catch (\Throwable $e) {
         \App\Core\Logger::error('Failed to log activity: ' . $e->getMessage());
     }
@@ -1246,88 +1207,19 @@ function checkNtpTime(): ?array
 
 function defaultPermissions(): array
 {
-    return [
-        'landlord' => [
-            'home.access',
-            'properties.access', 'properties.create', 'properties.edit', 'properties.archive', 'properties.restore',
-            'photos.create', 'photos.edit', 'photos.download', 'photos.delete',
-            'tenants.access', 'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore',
-            'leases.access', 'leases.create', 'leases.archive', 'leases.restore',
-            'tickets.access', 'tickets.create', 'tickets.assign', 'tickets.update_status', 'tickets.archive', 'tickets.restore', 'tickets.comment', 'tickets.internal_comment', 'tickets.upload_photos', 'tickets.download_photos',
-            'staff.access', 'staff.create', 'staff.edit', 'staff.archive', 'staff.restore',
-            'resources.access', 'resources.create', 'resources.edit', 'resources.delete',
-            'calendar.access',
-            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit', 'preventive_maintenance.service_update', 'preventive_maintenance.archive', 'preventive_maintenance.restore',
-            'documents.download',
-            'ai_assistant.access',
-            'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
-            'applications.view', 'applications.edit', 'applications.archive', 'applications.restore',
-            'guest_chats.access', 'guest_chats.archive', 'guest_chats.restore',
-            'dnr.access', 'dnr.create', 'dnr.edit', 'dnr.delete', 'dnr.view_id', 'dnr.view_comments',
-        ],
-        'property_manager' => [
-            'home.access',
-            'properties.access', 'properties.edit',
-            'photos.create', 'photos.edit', 'photos.download', 'photos.delete',
-            'tenants.access', 'tenants.create', 'tenants.edit',
-            'leases.access', 'leases.create',
-            'tickets.access', 'tickets.create', 'tickets.assign', 'tickets.update_status', 'tickets.comment', 'tickets.internal_comment', 'tickets.upload_photos', 'tickets.download_photos',
-            'staff.access',
-            'resources.access', 'resources.create', 'resources.edit', 'resources.delete',
-            'calendar.access',
-            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.service_update',
-            'documents.download',
-            'ai_assistant.access',
-            'rents.access', 'rents.payments.create',
-            'applications.view', 'applications.edit',
-            'guest_chats.access',
-            'dnr.access', 'dnr.create',
-        ],
-        'maintenance' => [
-            'home.access',
-            'properties.access',
-            'photos.download',
-            'tenants.access',
-            'staff.access',
-            'tickets.access', 'tickets.create', 'tickets.assign', 'tickets.update_status', 'tickets.comment', 'tickets.internal_comment', 'tickets.upload_photos', 'tickets.download_photos',
-            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.service_update',
-        ],
-        'tenant' => [
-            'home.access',
-            'properties.access',
-            'tenants.access',
-            'tickets.access', 'tickets.create', 'tickets.comment', 'tickets.upload_photos', 'tickets.download_photos',
-            'resources.access',
-            'leases.access',
-            'documents.download',
-            'rents.access',
-        ],
-    ];
+    return \App\Core\Permissions::defaults();
 }
 
 /**
  * Permissions the tenant role must never hold, even via custom toggles.
  * Tenant-only users are denied; a user with a secondary staff role may still
  * gain access through that secondary role's permissions.
+ *
+ * @return list<string>
  */
 function tenantNeverPermissions(): array
 {
-    return [
-        'properties.create', 'properties.edit', 'properties.archive', 'properties.restore', 'properties.delete',
-        'photos.create', 'photos.edit', 'photos.download', 'photos.delete',
-        'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore', 'tenants.delete',
-        'leases.create', 'leases.archive', 'leases.restore', 'leases.delete',
-        'tickets.archive', 'tickets.restore', 'tickets.delete', 'tickets.internal_comment',
-        'staff.access', 'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
-        'resources.create', 'resources.edit', 'resources.delete',
-        'calendar.access',
-        'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit', 'preventive_maintenance.service_update', 'preventive_maintenance.archive', 'preventive_maintenance.restore', 'preventive_maintenance.delete',
-        'ai_assistant.access',
-        'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
-        'applications.view', 'applications.edit', 'applications.archive', 'applications.restore', 'applications.delete',
-        'guest_chats.access', 'guest_chats.archive', 'guest_chats.restore', 'guest_chats.delete',
-        'dnr.access', 'dnr.create', 'dnr.edit', 'dnr.delete', 'dnr.view_id', 'dnr.view_comments',
-    ];
+    return \App\Core\Permissions::tenantNever();
 }
 
 /**
@@ -1338,14 +1230,15 @@ function tenantNeverPermissions(): array
  */
 function tenantAlwaysPermissions(): array
 {
-    return ['properties.access'];
+    return \App\Core\Permissions::tenantAlways();
 }
 
 function permissionsMode(): string
 {
     try {
         $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'permissions_mode'");
-        return $row['value'] ?? 'default';
+        $mode = (string)($row['value'] ?? 'default');
+        return \App\Core\Permissions::isValidMode($mode) ? $mode : 'default';
     } catch (\Throwable $e) {
         return 'default';
     }
@@ -1403,6 +1296,7 @@ function user_can(array $user, string $permission): bool
                 }
             } catch (\Throwable $e) {
                 // On DB error, fall back to defaults to avoid accidental lockout.
+                \App\Core\Logger::warning('Permission lookup failed for role ' . $role . ':' . $permission . '; falling back to defaults: ' . $e->getMessage());
                 $defaults = defaultPermissions();
                 if (in_array($permission, $defaults[$role] ?? [], true)) {
                     return true;
@@ -2511,7 +2405,8 @@ function inappNotificationMode(): string
 {
     try {
         $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'inapp_notification_mode'");
-        return $row['value'] ?? 'default';
+        $mode = (string)($row['value'] ?? 'default');
+        return in_array($mode, ['default', 'custom'], true) ? $mode : 'default';
     } catch (\Throwable $e) {
         return 'default';
     }
@@ -2521,21 +2416,31 @@ function emailNotificationMode(): string
 {
     try {
         $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'notification_mode'");
-        return $row['value'] ?? 'default';
+        $mode = (string)($row['value'] ?? 'default');
+        return in_array($mode, ['default', 'custom'], true) ? $mode : 'default';
     } catch (\Throwable $e) {
         return 'default';
     }
 }
 
-function shouldNotifyEmail(string $event, string $role): bool
+/**
+ * Whether a role should receive a notification event on a channel.
+ * Single preference check shared by email and in-app notifications.
+ */
+function shouldNotify(string $event, string $role, string $channel): bool
 {
+    if (!in_array($channel, ['email', 'inapp'], true)) {
+        return false;
+    }
     if (notification_setting_hidden($event, $role)) {
         return false;
     }
+    $mode = $channel === 'email' ? emailNotificationMode() : inappNotificationMode();
+    $table = $channel === 'email' ? 'notification_events' : 'inapp_notification_events';
     try {
-        if (emailNotificationMode() === 'custom') {
+        if ($mode === 'custom') {
             $row = \App\Core\Database::fetch(
-                "SELECT 1 FROM notification_events WHERE event = ? AND role = ?",
+                "SELECT 1 FROM {$table} WHERE event = ? AND role = ?",
                 [$event, $role]
             );
             return $row !== null;
@@ -2546,23 +2451,38 @@ function shouldNotifyEmail(string $event, string $role): bool
     return in_array($role, defaultNotifications()[$event] ?? [], true);
 }
 
+function shouldNotifyEmail(string $event, string $role): bool
+{
+    return shouldNotify($event, $role, 'email');
+}
+
 function shouldNotifyInApp(string $event, string $role): bool
 {
-    if (notification_setting_hidden($event, $role)) {
-        return false;
-    }
+    return shouldNotify($event, $role, 'inapp');
+}
+
+/**
+ * Insert an in-app notification for an already-resolved recipient row from
+ * notificationRecipients(). Skips the per-recipient user lookup and role
+ * re-check that notifyInApp() performs for direct callers.
+ *
+ * @param array<string, mixed> $recipient
+ */
+function notifyInAppResolved(array $recipient, string $event, string $data, ?string $type = null): void
+{
     try {
-        if (inappNotificationMode() === 'custom') {
-            $row = \App\Core\Database::fetch(
-                "SELECT 1 FROM inapp_notification_events WHERE event = ? AND role = ?",
-                [$event, $role]
-            );
-            return $row !== null;
+        $userId = $recipient['id'];
+        if ($userId <= 0) {
+            return;
         }
+        \App\Core\Database::execute(
+            "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, ?, ?, NOW())",
+            [$userId, $type ?? $event, $data]
+        );
+        log_activity('notifications.sent', "In-app notification '{$event}' sent to user #{$userId}");
     } catch (\Throwable $e) {
-        // Fall back to defaults if the table is not available yet.
+        \App\Core\Logger::error('In-app notification failed: ' . $e->getMessage());
     }
-    return in_array($role, defaultNotifications()[$event] ?? [], true);
 }
 
 function notifyInApp(int $userId, string $event, string $data, ?string $type = null, ?string $roleOverride = null): void
@@ -2599,162 +2519,269 @@ function notifyInApp(int $userId, string $event, string $data, ?string $type = n
 }
 
 /**
- * Recipients for a property-scoped notification: the property's manager, or
- * its landlord when no manager is set (fallback only when no manager exists).
- * The actual recipient's role governs the notification preference.
+ * Resolve every recipient for a notification event and channel.
  *
- * @return array<int, array<string, mixed>>
+ * Scope is described by $context:
+ *  - ticket_id: active tenants (unless include_tenants=false), the property
+ *    manager or landlord fallback, company maintenance staff, and admins.
+ *  - property_id: property events go to the manager, or the landlord when no
+ *    manager is set. Preventive-maintenance events go to every user with
+ *    property access whose role can receive the event (manager, maintenance,
+ *    admins/landlords with a qualifying secondary role).
+ *  - user_ids: explicit recipients (welcome/password-reset style events).
+ *  - exclude_user_ids: user ids to omit from the result.
+ *
+ * A user is included when one of their effective roles (the scoped structural
+ * role first, when there is one) is allowed for the event and opted in on the
+ * channel. Each user appears once with the strongest qualifying role.
+ *
+ * @param array<string, mixed> $context
+ * @return list<array{id:int,name:string,email:string,role:string,qualifying_role:string}>
  */
-function propertyNotificationRecipients(int $propertyId, string $event, string $channel): array
+function notificationRecipients(string $event, string $channel, array $context = []): array
 {
+    if (!in_array($channel, ['email', 'inapp'], true)) {
+        \App\Core\Logger::warning('notificationRecipients: unknown channel');
+        return [];
+    }
+
+    $allowedRoles = notificationEventAllowedRoles($event);
+    $propertyId = (int)($context['property_id'] ?? 0);
+    $ticketId = (int)($context['ticket_id'] ?? 0);
+    $includeTenants = (bool)($context['include_tenants'] ?? true);
+    $explicitIds = array_values(array_unique(array_filter(
+        array_map('intval', is_array($context['user_ids'] ?? null) ? $context['user_ids'] : []),
+        static fn(int $id): bool => $id > 0
+    )));
+    $excludeIds = array_fill_keys(array_values(array_unique(array_filter(
+        array_map('intval', is_array($context['exclude_user_ids'] ?? null) ? $context['exclude_user_ids'] : []),
+        static fn(int $id): bool => $id > 0
+    ))), true);
+
     try {
-        $property = \App\Core\Database::fetch(
-            "SELECT landlord_id, property_manager_id FROM properties WHERE id = ? AND archived_at IS NULL",
-            [$propertyId]
-        );
-        if ($property === null) {
-            return [];
+        /** @var array<int, ?string> $preferredRoleByUser */
+        $preferredRoleByUser = [];
+        /** @var list<int> $candidateIds */
+        $candidateIds = [];
+        $addCandidate = static function (int $id, ?string $preferredRole = null) use (&$candidateIds, &$preferredRoleByUser): void {
+            if ($id <= 0) {
+                return;
+            }
+            if (!in_array($id, $candidateIds, true)) {
+                $candidateIds[] = $id;
+            }
+            if ($preferredRole !== null && !array_key_exists($id, $preferredRoleByUser)) {
+                $preferredRoleByUser[$id] = $preferredRole;
+            }
+        };
+
+        $pmScope = false;
+        $property = null;
+        $tenantOnlyAllowed = [];
+
+        if ($ticketId > 0) {
+            $ticket = \App\Core\Database::fetch(
+                "SELECT t.id, t.property_id, p.property_manager_id, p.landlord_id, p.company_id
+                 FROM tickets t
+                 LEFT JOIN properties p ON p.id = t.property_id
+                 WHERE t.id = ?",
+                [$ticketId]
+            );
+            if ($ticket === null) {
+                return [];
+            }
+            $propertyId = (int)($ticket['property_id'] ?? 0);
+            $companyId = (int)($ticket['company_id'] ?? 0);
+
+            if ($includeTenants && $propertyId > 0) {
+                $tenants = \App\Core\Database::fetchAll(
+                    "SELECT DISTINCT u.id, u.name, u.email, u.role, u.secondary_roles
+                     FROM property_tenant pt
+                     JOIN users u ON u.id = pt.tenant_id
+                     WHERE pt.property_id = ? AND pt.moved_out_at IS NULL AND u.archived_at IS NULL",
+                    [$propertyId]
+                );
+                foreach ($tenants as $tenant) {
+                    if (is_tenant_user($tenant)) {
+                        $addCandidate((int)$tenant['id']);
+                        $tenantOnlyAllowed[(int)$tenant['id']] = true;
+                    }
+                }
+            }
+
+            if ($propertyId > 0) {
+                $managerId = (int)($ticket['property_manager_id'] ?? 0);
+                $landlordId = (int)($ticket['landlord_id'] ?? 0);
+                $recipientId = $managerId > 0 ? $managerId : $landlordId;
+                $recipientRole = $managerId > 0 ? 'property_manager' : 'landlord';
+                $addCandidate($recipientId, $recipientRole);
+            }
+
+            if ($companyId > 0) {
+                foreach (companyMaintenanceUserIds($companyId) as $userId) {
+                    $addCandidate($userId);
+                }
+            }
+
+            foreach (\App\Core\Access::adminIds() as $adminId) {
+                $addCandidate((int)$adminId);
+            }
+        } elseif ($propertyId > 0) {
+            $property = \App\Core\Database::fetch(
+                "SELECT id, company_id, property_manager_id, landlord_id FROM properties WHERE id = ? AND archived_at IS NULL",
+                [$propertyId]
+            );
+            if ($property === null) {
+                return [];
+            }
+            $managerId = (int)($property['property_manager_id'] ?? 0);
+            $landlordId = (int)($property['landlord_id'] ?? 0);
+            $recipientId = $managerId > 0 ? $managerId : $landlordId;
+            $recipientRole = $managerId > 0 ? 'property_manager' : 'landlord';
+
+            if ($event === 'preventive_maintenance_scheduled') {
+                $pmScope = true;
+                $addCandidate($recipientId);
+                if ($landlordId > 0) {
+                    $addCandidate($landlordId);
+                }
+                $maintenanceRows = \App\Core\Database::fetchAll(
+                    "SELECT u.id
+                     FROM users u
+                     WHERE u.archived_at IS NULL
+                       AND (
+                           u.role = 'maintenance'
+                           OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0
+                       )"
+                );
+                foreach ($maintenanceRows as $row) {
+                    $addCandidate((int)$row['id']);
+                }
+                foreach (\App\Core\Access::adminIds() as $adminId) {
+                    $addCandidate((int)$adminId);
+                }
+            } else {
+                $addCandidate($recipientId, $recipientRole);
+            }
+        } else {
+            foreach ($explicitIds as $id) {
+                $addCandidate($id);
+            }
         }
-        $managerId = (int) ($property['property_manager_id'] ?? 0);
-        $landlordId = (int) ($property['landlord_id'] ?? 0);
-        $recipientId = $managerId > 0 ? $managerId : $landlordId;
-        $recipientRole = $managerId > 0 ? 'property_manager' : 'landlord';
-        if ($recipientId <= 0) {
+
+        if ($candidateIds === []) {
             return [];
         }
 
-        $user = \App\Core\Database::fetch(
-            "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
-            [$recipientId]
+        $placeholders = implode(',', array_fill(0, count($candidateIds), '?'));
+        $users = \App\Core\Database::fetchAll(
+            "SELECT id, name, email, role, secondary_roles
+             FROM users
+             WHERE archived_at IS NULL AND id IN ({$placeholders})",
+            $candidateIds
         );
-        if ($user === null || is_tenant_only_user($user)) {
-            return [];
+        $usersById = [];
+        foreach ($users as $user) {
+            $usersById[(int)$user['id']] = $user;
         }
 
-        $allowed = $channel === 'email'
-            ? shouldNotifyEmail($event, $recipientRole)
-            : shouldNotifyInApp($event, $recipientRole);
-        if (!$allowed) {
-            foreach (effective_roles($user) as $role) {
-                $roleAllowed = $channel === 'email' ? shouldNotifyEmail($event, $role) : shouldNotifyInApp($event, $role);
-                if ($roleAllowed) {
-                    $allowed = true;
+        $recipients = [];
+        foreach ($candidateIds as $candidateId) {
+            if (isset($excludeIds[$candidateId]) || !isset($usersById[$candidateId])) {
+                continue;
+            }
+            $user = $usersById[$candidateId];
+            $isTicketTenant = isset($tenantOnlyAllowed[$candidateId]);
+            $isScopedLookup = $ticketId > 0 || $propertyId > 0;
+            if ($isScopedLookup && !$isTicketTenant && is_tenant_only_user($user)) {
+                continue;
+            }
+            if ($pmScope && !user_can_access_property($user, $property)) {
+                continue;
+            }
+
+            $preferred = $preferredRoleByUser[$candidateId] ?? null;
+            $qualifyingRole = null;
+            $roleCandidates = [];
+            if ($preferred !== null && in_array($preferred, $allowedRoles, true)) {
+                // Property/ticket scoped staff are governed first by their scoped role.
+                $roleCandidates[] = $preferred;
+            }
+            $effective = effective_roles($user);
+            usort($effective, static fn(string $a, string $b): int => role_rank($a) <=> role_rank($b));
+            foreach ($effective as $role) {
+                if (in_array($role, $allowedRoles, true)) {
+                    $roleCandidates[] = $role;
+                }
+            }
+            foreach (array_unique($roleCandidates) as $role) {
+                if (shouldNotify($event, $role, $channel)) {
+                    $qualifyingRole = $role;
                     break;
                 }
             }
+            if ($qualifyingRole === null) {
+                continue;
+            }
+
+            $recipients[] = [
+                'id' => $candidateId,
+                'name' => (string)($user['name'] ?? ''),
+                'email' => (string)($user['email'] ?? ''),
+                'role' => (string)($user['role'] ?? ''),
+                'qualifying_role' => $qualifyingRole,
+            ];
         }
-        if (!$allowed) {
-            return [];
-        }
-        $user['_notify_role_override'] = $recipientRole;
-        return [$user];
+
+        return $recipients;
     } catch (\Throwable $e) {
-        \App\Core\Logger::error('Property notification recipient lookup failed: ' . $e->getMessage());
+        \App\Core\Logger::error('Notification recipient lookup failed: ' . $e->getMessage());
         return [];
     }
 }
 
 /**
- * In-app recipients for a ticket-scoped notification.
+ * User ids for active maintenance staff attached to a company.
  *
- * Scoped to ticket view access: active tenants on the ticket's property;
- * the property's manager, or landlord as fallback when no manager is set;
- * company maintenance staff for the property; and admins.
- *
- * @return array<int, array<string, mixed>>
+ * @return list<int>
  */
-function ticketNotificationRecipients(int $ticketId, string $event, bool $includeTenants = true): array
+function companyMaintenanceUserIds(int $companyId): array
 {
-    $ticket = \App\Core\Database::fetch(
-        "SELECT t.id, t.property_id, t.tenant_id, p.property_manager_id, p.landlord_id, p.company_id
-         FROM tickets t
-         LEFT JOIN properties p ON p.id = t.property_id
-         WHERE t.id = ?",
-        [$ticketId]
+    $rows = \App\Core\Database::fetchAll(
+        "SELECT DISTINCT u.id
+         FROM company_user cu
+         JOIN users u ON u.id = cu.user_id
+         WHERE cu.company_id = ? AND u.archived_at IS NULL
+           AND (
+               u.role = 'maintenance'
+               OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0
+           )",
+        [$companyId]
     );
-    if ($ticket === null) {
-        return [];
-    }
+    return array_map(static fn(array $row): int => (int)$row['id'], $rows);
+}
 
-    $recipients = [];
-    $seen = [];
+/**
+ * Recipients for a property-scoped notification.
+ *
+ * @return list<array{id:int,name:string,email:string,role:string,qualifying_role:string}>
+ */
+function propertyNotificationRecipients(int $propertyId, string $event, string $channel): array
+{
+    return notificationRecipients($event, $channel, ['property_id' => $propertyId]);
+}
 
-    $addUser = static function (?array $user, ?string $roleOverride = null) use (&$recipients, &$seen): void {
-        if ($user === null) {
-            return;
-        }
-        $id = (int)($user['id'] ?? 0);
-        if ($id <= 0 || isset($seen[$id])) {
-            return;
-        }
-        $seen[$id] = true;
-        $user['_notify_role_override'] = $roleOverride;
-        $recipients[] = $user;
-    };
-
-    $propertyId = (int)($ticket['property_id'] ?? 0);
-    $companyId = (int)($ticket['company_id'] ?? 0);
-
-    if ($includeTenants && $propertyId > 0) {
-        $tenants = \App\Core\Database::fetchAll(
-            "SELECT DISTINCT u.id, u.name, u.email, u.role, u.secondary_roles
-             FROM property_tenant pt
-             JOIN users u ON u.id = pt.tenant_id
-             WHERE pt.property_id = ? AND pt.moved_out_at IS NULL AND u.archived_at IS NULL",
-            [$propertyId]
-        );
-        foreach ($tenants as $tenant) {
-            if (is_tenant_user($tenant)) {
-                $addUser($tenant);
-            }
-        }
-    }
-
-    // Property manager, or landlord fallback when no manager is set.
-    if ($propertyId > 0) {
-        $managerId = (int)($ticket['property_manager_id'] ?? 0);
-        $landlordId = (int)($ticket['landlord_id'] ?? 0);
-        $recipientId = $managerId > 0 ? $managerId : $landlordId;
-        $recipientRole = $managerId > 0 ? 'property_manager' : 'landlord';
-        if ($recipientId > 0 && shouldNotifyInApp($event, $recipientRole)) {
-            $staff = \App\Core\Database::fetch(
-                "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
-                [$recipientId]
-            );
-            if ($staff !== null && !is_tenant_only_user($staff)) {
-                $addUser($staff, $recipientRole);
-            }
-        }
-    }
-
-    // Company maintenance staff (scoped to the property's company).
-    if ($companyId > 0) {
-        $maintenance = \App\Core\Database::fetchAll(
-            "SELECT DISTINCT u.id, u.name, u.email, u.role, u.secondary_roles
-             FROM company_user cu
-             JOIN users u ON u.id = cu.user_id
-             WHERE cu.company_id = ? AND u.archived_at IS NULL
-               AND (
-                   u.role = 'maintenance'
-                   OR FIND_IN_SET('maintenance', REPLACE(COALESCE(u.secondary_roles, ''), ' ', '')) > 0
-               )",
-            [$companyId]
-        );
-        foreach ($maintenance as $user) {
-            $addUser($user);
-        }
-    }
-
-    // Admins can view all tickets; include if they opted in.
-    foreach (\App\Core\Access::adminIds() as $adminId) {
-        $admin = \App\Core\Database::fetch(
-            "SELECT id, name, email, role, secondary_roles FROM users WHERE id = ? AND archived_at IS NULL",
-            [$adminId]
-        );
-        $addUser($admin);
-    }
-
-    return $recipients;
+/**
+ * Recipients for a ticket-scoped notification.
+ *
+ * @return list<array{id:int,name:string,email:string,role:string,qualifying_role:string}>
+ */
+function ticketNotificationRecipients(int $ticketId, string $event, bool $includeTenants = true, string $channel = 'inapp'): array
+{
+    return notificationRecipients($event, $channel, [
+        'ticket_id' => $ticketId,
+        'include_tenants' => $includeTenants,
+    ]);
 }
 
 /**
@@ -2762,13 +2789,12 @@ function ticketNotificationRecipients(int $ticketId, string $event, bool $includ
  */
 function notifyTicketInApp(int $ticketId, string $event, string $data, ?int $excludeUserId = null, bool $includeTenants = true): void
 {
-    foreach (ticketNotificationRecipients($ticketId, $event, $includeTenants) as $user) {
-        $userId = (int)($user['id'] ?? 0);
+    foreach (ticketNotificationRecipients($ticketId, $event, $includeTenants) as $recipient) {
+        $userId = $recipient['id'];
         if ($excludeUserId !== null && $userId === $excludeUserId) {
             continue;
         }
-        $roleOverride = $user['_notify_role_override'] ?? null;
-        notifyInApp($userId, $event, $data, null, is_string($roleOverride) ? $roleOverride : null);
+        notifyInAppResolved($recipient, $event, $data);
     }
 }
 
@@ -2832,66 +2858,7 @@ function preventiveMaintenanceNextDate(string $baseDate, string $interval): ?str
  */
 function preventiveMaintenanceRecipients(int $propertyId, string $event, string $channel): array
 {
-    $property = \App\Core\Database::fetch(
-        "SELECT id, company_id, property_manager_id, landlord_id FROM properties WHERE id = ? AND archived_at IS NULL",
-        [$propertyId]
-    );
-    if ($property === null) {
-        return [];
-    }
-    $companyId = (int)($property['company_id'] ?? 0);
-    $users = \App\Core\Database::fetchAll(
-        "SELECT id, name, email, role, secondary_roles FROM users WHERE archived_at IS NULL"
-    );
-
-    $recipients = [];
-    foreach ($users as $user) {
-        $uid = (int)($user['id'] ?? 0);
-        if ($uid <= 0 || is_tenant_only_user($user)) {
-            continue;
-        }
-
-        $canAccessProperty = user_can_access_property($user, $property);
-        $qualifyingRoles = [];
-        foreach (notificationEventAllowedRoles('preventive_maintenance_scheduled') as $qualifyingRole) {
-            if ($canAccessProperty && has_role($user, $qualifyingRole)) {
-                $qualifyingRoles[] = $qualifyingRole;
-            }
-        }
-        // Admins with explicit landlord/admin role do not get this by default unless configured,
-        // but if they also have PM/maintenance secondary role they qualify via those roles.
-        // A direct admin/landlord default is not part of this event's defaults.
-
-        if ($qualifyingRoles === []) {
-            continue;
-        }
-
-        $allowed = false;
-        $qualifyingRole = $qualifyingRoles[0];
-        foreach ($qualifyingRoles as $role) {
-            $roleAllowed = $channel === 'email'
-                ? shouldNotifyEmail($event, $role)
-                : shouldNotifyInApp($event, $role);
-            if ($roleAllowed) {
-                $allowed = true;
-                $qualifyingRole = $role;
-                break;
-            }
-        }
-        if (!$allowed) {
-            continue;
-        }
-
-        $recipients[$uid] = [
-            'id' => $uid,
-            'name' => (string)($user['name'] ?? ''),
-            'email' => (string)($user['email'] ?? ''),
-            'role' => (string)($user['role'] ?? ''),
-            'qualifying_role' => $qualifyingRole,
-        ];
-    }
-
-    return array_values($recipients);
+    return notificationRecipients($event, $channel, ['property_id' => $propertyId]);
 }
 
 function site_url(): string

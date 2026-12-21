@@ -19,141 +19,11 @@
         </div>
 
         <?php
-        $permissionLabels = [
-            'properties.access' => 'View Properties',
-            'properties.create' => 'Create Properties',
-            'properties.edit' => 'Edit Properties',
-            'properties.archive' => 'Archive Properties',
-            'properties.restore' => 'Restore Properties',
-            'properties.delete' => 'Delete Properties',
-            'photos.create' => 'Upload Photos',
-            'photos.edit' => 'Edit Photos',
-            'photos.download' => 'Download Photos',
-            'photos.delete' => 'Delete Photos',
-            'tenants.access' => 'View Tenants',
-            'tenants.create' => 'Create Tenants',
-            'tenants.edit' => 'Edit Tenants',
-            'tenants.archive' => 'Archive Tenants',
-            'tenants.restore' => 'Restore Tenants',
-            'tenants.delete' => 'Delete Tenants',
-            'leases.access' => 'View Documents',
-            'leases.create' => 'Create Documents',
-            'leases.archive' => 'Archive Documents',
-            'leases.restore' => 'Restore Documents',
-            'leases.delete' => 'Delete Documents',
-            'documents.download' => 'Download Documents',
-            'tickets.access' => 'View Tickets',
-            'tickets.create' => 'Create Tickets',
-            'tickets.assign' => 'Assign Tickets',
-            'tickets.update_status' => 'Update Ticket Status',
-            'tickets.archive' => 'Archive Tickets',
-            'tickets.restore' => 'Restore Tickets',
-            'tickets.delete' => 'Delete Tickets',
-            'tickets.comment' => 'Comment on Tickets',
-            'tickets.internal_comment' => 'Internal Comments on Tickets',
-            'tickets.upload_photos' => 'Upload Photos/Documents to Tickets',
-            'tickets.download_photos' => 'Download Photos/Documents from Tickets',
-            'staff.access' => 'View Staff',
-            'staff.create' => 'Create Staff',
-            'staff.edit' => 'Edit Staff',
-            'staff.archive' => 'Archive Staff',
-            'staff.restore' => 'Restore Staff',
-            'staff.delete' => 'Delete Staff',
-            'resources.access' => 'View Resources',
-            'resources.create' => 'Create Resources',
-            'resources.edit' => 'Edit Resources',
-            'resources.delete' => 'Delete Resources',
-            'calendar.access' => 'View Calendar',
-            'preventive_maintenance.access' => 'View Preventive Maintenance',
-            'preventive_maintenance.create' => 'Create Preventive Maintenance',
-            'preventive_maintenance.edit' => 'Edit Preventive Maintenance',
-            'preventive_maintenance.service_update' => 'Update Preventive Maintenance',
-            'preventive_maintenance.archive' => 'Archive Preventive Maintenance',
-            'preventive_maintenance.restore' => 'Restore Preventive Maintenance',
-            'preventive_maintenance.delete' => 'Delete Preventive Maintenance',
-            'ai_assistant.access' => 'Use AI Assistant',
-            'rents.access' => 'View Rents',
-            'rents.payments.create' => 'Add Payments',
-            'rents.payments.edit' => 'Edit Payments',
-            'rents.payments.archive' => 'Archive Payments',
-            'rents.payments.restore' => 'Restore Payments',
-            'applications.view' => 'View Applications',
-            'applications.edit' => 'Edit Applications',
-            'applications.archive' => 'Archive Applications',
-            'applications.restore' => 'Restore Applications',
-            'applications.delete' => 'Delete Applications',
-            'guest_chats.access' => 'View Guest Chats',
-            'guest_chats.archive' => 'Archive Guest Chats',
-            'guest_chats.restore' => 'Restore Guest Chats',
-            'guest_chats.delete' => 'Delete Guest Chats',
-            'dnr.access' => 'View DNR List',
-            'dnr.create' => 'Add DNR Entry',
-            'dnr.edit' => 'Edit DNR Entry',
-            'dnr.delete' => 'Delete DNR Entry',
-            'dnr.view_id' => 'View/Download ID',
-            'dnr.view_comments' => 'View Comments',
-        ];
-
-        $groupOverrides = [
-            'documents' => 'leases',
-        ];
-
-        $groupLabels = [
-            'ai_assistant' => 'AI Assistant',
-            'guest_chats' => 'Guest Chats',
-            'preventive_maintenance' => 'Preventive Maintenance',
-            'dnr' => 'Do Not Rent List',
-        ];
-
-        $hiddenTenantPerms = [
-            'properties.access', 'properties.create', 'properties.edit', 'properties.archive', 'properties.restore', 'properties.delete',
-            'photos.create', 'photos.edit', 'photos.download', 'photos.delete',
-            'tenants.create', 'tenants.edit', 'tenants.archive', 'tenants.restore', 'tenants.delete',
-            'leases.create', 'leases.archive', 'leases.restore', 'leases.delete',
-            'tickets.archive', 'tickets.restore', 'tickets.delete', 'tickets.internal_comment',
-            'staff.access', 'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
-            'resources.create', 'resources.edit', 'resources.delete',
-            'calendar.access',
-            'preventive_maintenance.access', 'preventive_maintenance.create', 'preventive_maintenance.edit', 'preventive_maintenance.service_update', 'preventive_maintenance.archive', 'preventive_maintenance.restore', 'preventive_maintenance.delete',
-            'ai_assistant.access',
-            'rents.payments.create',
-            'rents.payments.edit',
-            'rents.payments.archive',
-            'rents.payments.restore',
-            'applications.view',
-            'applications.edit',
-            'applications.archive',
-            'applications.restore',
-            'applications.delete',
-            'guest_chats.access',
-            'guest_chats.archive',
-            'guest_chats.restore',
-            'guest_chats.delete',
-            'dnr.access',
-            'dnr.create',
-            'dnr.edit',
-            'dnr.delete',
-            'dnr.view_id',
-            'dnr.view_comments',
-        ];
-
-        $hiddenMaintenancePerms = [
-            'staff.create',
-            'staff.edit',
-            'staff.archive',
-            'staff.restore',
-            'staff.delete',
-            'properties.delete',
-            'tenants.delete',
-            'leases.delete',
-            'rents.access',
-            'rents.payments.create',
-            'rents.payments.edit',
-            'rents.payments.archive',
-            'rents.payments.restore',
-            'applications.delete',
-            'guest_chats.delete',
-        ];
+        $permissionLabels = \App\Core\Permissions::labels();
+        $groupOverrides = \App\Core\Permissions::groupOverrides();
+        $groupLabels = \App\Core\Permissions::groupLabels();
+        $hiddenTenantPerms = \App\Core\Permissions::hiddenForRole('tenant');
+        $hiddenMaintenancePerms = \App\Core\Permissions::hiddenForRole('maintenance');
 
         $scopeProperty = __('Property managers only see properties they manage. Landlords only see their own properties. Maintenance sees all properties. Tenants only see properties they currently rent.');
         $scopePropertyStaff = __('Property managers are limited to properties they manage. Landlords are limited to their own properties. Maintenance can access all properties.');
@@ -239,13 +109,7 @@
             'dnr.view_comments' => __('Controls visibility of comments on Do Not Rent entries. Staff only; tenants never have access.'),
         ];
 
-        $groups = [];
-        foreach (array_keys($permissionLabels) as $p) {
-            $parts = explode('.', $p, 2);
-            $group = $parts[0] ?? '';
-            $group = $groupOverrides[$group] ?? $group;
-            $groups[$group][] = $p;
-        }
+        $groups = \App\Core\Permissions::groups();
 
         function permColor(string $perm): string
         {
@@ -319,7 +183,7 @@
                             <tr class="hover:bg-gray-50 <?= $isDefault ? 'opacity-60' : '' ?>">
                                 <td class="py-1.5 pr-4 <?= permColor($perm) ?>">
                                     <span class="inline-flex items-center gap-1">
-                                        <span><?= h($label) ?></span>
+                                        <span><?= h(__($label)) ?></span>
                                         <?php if (!empty($permissionCriteria[$perm])): ?>
                                             <span class="inline-flex text-gray-400 hover:text-gray-600 dark:text-slate-500 dark:hover:text-slate-300 cursor-help shrink-0" tabindex="0" data-tooltip="<?= h($permissionCriteria[$perm]) ?>" aria-label="<?= h(__('More info')) ?>">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

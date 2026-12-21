@@ -30,7 +30,21 @@
                     <option value="730" <?= $retention === '730' ? 'selected' : '' ?>><?= __('2 years') ?></option>
                     <option value="0" <?= $retention === '0' ? 'selected' : '' ?>><?= __('Keep forever') ?></option>
                 </select>
-                <p class="text-xs text-gray-500 mt-1"><?= __('Activity log entries older than this are deleted automatically. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.') ?></p>
+                <p class="text-xs text-gray-500 mt-1"><?= __('Activity log entries older than this are archived automatically. Archived entries are hidden by default but can still be included for review. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.') ?></p>
+            </div>
+
+            <div class="mb-4">
+                <label for="guest_chat_retention_days" class="block text-sm font-medium text-gray-700 mb-2"><?= __('Guest chat retention') ?></label>
+                <select id="guest_chat_retention_days" name="guest_chat_retention_days" class="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <?php $guestRetention = (string)($guestChatRetentionDays ?? '365'); ?>
+                    <option value="30" <?= $guestRetention === '30' ? 'selected' : '' ?>><?= __('30 days') ?></option>
+                    <option value="90" <?= $guestRetention === '90' ? 'selected' : '' ?>><?= __('90 days') ?></option>
+                    <option value="180" <?= $guestRetention === '180' ? 'selected' : '' ?>><?= __('180 days') ?></option>
+                    <option value="365" <?= $guestRetention === '365' ? 'selected' : '' ?>><?= __('1 year') ?></option>
+                    <option value="730" <?= $guestRetention === '730' ? 'selected' : '' ?>><?= __('2 years') ?></option>
+                    <option value="0" <?= $guestRetention === '0' ? 'selected' : '' ?>><?= __('Keep forever') ?></option>
+                </select>
+                <p class="text-xs text-gray-500 mt-1"><?= __('Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.') ?></p>
             </div>
 
             <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 font-medium"><?= __('Save') ?></button>
@@ -47,6 +61,7 @@
                 <input type="hidden" name="user_id" value="<?= h($_GET['user_id'] ?? '') ?>">
                 <input type="hidden" name="from_date" value="<?= h($_GET['from_date'] ?? '') ?>">
                 <input type="hidden" name="to_date" value="<?= h($_GET['to_date'] ?? '') ?>">
+                <input type="hidden" name="include_archived" value="<?= !empty($includeArchivedLogs) ? '1' : '0' ?>">
                 <button type="submit" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span><?= __('Download') ?></span>
@@ -85,6 +100,12 @@
                     <label class="block text-xs text-gray-500 mb-1"><?= __('To') ?></label>
                     <input type="date" name="to_date" value="<?= h($_GET['to_date'] ?? '') ?>" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500">
                 </div>
+                <div class="flex items-center gap-2 pb-1">
+                    <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="include_archived" value="1" <?= !empty($includeArchivedLogs) ? 'checked' : '' ?> class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span><?= __('Include archived') ?></span>
+                    </label>
+                </div>
                 <div class="flex gap-1">
                     <button type="submit" class="bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-300"><?= __('Filter') ?></button>
                     <a href="/settings?tab=logging" class="bg-gray-100 text-gray-500 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-200 inline-flex items-center"><?= __('Clear') ?></a>
@@ -102,7 +123,8 @@
                             <th class="py-2 pr-3 font-medium"><?= __('Time') ?></th>
                             <th class="py-2 pr-3 font-medium"><?= __('User') ?></th>
                             <th class="py-2 pr-3 font-medium"><?= __('Action') ?></th>
-                            <th class="py-2 font-medium"><?= __('Description') ?></th>
+                            <th class="py-2 pr-3 font-medium"><?= __('Description') ?></th>
+                            <th class="py-2 font-medium"><?= __('Status') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -111,7 +133,14 @@
                                 <td class="py-2 pr-3 text-gray-500 whitespace-nowrap"><?= h($log['created_at']) ?></td>
                                 <td class="py-2 pr-3 whitespace-nowrap"><?= h($log['user_name']) ?></td>
                                 <td class="py-2 pr-3"><code class="bg-gray-100 px-1.5 py-0.5 rounded text-xs"><?= h($log['action']) ?></code></td>
-                                <td class="py-2 text-gray-700 max-w-xs truncate"><?= h($log['description']) ?></td>
+                                <td class="py-2 pr-3 text-gray-700 max-w-xs truncate"><?= h($log['description']) ?></td>
+                                <td class="py-2 whitespace-nowrap">
+                                    <?php if (!empty($log['archived_at'])): ?>
+                                        <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700"><?= __('Archived') ?></span>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-400"><?= __('Active') ?></span>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -119,7 +148,7 @@
             </div>
 
             <?php if ($totalPages > 1):
-                $qsBase = 'tab=logging&action_filter=' . urlencode($_GET['action_filter'] ?? '') . '&user_id=' . urlencode($_GET['user_id'] ?? '') . '&from_date=' . urlencode($_GET['from_date'] ?? '') . '&to_date=' . urlencode($_GET['to_date'] ?? '');
+                $qsBase = 'tab=logging&action_filter=' . urlencode($_GET['action_filter'] ?? '') . '&user_id=' . urlencode($_GET['user_id'] ?? '') . '&from_date=' . urlencode($_GET['from_date'] ?? '') . '&to_date=' . urlencode($_GET['to_date'] ?? '') . '&include_archived=' . (!empty($includeArchivedLogs) ? '1' : '0');
             ?>
             <div class="flex items-center justify-between mt-4">
                 <p class="text-xs text-gray-500">

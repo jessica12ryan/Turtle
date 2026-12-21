@@ -548,8 +548,7 @@ class GuestChat
         $propertyId = (int) $chat['property_id'];
 
         foreach (propertyNotificationRecipients($propertyId, $event, 'inapp') as $user) {
-            $roleOverride = $user['_notify_role_override'] ?? 'property_manager';
-            \notifyInApp((int) $user['id'], $event, $data, 'guest_chat', is_string($roleOverride) ? $roleOverride : 'property_manager');
+            \notifyInAppResolved($user, $event, $data, 'guest_chat');
         }
 
         $subject = $event === 'guest_chat_reply'

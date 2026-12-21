@@ -602,12 +602,11 @@ class TicketController
             $event = 'ticket_internal_comment';
             $data = 'New internal comment on ticket: ' . $ticket['subject'];
             foreach (ticketNotificationRecipients($id, $event, false) as $recipient) {
-                $recipientId = (int) ($recipient['id'] ?? 0);
+                $recipientId = $recipient['id'];
                 if ($recipientId <= 0 || $recipientId === $actorId) {
                     continue;
                 }
-                $roleOverride = is_string($recipient['_notify_role_override'] ?? null) ? $recipient['_notify_role_override'] : null;
-                notifyInApp($recipientId, $event, $data, null, $roleOverride);
+                notifyInAppResolved($recipient, $event, $data);
             }
             $this->notifyTicketEmails(
                 $id,
@@ -734,31 +733,13 @@ class TicketController
         ?int $excludeUserId = null,
         bool $includeTenants = true
     ): void {
-        foreach (ticketNotificationRecipients($ticketId, $event, $includeTenants) as $recipient) {
-            $recipientId = (int) ($recipient['id'] ?? 0);
+        foreach (ticketNotificationRecipients($ticketId, $event, $includeTenants, 'email') as $recipient) {
+            $recipientId = $recipient['id'];
             if ($recipientId <= 0 || ($excludeUserId !== null && $recipientId === $excludeUserId)) {
                 continue;
             }
 
-            $roleOverride = is_string($recipient['_notify_role_override'] ?? null)
-                ? $recipient['_notify_role_override']
-                : null;
-            $allowed = false;
-            if ($roleOverride !== null && shouldNotifyEmail($event, $roleOverride)) {
-                $allowed = true;
-            } else {
-                foreach (effective_roles($recipient) as $role) {
-                    if (shouldNotifyEmail($event, $role)) {
-                        $allowed = true;
-                        break;
-                    }
-                }
-            }
-            if (!$allowed) {
-                continue;
-            }
-
-            $email = (string) ($recipient['email'] ?? '');
+            $email = $recipient['email'];
             if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                 continue;
             }
@@ -767,7 +748,7 @@ class TicketController
                 Mailer::sendTemplate(
                     $email,
                     $subject,
-                    'Hello ' . h((string) ($recipient['name'] ?? 'User')) . ',',
+                    'Hello ' . h($recipient['name'] !== '' ? $recipient['name'] : 'User') . ',',
                     $body,
                     \site_url() . '/tickets/' . $ticketId,
                     'View Ticket'

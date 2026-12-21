@@ -123,8 +123,7 @@ class ApplicationController
         $url = site_url() . '/applications/' . $applicationId;
 
         foreach (propertyNotificationRecipients($propertyId, 'new_application', 'inapp') as $user) {
-            $roleOverride = $user['_notify_role_override'] ?? 'property_manager';
-            notifyInApp((int) $user['id'], 'new_application', $data, 'application', is_string($roleOverride) ? $roleOverride : 'property_manager');
+            notifyInAppResolved($user, 'new_application', $data, 'application');
         }
         foreach (propertyNotificationRecipients($propertyId, 'new_application', 'email') as $user) {
             try {

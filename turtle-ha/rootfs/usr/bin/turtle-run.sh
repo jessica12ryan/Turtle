@@ -412,11 +412,21 @@ git config --global --add safe.directory "${TURTLE_DIR}" 2>/dev/null || true
 _cleanup() {
     bashio::log.info "Shutting down..."
     kill -TERM "${APACHE_PID}" 2>/dev/null || true
+    kill -TERM "${JOBS_PID}" 2>/dev/null || true
     mysqladmin --socket=/tmp/mysql.sock shutdown 2>/dev/null || true
     wait
     bashio::log.info "Shutdown complete."
 }
 trap '_cleanup' SIGTERM SIGHUP
+
+# ── Start scheduled jobs worker ───────────────────────────────────────────────
+(
+  while true; do
+    php "${TURTLE_DIR}/scripts/run-jobs.php" --once >> "${DATA_DIR}/logs/jobs.log" 2>&1 || true
+    sleep 60
+  done
+) &
+JOBS_PID=$!
 
 # ── Start Apache ──────────────────────────────────────────────────────────────
 bashio::log.info "Turtle is ready at port 80"

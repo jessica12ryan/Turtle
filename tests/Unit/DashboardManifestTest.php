@@ -20,12 +20,7 @@ final class DashboardManifestTest extends TestCase
     /** @return list<string> */
     private function permissionKeys(): array
     {
-        $src = file_get_contents(dirname(__DIR__, 2) . '/www/Views/settings/partials/permissions.php');
-        self::assertIsString($src);
-        preg_match('/\$permissionLabels\s*=\s*\[(.*?)\];/s', $src, $m);
-        self::assertNotEmpty($m[1] ?? '', 'permissionLabels not found');
-        preg_match_all("/'([^']+)'\s*=>/", $m[1], $k);
-        return $k[1];
+        return \App\Core\Permissions::all();
     }
 
     /**
@@ -33,16 +28,10 @@ final class DashboardManifestTest extends TestCase
      */
     private function hiddenPermsByRole(): array
     {
-        $src = file_get_contents(dirname(__DIR__, 2) . '/www/Views/settings/partials/permissions.php');
-        self::assertIsString($src);
-        $out = [];
-        foreach (['hiddenTenantPerms' => 'tenant', 'hiddenMaintenancePerms' => 'maintenance'] as $var => $role) {
-            preg_match('/\$' . $var . '\s*=\s*\[(.*?)\];/s', $src, $m);
-            self::assertNotEmpty($m[1] ?? '', $var . ' not found');
-            preg_match_all("/'([^']+)'/", $m[1], $k);
-            $out[$role] = $k[1];
-        }
-        return $out;
+        return [
+            'tenant' => \App\Core\Permissions::hiddenForRole('tenant'),
+            'maintenance' => \App\Core\Permissions::hiddenForRole('maintenance'),
+        ];
     }
 
     public function testPermissionMatrixCoversAllPermissionsForEachRole(): void

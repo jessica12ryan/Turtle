@@ -4,38 +4,123 @@ import path from 'node:path';
 
 const root = process.cwd();
 const args = process.argv.slice(2);
-const getArg = (name, def) => {
-  const i = args.indexOf(name);
-  return i >= 0 && args[i + 1] ? args[i + 1] : def;
-};
 
-const manifestPath = path.resolve(root, getArg('--manifest', 'e2e/dashboard/scope.manifest.json'));
-const playwrightPath = path.resolve(root, getArg('--playwright', 'e2e/test-results/results.json'));
-const a11yPath = path.resolve(root, getArg('--a11y', 'e2e/test-results/a11y-warnings.json'));
-const outDir = path.resolve(root, getArg('--out', 'docs/test-dashboard'));
-const historyPath = path.resolve(outDir, 'history.json');
-const phpunitJunitPath = path.resolve(root, getArg('--phpunit-junit', 'test-results/phpunit-junit.xml'));
-const phpCoveragePath = path.resolve(root, getArg('--php-coverage', 'coverage/coverage-summary.json'));
-const phpCloverPath = path.resolve(root, getArg('--php-clover', 'coverage/clover.xml'));
-const permissionsDefaultPath = path.resolve(root, getArg('--permissions-default', 'e2e/test-results/permissions-default.json'));
-const permissionsCustomPath = path.resolve(root, getArg('--permissions-custom', 'e2e/test-results/permissions-custom.json'));
-const permissionsStatusPath = path.resolve(outDir, 'permissions-status.json');
-const playwrightReportDir = path.resolve(root, getArg('--playwright-report-dir', 'e2e/playwright-report'));
-const coverageHtmlDir = path.resolve(root, getArg('--coverage-html-dir', 'coverage/html'));
-const maxHistory = Number(getArg('--max-history', '30'));
+const ALLOWED_ARGS = new Map([
+  ['--manifest', 'e2e/dashboard/scope.manifest.json'],
+  ['--playwright', 'e2e/test-results/results.json'],
+  ['--a11y', 'e2e/test-results/a11y-warnings.json'],
+  ['--out', 'docs/test-dashboard'],
+  ['--phpunit-junit', 'test-results/phpunit-junit.xml'],
+  ['--php-coverage', 'coverage/coverage-summary.json'],
+  ['--php-clover', 'coverage/clover.xml'],
+  ['--permissions-default', 'e2e/test-results/permissions-default.json'],
+  ['--permissions-custom', 'e2e/test-results/permissions-custom.json'],
+  ['--playwright-report-dir', 'e2e/playwright-report'],
+  ['--coverage-html-dir', 'coverage/html'],
+  ['--max-history', '30'],
+  ['--allow-missing-playwright', '0'],
+]);
 
-function readJson(p) {
-  if (!fs.existsSync(p)) return null;
-  return JSON.parse(fs.readFileSync(p, 'utf8'));
+function fail(msg) {
+  console.error(`[dashboard] ${msg}`);
+  process.exit(1);
 }
 
-function readText(p) {
+function getArg(name) {
+  if (!ALLOWED_ARGS.has(name)) fail(`Unknown argument: ${name}`);
+  const i = args.indexOf(name);
+  if (i < 0) return ALLOWED_ARGS.get(name);
+  const value = args[i + 1];
+  if (value == null || value.startsWith('--')) fail(`Missing value for ${name}`);
+  return value;
+}
+
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (!arg.startsWith('--')) fail(`Unexpected positional argument: ${arg}`);
+  if (!ALLOWED_ARGS.has(arg)) fail(`Unknown argument: ${arg}`);
+  i++; // consume value
+  if (i >= args.length || args[i].startsWith('--')) fail(`Missing value for ${arg}`);
+}
+
+function resolvePath(relOrAbs, label, { mustBeInRoot = false } = {}) {
+  const resolved = path.resolve(root, relOrAbs);
+  if (mustBeInRoot && !path.isAbsolute(relOrAbs)) {
+    const rel = path.relative(root, resolved);
+    const inRoot = rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..');
+    if (!inRoot) fail(`${label} resolves outside repository: ${relOrAbs}`);
+  }
+  if (mustBeInRoot && path.isAbsolute(relOrAbs)) {
+    // allow explicit absolute paths (used by CI/tests) but block obvious traversal tokens
+    const normalized = path.normalize(relOrAbs);
+    if (normalized.includes(`..${path.sep}`)) fail(`${label} contains path traversal: ${relOrAbs}`);
+  }
+  return resolved;
+}
+
+const maxHistoryRaw = getArg('--max-history');
+const maxHistory = Number(maxHistoryRaw);
+if (!Number.isInteger(maxHistory) || maxHistory < 1 || maxHistory > 200) {
+  fail(`--max-history must be an integer between 1 and 200`);
+}
+const allowMissingPlaywright = getArg('--allow-missing-playwright') === '1';
+
+const manifestPath = resolvePath(getArg('--manifest'), 'manifest');
+const outDir = resolvePath(getArg('--out'), 'out', { mustBeInRoot: true });
+const playwrightPath = resolvePath(getArg('--playwright'), 'playwright');
+const a11yPath = resolvePath(getArg('--a11y'), 'a11y');
+const historyPath = path.resolve(outDir, 'history.json');
+const phpunitJunitPath = resolvePath(getArg('--phpunit-junit'), 'phpunit-junit');
+const phpCoveragePath = resolvePath(getArg('--php-coverage'), 'php-coverage');
+const phpCloverPath = resolvePath(getArg('--php-clover'), 'php-clover');
+const permissionsDefaultPath = resolvePath(getArg('--permissions-default'), 'permissions-default');
+const permissionsCustomPath = resolvePath(getArg('--permissions-custom'), 'permissions-custom');
+const permissionsStatusPath = path.resolve(outDir, 'permissions-status.json');
+const playwrightReportDir = resolvePath(getArg('--playwright-report-dir'), 'playwright-report-dir');
+const coverageHtmlDir = resolvePath(getArg('--coverage-html-dir'), 'coverage-html-dir');
+const MAX_JSON_BYTES = 5 * 1024 * 1024;
+const MAX_TEXT_BYTES = 10 * 1024 * 1024;
+
+function readJson(p, { required = false, maxBytes = MAX_JSON_BYTES, label = p } = {}) {
+  if (!fs.existsSync(p)) {
+    if (required) fail(`Required JSON file missing: ${label}`);
+    return null;
+  }
+  const stat = fs.statSync(p);
+  if (stat.size > maxBytes) fail(`JSON file too large (${stat.size} bytes): ${label}`);
+  const data = JSON.parse(fs.readFileSync(p, 'utf8'));
+  return data;
+}
+
+function readText(p, { maxBytes = MAX_TEXT_BYTES } = {}) {
   if (!fs.existsSync(p)) return null;
+  const stat = fs.statSync(p);
+  if (stat.size > maxBytes) fail(`Text file too large (${stat.size} bytes): ${p}`);
   return fs.readFileSync(p, 'utf8');
+}
+
+function writeJsonAtomic(p, value) {
+  const tmp = `${p}.tmp-${process.pid}-${Date.now()}`;
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2));
+  fs.renameSync(tmp, p);
+}
+
+function writeTextAtomic(p, value) {
+  const tmp = `${p}.tmp-${process.pid}-${Date.now()}`;
+  fs.writeFileSync(tmp, value);
+  fs.renameSync(tmp, p);
 }
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function asString(v, fallback = '') {
+  return typeof v === 'string' ? v : fallback;
+}
+
+function asArray(v) {
+  return Array.isArray(v) ? v : [];
 }
 
 function walkSuite(suite, out = []) {
@@ -51,7 +136,7 @@ function specFile(spec) {
 }
 
 function collectPlaywright(report) {
-  if (!report) return { stats: { passed:0, failed:0, skipped:0, flaky:0, total:0, durationMs:0 }, specs: [], byFile: new Map(), tests: [], rawStats: {} };
+  if (!report || typeof report !== 'object') return { stats: { passed:0, failed:0, skipped:0, flaky:0, total:0, durationMs:0 }, specs: [], byFile: new Map(), tests: [], rawStats: {} };
   const specs = [];
   for (const suite of report.suites || []) walkSuite(suite, specs);
   const byFile = new Map();
@@ -422,17 +507,32 @@ function aggregateFiles(files, byFile) {
   return agg;
 }
 
-const manifest = readJson(manifestPath);
-if (!manifest) { console.error(`Manifest not found: ${manifestPath}`); process.exit(1); }
-const playwright = collectPlaywright(readJson(playwrightPath));
-const a11yWarnings = Array.isArray(readJson(a11yPath)) ? readJson(a11yPath) : [];
+const manifest = readJson(manifestPath, { required: true, label: 'manifest' });
+if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) fail('Manifest must be a JSON object.');
+if (!Array.isArray(manifest.areas) || !Array.isArray(manifest.personas)) fail('Manifest must contain areas[] and personas[].');
+if (!manifest.notifications || typeof manifest.notifications !== 'object') fail('Manifest must contain notifications object.');
+
+const playwrightReport = readJson(playwrightPath, { required: !allowMissingPlaywright, label: 'playwright report' });
+let playwright;
+if (!playwrightReport) {
+  playwright = collectPlaywright(null);
+} else {
+  if (typeof playwrightReport !== 'object' || Array.isArray(playwrightReport) || !Array.isArray(playwrightReport.suites)) {
+    fail('Playwright report must be a JSON object containing suites[].');
+  }
+  playwright = collectPlaywright(playwrightReport);
+}
+const a11yWarningsRaw = readJson(a11yPath);
+const a11yWarnings = Array.isArray(a11yWarningsRaw) ? a11yWarningsRaw.slice(0, 500) : [];
 const phpunit = parsePhpunitJunit(readText(phpunitJunitPath));
 const phpCoverage = readPhpCoverage(readJson(phpCoveragePath)) || parseClover(readText(phpCloverPath));
 
 function collectPlaywrightReport(p) {
   if (!p || !fs.existsSync(p)) return null;
   try {
-    const report = collectPlaywright(readJson(p));
+    const raw = readJson(p, { label: p });
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.suites)) return null;
+    const report = collectPlaywright(raw);
     if (!report || !report.stats || report.stats.total === 0) return null;
     return report;
   } catch { return null; }
@@ -505,7 +605,7 @@ function copyDirIfExists(src, dest) {
 }
 
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(permissionsStatusPath, JSON.stringify(permissionsRuns, null, 2));
+writeJsonAtomic(permissionsStatusPath, permissionsRuns);
 // Copy logo for static dashboard
 for (const logo of ['logo-icon.svg', 'logo.svg']) {
   const src = path.resolve(root, 'www/assets', logo);
@@ -523,7 +623,7 @@ const last = history[history.length - 1];
 if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEntry.generatedAt || last.playwright.total !== historyEntry.playwright.total) {
   history.push(historyEntry);
   if (history.length > maxHistory) history = history.slice(-maxHistory);
-  fs.writeFileSync(historyPath, JSON.stringify(history, null, 2));
+  writeJsonAtomic(historyPath, history);
 }
 const lastGreen = [...history].reverse().find(r => r.overallStatus === 'passed');
 const passFailHistory = history.filter(r => r.overallStatus === 'passed' || r.overallStatus === 'failed');
@@ -535,7 +635,7 @@ const stability = {
 };
 summary.lastGreenAt = lastGreen?.generatedAt || null;
 summary.stability = stability;
-fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(summary, null, 2));
+writeJsonAtomic(path.join(outDir, 'latest.json'), summary);
 
 const areaRows = (manifest.areas || []).map(area => {
   const st = statusForFiles(area.specs || [], playwright.byFile);
@@ -561,7 +661,7 @@ const permissions = (manifest.permissions && typeof manifest.permissions === 'ob
   : ((manifest.visibility && typeof manifest.visibility === 'object') ? manifest.visibility : {});
 const permissionStats = Object.fromEntries(permissionRoles.map(r => [r.key, notificationStats(permissions[r.key] || [], phpunit, verificationPlaywright)]));
 const permissionsTotal = notificationStats(permissionRoles.flatMap(r => permissions[r.key] || []), phpunit, verificationPlaywright);
-const manifestWarnings = collectManifestWarnings(manifest);
+const manifestWarnings = collectManifestWarnings(manifest).slice(0, 100);
 
 const personaCards = (manifest.personas || []).map(p => {
   const st = statusForFiles(p.specs || [], playwright.byFile);
@@ -1427,8 +1527,8 @@ const html = `<!doctype html>
 </footer>
 </body>
 </html>`;
-fs.writeFileSync(path.join(outDir, 'index.html'), html);
-fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
+writeTextAtomic(path.join(outDir, 'index.html'), html);
+writeTextAtomic(path.join(outDir, '.nojekyll'), '');
 console.log(`Dashboard written to ${path.join(outDir, 'index.html')}`);
 console.log(`  Playwright: ${playwright.stats.passed}/${playwright.stats.total} passed, ${playwright.stats.failed} failed, ${playwright.stats.skipped} skipped`);
 console.log(`  Areas covered: ${coveredAreas}/${totalAreas}`);

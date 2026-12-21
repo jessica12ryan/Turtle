@@ -255,6 +255,13 @@ run_sql "SET @doc_fk = (SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUM
 # AI assistant conversations (per-user; capped JSON messages)
 run_sql "CREATE TABLE IF NOT EXISTS ai_conversations (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, title VARCHAR(255) NOT NULL DEFAULT '', messages TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE, INDEX idx_ai_conversations_user (user_id, updated_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
+
+# Retention/archive markers (automatic retention is archive-only except notifications).
+run_sql "ALTER TABLE activity_logs ADD COLUMN archived_at TIMESTAMP NULL DEFAULT NULL;"
+run_sql "CREATE INDEX idx_activity_archived ON activity_logs (archived_at);"
+run_sql "ALTER TABLE guest_chats ADD COLUMN retention_archived_at TIMESTAMP NULL DEFAULT NULL;"
+run_sql "CREATE INDEX idx_guest_chat_retention_archived ON guest_chats (retention_archived_at);"
+
 # Update version
 APP_VER=$( (git -c safe.directory="$REPO_DIR" -C "$REPO_DIR" describe --tags 2>/dev/null || git -c safe.directory="$REPO_DIR" -C "$REPO_DIR" log --oneline -1 --format=%h 2>/dev/null || echo "0.0.0") | sed 's/^v//' )
 run_sql "INSERT INTO settings (\`key\`, \`value\`) VALUES ('app_version', '${APP_VER}') ON DUPLICATE KEY UPDATE \`value\` = '${APP_VER}';"

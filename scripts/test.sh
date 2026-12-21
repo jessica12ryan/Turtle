@@ -53,18 +53,29 @@ run_e2e() {
     cleanup
     local e2e_status=0
     docker compose -f docker-compose.e2e.yml run --rm playwright || e2e_status=$?
-    build_dashboard || true
+    build_dashboard e2e
     cleanup
     return $e2e_status
 }
 
 build_dashboard() {
+    local mode="${1:-auto}"
     echo "==> Building test dashboard"
-    if command -v node >/dev/null 2>&1; then
-        node e2e/dashboard/build-dashboard.mjs             --manifest e2e/dashboard/scope.manifest.json             --playwright e2e/test-results/results.json             --phpunit-junit test-results/phpunit-junit.xml             --php-clover coverage/clover.xml             --php-coverage coverage/coverage-summary.json             --out docs/test-dashboard
-    else
+    if ! command -v node >/dev/null 2>&1; then
         echo "    (node not found; skipping dashboard build)"
+        return 0
     fi
+
+    local allow_missing_playwright="0"
+    if [ ! -f e2e/test-results/results.json ]; then
+        if [ "$mode" = "e2e" ]; then
+            echo "    Missing required Playwright report: e2e/test-results/results.json" >&2
+            return 1
+        fi
+        allow_missing_playwright="1"
+    fi
+
+    node e2e/dashboard/build-dashboard.mjs             --manifest e2e/dashboard/scope.manifest.json             --playwright e2e/test-results/results.json             --phpunit-junit test-results/phpunit-junit.xml             --php-clover coverage/clover.xml             --php-coverage coverage/coverage-summary.json             --allow-missing-playwright "$allow_missing_playwright"             --out docs/test-dashboard
 }
 
 run_permissions() {
@@ -79,7 +90,7 @@ run_permissions() {
     cleanup
     local status=0
     docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE="$which" playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && PLAYWRIGHT_JSON_OUTPUT_NAME=${out} npx playwright test ${spec} --reporter=line --reporter=json --output=test-results/artifacts-permissions-${which}" || status=$?
-    build_dashboard || true
+    build_dashboard permissions
     cleanup
     return $status
 }

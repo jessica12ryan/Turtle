@@ -65,6 +65,7 @@ jobs:
             --php-coverage coverage/coverage-summary.json \
             --permissions-default e2e/test-results/permissions-default.json \
             --permissions-custom e2e/test-results/permissions-custom.json \
+            --allow-missing-playwright 1 \
             --out docs/test-dashboard
 
       - name: Upload permissions artifacts

@@ -146,10 +146,17 @@ class SettingsController
             $data['logLevel'] = $row['value'] ?? 'debug';
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'activity_log_retention_days'");
             $data['logRetentionDays'] = $row['value'] ?? '365';
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'guest_chat_retention_days'");
+            $data['guestChatRetentionDays'] = $row['value'] ?? '365';
 
             // Activity logs from DB with pagination and filters
             $conditions = [];
             $params = [];
+
+            $includeArchived = ($_GET['include_archived'] ?? '') === '1';
+            if (!$includeArchived) {
+                $conditions[] = 'archived_at IS NULL';
+            }
 
             if (!empty($_GET['action_filter'])) {
                 $conditions[] = 'action = ?';
@@ -173,6 +180,7 @@ class SettingsController
                 $conditions[] = 'DATE(created_at) <= ?';
                 $params[] = $_GET['to_date'];
             }
+            $data['includeArchivedLogs'] = $includeArchived;
 
             $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
 
@@ -319,6 +327,18 @@ class SettingsController
         $view->render('settings/index', $data);
     }
 
+    /**
+     * Upsert a single settings row. Callers wrap multi-key saves in
+     * Database::transaction() so partial writes cannot stay committed.
+     */
+    private function putSetting(string $key, string $value): void
+    {
+        Database::execute(
+            "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
+            [$key, $value, $value]
+        );
+    }
+
     public function saveGeneral(): void
     {
         if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
@@ -326,25 +346,19 @@ class SettingsController
             redirect('/settings?tab=general');
         }
 
+        $writes = [];
+
         if (isset($_POST['timezone'])) {
             $allowedTz = \DateTimeZone::listIdentifiers();
             $tz = $_POST['timezone'];
             if (!in_array($tz, $allowedTz)) {
                 $tz = 'America/New_York';
             }
-
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('timezone', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$tz, $tz]
-            );
+            $writes['timezone'] = $tz;
         }
 
         if (isset($_POST['ntp_server'])) {
-            $ntpServer = $_POST['ntp_server'] ?: 'time.gov';
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('ntp_server', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$ntpServer, $ntpServer]
-            );
+            $writes['ntp_server'] = $_POST['ntp_server'] ?: 'time.gov';
         }
 
         if (isset($_POST['site_name'])) {
@@ -352,26 +366,19 @@ class SettingsController
             if ($siteName === '') {
                 $siteName = 'Turtle';
             }
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('site_name', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$siteName, $siteName]
-            );
+            $writes['site_name'] = $siteName;
         }
 
         if (isset($_POST['site_url'])) {
-            $siteUrl = trim($_POST['site_url']);
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('site_url', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$siteUrl, $siteUrl]
-            );
+            $writes['site_url'] = trim($_POST['site_url']);
         }
 
+        // File work happens before the transaction; rollback restores/removes it.
+        $newLogoDest = null;
+        $logoBackup = null;
         $keepDefault = !empty($_POST['logo_default']);
         if ($keepDefault) {
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('logo_path', '') ON DUPLICATE KEY UPDATE `value` = ''",
-                []
-            );
+            $writes['logo_path'] = '';
         } elseif (isset($_FILES['logo']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
             $logoSize = (int) ($_FILES['logo']['size'] ?? 0);
             $actualLogoSize = @filesize($_FILES['logo']['tmp_name']);
@@ -392,51 +399,63 @@ class SettingsController
                 mkdir($uploadDir, 0755, true);
             }
             $dest = $uploadDir . $filename;
+            if (file_exists($dest)) {
+                $logoBackup = $dest . '.prev-' . bin2hex(random_bytes(4));
+                @copy($dest, $logoBackup);
+            }
 
             if (store_image_upload($prepared, $dest)) {
-                Database::execute(
-                    "INSERT INTO settings (`key`, `value`) VALUES ('logo_path', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                    ['assets/uploads/logo/' . $filename, 'assets/uploads/logo/' . $filename]
-                );
+                $newLogoDest = $dest;
+                $writes['logo_path'] = 'assets/uploads/logo/' . $filename;
             } else {
+                if ($logoBackup !== null) {
+                    @unlink($logoBackup);
+                }
                 flash('error', __('Failed to upload logo. Check directory permissions.'));
                 redirect('/settings?tab=general');
             }
         }
 
         if (isset($_POST['default_country'])) {
-            $country = $_POST['default_country'] === 'US' ? 'US' : 'CA';
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('default_country', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$country, $country]
-            );
+            $writes['default_country'] = $_POST['default_country'] === 'US' ? 'US' : 'CA';
         }
 
         if (isset($_POST['default_language'])) {
-            $lang = in_array($_POST['default_language'], ['en', 'fr', 'es']) ? $_POST['default_language'] : 'en';
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('default_language', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$lang, $lang]
-            );
+            $writes['default_language'] = in_array($_POST['default_language'], ['en', 'fr', 'es']) ? $_POST['default_language'] : 'en';
         }
 
         if (isset($_POST['openai_api_key'])) {
-            $key = trim($_POST['openai_api_key']);
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('openai_api_key', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$key, $key]
-            );
+            $writes['openai_api_key'] = trim($_POST['openai_api_key']);
         }
 
         // Only the AI form posts openai_api_key; other General forms share this
         // endpoint and must not silently turn the assistant off.
         if (array_key_exists('openai_api_key', $_POST)) {
-            $aiEnabled = !empty($_POST['ai_assistant_enabled']) ? '1' : '0';
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('ai_assistant_enabled', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$aiEnabled, $aiEnabled]
-            );
+            $writes['ai_assistant_enabled'] = !empty($_POST['ai_assistant_enabled']) ? '1' : '0';
         }
+
+        try {
+            Database::transaction(function () use ($writes): void {
+                foreach ($writes as $key => $value) {
+                    $this->putSetting($key, $value);
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($newLogoDest !== null) {
+                @unlink($newLogoDest);
+                if ($logoBackup !== null) {
+                    @rename($logoBackup, $newLogoDest);
+                }
+            }
+            \App\Core\Logger::error('saveGeneral failed: ' . $e->getMessage());
+            flash('error', __('Could not save general settings. Please try again.'));
+            redirect('/settings?tab=general');
+        }
+        if ($logoBackup !== null) {
+            @unlink($logoBackup);
+        }
+        clearSettingCache('timezone');
+        clearSettingCache('default_language');
 
         log_activity('settings.general_saved', __('General settings saved'));
         flash('success', __('General settings saved successfully.'));
@@ -479,11 +498,16 @@ class SettingsController
             }
         }
 
-        foreach ($values as $key => $value) {
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$key, $value, $value]
-            );
+        try {
+            Database::transaction(function () use ($values): void {
+                foreach ($values as $key => $value) {
+                    $this->putSetting($key, $value);
+                }
+            });
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveAiAssistant failed: ' . $e->getMessage());
+            flash('error', __('Could not save AI Assistant settings. Please try again.'));
+            redirect('/settings?tab=ai_assistant');
         }
         clearSettingCache('ai_assistant_enabled');
         clearSettingCache('ai_provider');
@@ -610,13 +634,10 @@ class SettingsController
             redirect('/settings?tab=general');
         }
 
+        $writes = [];
         $keys = ['mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name', 'mail_auth_mode', 'mail_oauth_client_id', 'mail_oauth_email'];
         foreach ($keys as $key) {
-            $value = $_POST[$key] ?? '';
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$key, $value, $value]
-            );
+            $writes[$key] = (string)($_POST[$key] ?? '');
         }
 
         // Never blank out stored OAuth secrets when the form is saved without
@@ -627,10 +648,7 @@ class SettingsController
             if ($value === '') {
                 continue;
             }
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$key, $value, $value]
-            );
+            $writes[$key] = $value;
         }
 
         if (
@@ -638,20 +656,25 @@ class SettingsController
             && trim((string)($_POST['mail_oauth_email'] ?? '')) === ''
             && !empty(trim((string)($_POST['mail_username'] ?? '')))
         ) {
-            Database::execute(
-                "INSERT INTO settings (`key`, `value`) VALUES ('mail_oauth_email', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-                [$_POST['mail_username'], $_POST['mail_username']]
-            );
+            $writes['mail_oauth_email'] = (string)$_POST['mail_username'];
         }
 
         if ($newRefreshToken !== '') {
             // A new refresh token makes any cached access token stale.
-            foreach (['mail_oauth_access_token', 'mail_oauth_expires_at'] as $key) {
-                Database::execute(
-                    "INSERT INTO settings (`key`, `value`) VALUES (?, '') ON DUPLICATE KEY UPDATE `value` = ''",
-                    [$key]
-                );
-            }
+            $writes['mail_oauth_access_token'] = '';
+            $writes['mail_oauth_expires_at'] = '';
+        }
+
+        try {
+            Database::transaction(function () use ($writes): void {
+                foreach ($writes as $key => $value) {
+                    $this->putSetting($key, $value);
+                }
+            });
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveMail failed: ' . $e->getMessage());
+            flash('error', __('Could not save mail settings. Please try again.'));
+            redirect('/settings?tab=general');
         }
 
         log_activity('settings.mail_saved', __('Mail settings saved'));
@@ -1190,23 +1213,20 @@ class SettingsController
         $mode = isset($_POST['permissions_mode']) && is_string($_POST['permissions_mode'])
             ? $_POST['permissions_mode']
             : 'default';
+        if (!\App\Core\Permissions::isValidMode($mode)) {
+            \App\Core\Logger::warning('savePermissions: rejected unknown permissions_mode');
+            $mode = 'default';
+        }
         $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
-        $blockedByRole = [
-            'maintenance' => [
-                'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
-                'properties.delete', 'tenants.delete', 'leases.delete',
-                'rents.access', 'rents.payments.create', 'rents.payments.edit', 'rents.payments.archive', 'rents.payments.restore',
-                'applications.delete', 'guest_chats.delete',
-            ],
-            'tenant' => tenantNeverPermissions(),
-        ];
+        $blockedByRole = \App\Core\Permissions::blockedForRole();
         // Treat missing role entries as an intentional empty selection.
         // (Browsers omit unchecked checkbox groups entirely.)
         $postedPerms = is_array($_POST['perms'] ?? null) ? $_POST['perms'] : [];
-        $tenantAlways = array_fill_keys(tenantAlwaysPermissions(), true);
+        $tenantAlways = array_fill_keys(\App\Core\Permissions::tenantAlways(), true);
+        $rejected = 0;
 
         try {
-            Database::transaction(static function () use ($mode, $roles, $blockedByRole, $postedPerms, $tenantAlways): void {
+            Database::transaction(static function () use ($mode, $roles, $blockedByRole, $postedPerms, $tenantAlways, &$rejected): void {
                 Database::execute(
                     "INSERT INTO settings (`key`, `value`) VALUES ('permissions_mode', ?) ON DUPLICATE KEY UPDATE `value` = ?",
                     [$mode, $mode]
@@ -1223,7 +1243,8 @@ class SettingsController
                         $granted = [];
                     }
                     foreach ($granted as $perm) {
-                        if (!is_string($perm)) {
+                        if (!is_string($perm) || !\App\Core\Permissions::isValid($perm)) {
+                            $rejected++;
                             continue;
                         }
                         // Tenant capabilities that are always granted are implicit and never stored.
@@ -1243,6 +1264,10 @@ class SettingsController
             redirect('/settings?tab=permissions');
         }
 
+        if ($rejected > 0) {
+            \App\Core\Logger::warning('savePermissions: ignored ' . $rejected . ' unknown permission entr' . ($rejected === 1 ? 'y' : 'ies'));
+        }
+
         log_activity('settings.permissions_saved', __('Permissions saved'));
         flash('success', __('Permissions saved successfully.'));
         redirect('/settings?tab=permissions');
@@ -1258,6 +1283,10 @@ class SettingsController
         $mode = isset($_POST['notification_mode']) && is_string($_POST['notification_mode'])
             ? $_POST['notification_mode']
             : 'default';
+        if (!in_array($mode, ['default', 'custom'], true)) {
+            \App\Core\Logger::warning('saveNotifications: rejected unknown notification_mode');
+            $mode = 'default';
+        }
         $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
         $allowedEvents = array_keys(notificationEventLabels());
         $postedEvents = isset($_POST['events']) && is_array($_POST['events']) ? $_POST['events'] : [];
@@ -1292,6 +1321,10 @@ class SettingsController
         $mode = isset($_POST['inapp_mode']) && is_string($_POST['inapp_mode'])
             ? $_POST['inapp_mode']
             : 'default';
+        if (!in_array($mode, ['default', 'custom'], true)) {
+            \App\Core\Logger::warning('saveInAppNotifications: rejected unknown inapp_mode');
+            $mode = 'default';
+        }
         $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
         $allowedEvents = array_keys(notificationEventLabels());
         $postedEvents = isset($_POST['inapp_events']) && is_array($_POST['inapp_events']) ? $_POST['inapp_events'] : [];
@@ -1992,21 +2025,29 @@ class SettingsController
             $level = 'debug';
         }
 
-        Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('log_level', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [$level, $level]
-        );
-
         $retention = (int)($_POST['activity_log_retention_days'] ?? 365);
         if (!in_array($retention, [0, 30, 90, 180, 365, 730], true)) {
             $retention = 365;
         }
-        Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('activity_log_retention_days', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [(string)$retention, (string)$retention]
-        );
 
-        log_activity('settings.logging_saved', "Log level changed to {$level}; retention {$retention} days");
+        $guestChatRetention = (int)($_POST['guest_chat_retention_days'] ?? 365);
+        if (!in_array($guestChatRetention, [0, 30, 90, 180, 365, 730], true)) {
+            $guestChatRetention = 365;
+        }
+
+        try {
+            Database::transaction(function () use ($level, $retention, $guestChatRetention): void {
+                $this->putSetting('log_level', $level);
+                $this->putSetting('activity_log_retention_days', (string)$retention);
+                $this->putSetting('guest_chat_retention_days', (string)$guestChatRetention);
+            });
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveLogging failed: ' . $e->getMessage());
+            flash('error', __('Could not save logging settings. Please try again.'));
+            redirect('/settings?tab=logging');
+        }
+
+        log_activity('settings.logging_saved', "Log level changed to {$level}; activity retention {$retention} days; guest chat retention {$guestChatRetention} days");
         flash('success', __('Logging settings saved successfully.'));
         redirect('/settings?tab=logging');
     }
@@ -2025,6 +2066,11 @@ class SettingsController
             case 'activity':
                 $conditions = [];
                 $params = [];
+
+                $includeArchived = ($_POST['include_archived'] ?? '') === '1';
+                if (!$includeArchived) {
+                    $conditions[] = 'archived_at IS NULL';
+                }
 
                 $actionFilter = $_POST['action_filter'] ?? '';
                 if ($actionFilter !== '') {
@@ -2054,9 +2100,10 @@ class SettingsController
 
                 $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
                 $rows = Database::fetchAll("SELECT * FROM activity_logs{$where} ORDER BY created_at DESC LIMIT 10000", $params);
-                $content = "Action\tUser\tDescription\tTime\n";
+                $content = "Action\tUser\tDescription\tTime\tArchived At\n";
                 foreach ($rows as $r) {
-                    $content .= "{$r['action']}\t{$r['user_name']}\t{$r['description']}\t{$r['created_at']}\n";
+                    $archivedAt = (string)($r['archived_at'] ?? '');
+                    $content .= "{$r['action']}\t{$r['user_name']}\t{$r['description']}\t{$r['created_at']}\t{$archivedAt}\n";
                 }
                 $filename = 'activity-logs.tsv';
                 break;
@@ -2481,14 +2528,16 @@ class SettingsController
             $content = mb_substr($content, 0, 50000);
         }
 
-        Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('privacy_policy_enabled', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [$enabled, $enabled]
-        );
-        Database::execute(
-            "INSERT INTO settings (`key`, `value`) VALUES ('privacy_policy_content', ?) ON DUPLICATE KEY UPDATE `value` = ?",
-            [$content, $content]
-        );
+        try {
+            Database::transaction(function () use ($enabled, $content): void {
+                $this->putSetting('privacy_policy_enabled', $enabled);
+                $this->putSetting('privacy_policy_content', $content);
+            });
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveSitePolicies failed: ' . $e->getMessage());
+            flash('error', __('Could not save site policies. Please try again.'));
+            redirect('/settings?tab=site_policies');
+        }
 
         log_activity('settings.updated', 'Site policies updated');
         flash('success', __('Site policies saved successfully.'));

@@ -84,26 +84,15 @@ chmod 775 .git 2>/dev/null || true
 chgrp www-data /var/lib/mysql/mysql-error.log 2>/dev/null || true
 chmod 640 /var/lib/mysql/mysql-error.log 2>/dev/null || true
 
-# Start queue worker in background
-php -r "
-require '/var/www/html/www/autoload.php';
-require '/var/www/html/www/functions.php';
-\App\Core\Logger::apply();
-\$running = true;
-while (\$running) {
-    try {
-        \$notifications = \App\Core\Database::fetchAll(
-            'SELECT * FROM notifications WHERE read_at IS NULL AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR) ORDER BY created_at ASC LIMIT 10',
-            []
-        );
-    } catch (\Throwable \$e) {
-        error_log('Queue worker: ' . \$e->getMessage());
-    }
-    sleep(5);
-}
-" &
-QUEUE_PID=$!
-echo ">>> Queue worker started (PID: $QUEUE_PID)"
+# Start scheduled jobs worker in background (move-outs, PM reminders, retention)
+(
+  while true; do
+    php /var/www/html/scripts/run-jobs.php --once >> /var/www/html/storage/logs/jobs.log 2>&1 || true
+    sleep 60
+  done
+) &
+JOBS_PID=$!
+echo ">>> Scheduled jobs worker started (PID: $JOBS_PID)"
 
 echo ">>> Turtle is ready!"
 

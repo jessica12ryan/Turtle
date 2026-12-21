@@ -286,9 +286,11 @@ CREATE TABLE IF NOT EXISTS guest_chats (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     last_activity TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     archived_at TIMESTAMP NULL DEFAULT NULL,
+    retention_archived_at TIMESTAMP NULL DEFAULT NULL,
     FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
     INDEX idx_guest_chat_property (property_id),
-    INDEX idx_guest_chat_activity (last_activity)
+    INDEX idx_guest_chat_activity (last_activity),
+    INDEX idx_guest_chat_retention_archived (retention_archived_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS guest_chat_messages (
@@ -444,11 +446,13 @@ CREATE TABLE IF NOT EXISTS activity_logs (
     description TEXT,
     ip_address VARCHAR(45) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    archived_at TIMESTAMP NULL DEFAULT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id),
     INDEX idx_user (user_id),
     INDEX idx_action (action),
     INDEX idx_created (created_at),
-    INDEX idx_created_date (created_at, user_id, action)
+    INDEX idx_created_date (created_at, user_id, action),
+    INDEX idx_activity_archived (archived_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- AI assistant conversations (per user; messages are capped JSON)
