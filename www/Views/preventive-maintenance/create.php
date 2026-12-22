@@ -1,6 +1,6 @@
 <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Add Preventive Maintenance Item') ?></h1>
 <div class="bg-white dark:bg-slate-900 rounded-lg shadow p-6 max-w-2xl">
-    <form method="POST" action="/preventive-maintenance" x-data="{ mode: '<?= h(old('next_mode', 'date')) ?>' }">
+    <form method="POST" action="/preventive-maintenance" x-data="{ mode: '<?= h(old('next_mode', 'date')) ?>', initialDate: '<?= h(old('initial_service_date', date('Y-m-d'))) ?>' }">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
 
         <div class="mb-4">
@@ -25,7 +25,7 @@
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Initial Service Date') ?> <span class="text-red-500">*</span></label>
-            <input type="date" name="initial_service_date" value="<?= old('initial_service_date', date('Y-m-d')) ?>" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
+            <input type="date" name="initial_service_date" value="<?= old('initial_service_date', date('Y-m-d')) ?>" x-model="initialDate" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
             <p class="text-xs text-gray-500 mt-1"><?= __('The date this item was created or first serviced.') ?></p>
         </div>
 
@@ -43,7 +43,7 @@
             </div>
 
             <div x-show="mode === 'date'">
-                <input type="date" name="next_service_date" value="<?= old('next_service_date') ?>" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" :required="mode === 'date'">
+                <input type="date" name="next_service_date" value="<?= old('next_service_date') ?>" :min="initialDate" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" :required="mode === 'date'">
             </div>
 
             <div x-show="mode === 'interval'" x-cloak>

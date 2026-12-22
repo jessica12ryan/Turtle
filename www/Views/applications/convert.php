@@ -153,7 +153,7 @@ $otherTenants = $data['other_tenants'] ?? [];
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Phone Number') ?> <span class="text-red-500">*</span></label>
-                    <input type="text" name="phone" value="<?= old('phone') ?: h($applicant['phone'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required placeholder="(555) 555-5555">
+                    <input type="text" name="phone" value="<?= old('phone') ?: h($applicant['phone'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required placeholder="(555) 555-5555" data-phone-input="required">
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Property') ?> <span class="text-red-500">*</span></label>
@@ -198,7 +198,7 @@ $otherTenants = $data['other_tenants'] ?? [];
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Emergency Contact Phone') ?></label>
-                        <input type="text" name="emergency_contact_phone" value="<?= old('emergency_contact_phone') ?: h($applicant['emergency_contact']['phone'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
+                        <input type="text" name="emergency_contact_phone" value="<?= old('emergency_contact_phone') ?: h($applicant['emergency_contact']['phone'] ?? '') ?>" class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555" data-phone-input="optional">
                     </div>
                 </div>
                 <div class="mb-4">

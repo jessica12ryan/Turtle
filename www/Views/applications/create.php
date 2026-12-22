@@ -30,7 +30,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Expected Move In Date') ?> <span class="text-red-500">*</span></label>
-                <input type="date" name="expected_move_in_date" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                <input type="date" name="expected_move_in_date" required min="<?= date('Y-m-d') ?>" oninvalid="this.setCustomValidity(this.validity.valueMissing ? this.validationMessage : <?= h(json_encode(__('Expected move in date cannot be before today.'))) ?>)" oninput="this.setCustomValidity('')" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                 <p class="text-xs text-gray-500 mt-1"><?= __('When do you plan to move in?') ?></p>
             </div>
         </div>
@@ -58,7 +58,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Phone Number') ?> <span class="text-red-500">*</span></label>
-                    <input type="tel" name="primary_phone" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
+                    <input type="tel" name="primary_phone" required data-phone-input="required" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Email Address') ?> <span class="text-red-500">*</span></label>
@@ -163,7 +163,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Phone Number') ?></label>
-                    <input type="tel" name="primary_employment_phone" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
+                    <input type="tel" name="primary_employment_phone" data-phone-input="optional" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
                 </div>
                 <div class="col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Other Income Source') ?></label>
@@ -190,7 +190,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Phone Number') ?> <span class="text-red-500">*</span></label>
-                    <input type="tel" name="primary_emergency_phone" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
+                    <input type="tel" name="primary_emergency_phone" required data-phone-input="required" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
                 </div>
             </div>
         </div>
@@ -256,7 +256,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Phone Number') ?> <span class="text-red-500">*</span></label>
-                            <input type="tel" :name="'other_tenant_phone[' + i + ']'" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
+                            <input type="tel" :name="'other_tenant_phone[' + i + ']'" required data-phone-input="required" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Email Address') ?> <span class="text-red-500">*</span></label>
@@ -357,7 +357,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Phone Number') ?></label>
-                            <input type="tel" :name="'other_tenant_employment_phone[' + i + ']'" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
+                            <input type="tel" :name="'other_tenant_employment_phone[' + i + ']'" data-phone-input="optional" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
                         </div>
                         <div class="col-span-2">
                             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Other Income Source') ?></label>
@@ -454,7 +454,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Phone Number') ?> <span class="text-red-500">*</span></label>
-                            <input type="tel" :name="'reference_phone[' + i + ']'" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
+                            <input type="tel" :name="'reference_phone[' + i + ']'" required data-phone-input="required" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="(555) 555-5555">
                         </div>
                     </div>
                 </div>

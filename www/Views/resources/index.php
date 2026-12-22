@@ -54,6 +54,12 @@
                 </div>
             <?php endforeach; ?>
         </div>
+        <?php if (isset($generalPagination)): ?>
+            <?php $pagination = $generalPagination; ?>
+            <div class="bg-white rounded-lg shadow overflow-hidden mb-8">
+                <?php include base_path('www/Views/partials/pagination.php'); ?>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
 
     <?php if (!empty($staffLinks) && $isStaff): ?>
@@ -101,5 +107,11 @@
                 </div>
             <?php endforeach; ?>
         </div>
+        <?php if (isset($staffPagination)): ?>
+            <?php $pagination = $staffPagination; ?>
+            <div class="bg-white rounded-lg shadow overflow-hidden mb-8">
+                <?php include base_path('www/Views/partials/pagination.php'); ?>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
 <?php endif; ?>

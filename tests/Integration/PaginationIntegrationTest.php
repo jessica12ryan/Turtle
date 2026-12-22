@@ -54,7 +54,7 @@ final class PaginationIntegrationTest extends IntegrationTestCase
 
         $_GET = ['page' => '999', 'per_page' => '999'];
         $html = $this->render(fn() => (new StaffController())->index());
-        self::assertStringContainsString('Per page', $html);
+        self::assertStringNotContainsString('Per page', $html);
         self::assertStringContainsString('staff-page-01@example.com', $html);
         $_GET = [];
     }
@@ -123,6 +123,32 @@ final class PaginationIntegrationTest extends IntegrationTestCase
 
         self::assertStringContainsString('Ticket 01', $ticketsHtml);
         self::assertStringNotContainsString('Ticket 11', $ticketsHtml);
+    }
+
+    public function testNewListPagesPaginateAndHideControlsWhenSinglePage(): void
+    {
+        $companyId = $this->insertCompany();
+        $landlordId = $this->insertUser('page-landlord@example.com', 'landlord');
+        $propertyId = $this->insertProperty($companyId, $landlordId, 'Rent Property');
+        $tenantId = $this->insertUser('rent-tenant@example.com', 'tenant');
+        \App\Core\Database::execute("INSERT INTO property_tenant (property_id, tenant_id, created_at, updated_at) VALUES (?, ?, NOW(), NOW())", [$propertyId, $tenantId]);
+        \App\Core\Database::execute("UPDATE properties SET rent_amount = 1200, rent_due_day = 1 WHERE id = ?", [$propertyId]);
+
+        // Single-page rent list should not show controls.
+        $_GET = [];
+        $rentHtml = $this->render(fn() => (new \App\Controllers\RentController())->index());
+        self::assertStringContainsString('Rent Property', $rentHtml);
+        self::assertStringNotContainsString('Per page', $rentHtml);
+
+        // DNR paginates.
+        for ($i = 1; $i <= 11; $i++) {
+            \App\Core\Database::execute("INSERT INTO do_not_rent_entries (name, comment, created_by, created_at, updated_at) VALUES (?, '', ?, NOW(), NOW())", [sprintf('DNR %02d', $i), $this->adminId]);
+        }
+        $_GET = ['page' => '2', 'per_page' => '10'];
+        $dnrHtml = $this->render(fn() => (new \App\Controllers\DoNotRentController())->index());
+        self::assertStringContainsString('Per page', $dnrHtml);
+        self::assertStringContainsString('Previous', $dnrHtml);
+        $_GET = [];
     }
 
     public function testMessengerUsersPaginateInsteadOfFixedLimit(): void

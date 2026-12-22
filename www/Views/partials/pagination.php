@@ -2,6 +2,7 @@
 /** @var array<string,mixed> $pagination */
 $page = max(1, (int)($pagination['page'] ?? 1));
 $perPage = max(1, (int)($pagination['perPage'] ?? 25));
+$defaultPerPage = max(1, (int)($pagination['defaultPerPage'] ?? (function_exists('pagination_default_per_page') ? pagination_default_per_page() : 25)));
 $total = max(0, (int)($pagination['total'] ?? 0));
 $totalPages = max(1, (int)($pagination['totalPages'] ?? 1));
 $baseUrl = (string)($pagination['baseUrl'] ?? '');
@@ -12,12 +13,16 @@ $perPageParam = (string)($pagination['perPageParam'] ?? 'per_page');
 $from = $total === 0 ? 0 : (($page - 1) * $perPage) + 1;
 $to = min($page * $perPage, $total);
 
-$buildUrl = static function (array $overrides) use ($baseUrl, $query, $perPage, $pageParam, $perPageParam): string {
+if ($total <= $perPage) {
+    return;
+}
+
+$buildUrl = static function (array $overrides) use ($baseUrl, $query, $perPage, $defaultPerPage, $pageParam, $perPageParam): string {
     $params = $query;
     foreach ($overrides as $key => $value) {
         $params[$key] = $value;
     }
-    if ((int)($params[$perPageParam] ?? $perPage) === 25) {
+    if ((int)($params[$perPageParam] ?? $perPage) === $defaultPerPage) {
         unset($params[$perPageParam]);
     }
     if ((int)($params[$pageParam] ?? 1) <= 1) {

@@ -59,9 +59,13 @@ class RentController
         $totalExpected = array_sum(array_column($rentData, 'rent_amount'));
         $totalCollected = array_sum(array_column($rentData, 'paid_amount'));
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($rentData), '/rent');
+        $rentData = array_slice($rentData, $pagination['offset'], $pagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Rent']);
-        $view->render('rent/index', compact('rentData', 'totalExpected', 'totalCollected'));
+        $view->render('rent/index', compact('rentData', 'totalExpected', 'totalCollected', 'pagination'));
     }
 
     public function show(int $propertyId): void

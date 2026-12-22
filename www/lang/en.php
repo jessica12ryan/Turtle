@@ -1420,4 +1420,7 @@
     'Activity log entries older than this are archived automatically. Archived entries are hidden by default but can still be included for review. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.' => 'Activity log entries older than this are archived automatically. Archived entries are hidden by default but can still be included for review. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.',
     'Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.' => 'Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.',
     'Include archived' => 'Include archived',
+    'Next scheduled service date cannot be before the initial service date.' => 'Next scheduled service date cannot be before the initial service date.',
+    'Expected move in date cannot be before today.' => 'Expected move in date cannot be before today.',
+    'Please enter a valid phone number.' => 'Please enter a valid phone number.',
 ];

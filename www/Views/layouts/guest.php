@@ -96,5 +96,56 @@ document.addEventListener('input', function(e) {
     }
 });
 </script>
+
+<script>
+(function () {
+    function digits(value) { return (value || '').replace(/\D+/g, ''); }
+    function message() { return <?= json_encode(__('Please enter a valid phone number.')) ?>; }
+    function validate(el, force) {
+        var d = digits(el.value);
+        var required = el.dataset.phoneInput === 'required' || el.hasAttribute('required');
+        // Don't block legacy prefilled values until the user edits them.
+        if (!force && el.dataset.phoneTouched !== '1' && el.dataset.phonePrefilled === '1') {
+            el.setCustomValidity('');
+            return;
+        }
+        if (!d && !required) { el.setCustomValidity(''); return; }
+        if (d.length !== 10) { el.setCustomValidity(message()); return; }
+        el.setCustomValidity('');
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-phone-input]').forEach(function (el) {
+            var d = digits(el.value);
+            if (d.length > 0) {
+                el.dataset.phonePrefilled = '1';
+                if (d.length !== 10) {
+                    el.dataset.phoneLegacyInvalid = '1';
+                    el.setCustomValidity('');
+                    return;
+                }
+            }
+            validate(el, false);
+        });
+    });
+    document.addEventListener('input', function (e) {
+        if (e.target && e.target.matches && e.target.matches('[data-phone-input]')) {
+            e.target.dataset.phoneTouched = '1';
+            validate(e.target, true);
+        }
+    });
+    document.addEventListener('invalid', function (e) {
+        if (e.target && e.target.matches && e.target.matches('[data-phone-input]')) {
+            e.target.dataset.phoneTouched = '1';
+            validate(e.target, true);
+        }
+    }, true);
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.matches && e.target.matches('[data-phone-input]')) {
+            e.target.dataset.phoneTouched = '1';
+            validate(e.target, true);
+        }
+    });
+})();
+</script>
 </body>
 </html>

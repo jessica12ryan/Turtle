@@ -2925,16 +2925,25 @@ function display_time(?string $datetime, string $format = 'M j, Y g:i A'): strin
     }
 }
 
+function pagination_default_per_page(): int
+{
+    return 25;
+}
+
 /**
  * Normalize list pagination input.
  *
  * @param array<string,mixed>|null $source
- * @return array{page:int,per_page:int,offset:int,allowed:list<int>}
+ * @return array{page:int,per_page:int,offset:int,allowed:list<int>,default:int}
  */
-function pagination_input($source = null, int $defaultPerPage = 25): array
+function pagination_input($source = null, ?int $defaultPerPage = null): array
 {
     $source = is_array($source) ? $source : $_GET;
+    $defaultPerPage = $defaultPerPage ?? pagination_default_per_page();
     $allowed = [10, 25, 50, 100];
+    if (!in_array($defaultPerPage, $allowed, true)) {
+        $defaultPerPage = pagination_default_per_page();
+    }
     $perPage = (int)($source['per_page'] ?? $defaultPerPage);
     if (!in_array($perPage, $allowed, true)) {
         $perPage = $defaultPerPage;
@@ -2948,22 +2957,25 @@ function pagination_input($source = null, int $defaultPerPage = 25): array
         'per_page' => $perPage,
         'offset' => ($page - 1) * $perPage,
         'allowed' => $allowed,
+        'default' => $defaultPerPage,
     ];
 }
 
 /**
- * @param array{page:int,per_page:int,offset:int,allowed:list<int>} $input
+ * @param array{page:int,per_page:int,offset:int,allowed:list<int>,default?:int} $input
  * @param array<string,mixed> $query
  * @return array<string,mixed>
  */
 function pagination_meta(array $input, int $total, string $baseUrl, array $query = []): array
 {
     $perPage = max(1, (int)$input['per_page']);
+    $defaultPerPage = max(1, (int)($input['default'] ?? pagination_default_per_page()));
     $totalPages = max(1, (int)ceil(max(0, $total) / $perPage));
     $page = min(max(1, (int)$input['page']), $totalPages);
     return [
         'page' => $page,
         'perPage' => $perPage,
+        'defaultPerPage' => $defaultPerPage,
         'offset' => ($page - 1) * $perPage,
         'total' => max(0, $total),
         'totalPages' => $totalPages,

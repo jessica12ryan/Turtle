@@ -3,7 +3,7 @@ $defaultMode = old('next_mode', !empty($item['service_interval']) ? 'interval' :
 ?>
 <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6"><?= __('Edit Preventive Maintenance Item') ?></h1>
 <div class="bg-white dark:bg-slate-900 rounded-lg shadow p-6 max-w-2xl">
-    <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/update" x-data="{ mode: '<?= h($defaultMode) ?>' }">
+    <form method="POST" action="/preventive-maintenance/<?= (int)$item['id'] ?>/update" x-data="{ mode: '<?= h($defaultMode) ?>', initialDate: '<?= h(old('initial_service_date', $item['initial_service_date'])) ?>' }">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
 
         <div class="mb-4">
@@ -28,7 +28,7 @@ $defaultMode = old('next_mode', !empty($item['service_interval']) ? 'interval' :
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"><?= __('Initial Service Date') ?> <span class="text-red-500">*</span></label>
-            <input type="date" name="initial_service_date" value="<?= old('initial_service_date', $item['initial_service_date']) ?>" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
+            <input type="date" name="initial_service_date" value="<?= old('initial_service_date', $item['initial_service_date']) ?>" x-model="initialDate" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
         </div>
 
         <div class="mb-6 border border-gray-200 dark:border-slate-700 rounded-lg p-4">
@@ -45,7 +45,7 @@ $defaultMode = old('next_mode', !empty($item['service_interval']) ? 'interval' :
             </div>
 
             <div x-show="mode === 'date'">
-                <input type="date" name="next_service_date" value="<?= old('next_service_date', $item['next_service_date']) ?>" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" :required="mode === 'date'">
+                <input type="date" name="next_service_date" value="<?= old('next_service_date', $item['next_service_date']) ?>" :min="initialDate" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" :required="mode === 'date'">
             </div>
 
             <div x-show="mode === 'interval'" x-cloak>

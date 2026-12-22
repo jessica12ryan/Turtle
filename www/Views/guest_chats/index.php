@@ -81,4 +81,9 @@
             </section>
         <?php endforeach; ?>
     </div>
+    <?php if (isset($pagination)): ?>
+        <div class="mt-4 bg-white rounded-lg shadow overflow-hidden dark:bg-slate-800">
+            <?php include base_path('www/Views/partials/pagination.php'); ?>
+        </div>
+    <?php endif; ?>
 <?php endif; ?>

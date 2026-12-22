@@ -121,5 +121,8 @@ $canViewComments = can('dnr.view_comments');
                 </tbody>
             </table>
         </div>
+        <?php if (isset($pagination)): ?>
+            <?php include base_path('www/Views/partials/pagination.php'); ?>
+        <?php endif; ?>
     <?php endif; ?>
 </div>

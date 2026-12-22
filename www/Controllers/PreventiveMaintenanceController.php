@@ -41,9 +41,13 @@ class PreventiveMaintenanceController
             $params
         );
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($items), '/preventive-maintenance', ['show_archived' => $showArchived ? '1' : '']);
+        $items = array_slice($items, $pagination['offset'], $pagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Preventive Maintenance']);
-        $view->render('preventive-maintenance/index', compact('items', 'showArchived'));
+        $view->render('preventive-maintenance/index', compact('items', 'showArchived', 'pagination'));
     }
 
     public function create(): void
@@ -423,6 +427,8 @@ class PreventiveMaintenanceController
     {
         $errors = [];
         $mode = (string)($input['next_mode'] ?? 'date');
+        $baseDate = trim($baseDate);
+        $baseValid = preg_match('/^\d{4}-\d{2}-\d{2}$/', $baseDate) === 1;
         if ($mode === 'interval') {
             $interval = trim((string)($input['service_interval'] ?? ''));
             if ($interval === '' || !array_key_exists($interval, preventiveMaintenanceIntervalOptions())) {
@@ -436,6 +442,8 @@ class PreventiveMaintenanceController
                 $errors['next_service_date'] = [__('Next service date is required.')];
             } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
                 $errors['next_service_date'] = [__('Next service date must be a valid date.')];
+            } elseif ($baseValid && $date < $baseDate) {
+                $errors['next_service_date'] = [__('Next scheduled service date cannot be before the initial service date.')];
             }
         }
         return $errors;
@@ -459,6 +467,11 @@ class PreventiveMaintenanceController
         $date = trim((string)($input['next_service_date'] ?? ''));
         $dt = \DateTime::createFromFormat('Y-m-d', $date);
         if (!$dt || $dt->format('Y-m-d') !== $date) {
+            return null;
+        }
+        $baseDate = trim($baseDate);
+        $baseDt = \DateTime::createFromFormat('Y-m-d', $baseDate);
+        if ($baseDt && $baseDt->format('Y-m-d') === $baseDate && $date < $baseDate) {
             return null;
         }
         $interval = trim((string)($input['service_interval'] ?? ''));

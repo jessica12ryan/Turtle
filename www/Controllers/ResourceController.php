@@ -32,9 +32,27 @@ class ResourceController
         $user = $auth->user();
         $isStaff = $user && is_staff_access_user($user);
 
+        $generalPaginationInput = pagination_input([
+            'page' => $_GET['general_page'] ?? 1,
+            'per_page' => $_GET['general_per_page'] ?? null,
+        ]);
+        $generalPagination = pagination_meta($generalPaginationInput, count($generalLinks), '/resources', []);
+        $generalPagination['pageParam'] = 'general_page';
+        $generalPagination['perPageParam'] = 'general_per_page';
+        $generalLinks = array_slice($generalLinks, $generalPagination['offset'], $generalPagination['perPage']);
+
+        $staffPaginationInput = pagination_input([
+            'page' => $_GET['staff_page'] ?? 1,
+            'per_page' => $_GET['staff_per_page'] ?? null,
+        ]);
+        $staffPagination = pagination_meta($staffPaginationInput, count($staffLinks), '/resources', []);
+        $staffPagination['pageParam'] = 'staff_page';
+        $staffPagination['perPageParam'] = 'staff_per_page';
+        $staffLinks = array_slice($staffLinks, $staffPagination['offset'], $staffPagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Resources']);
-        $view->render('resources/index', compact('generalLinks', 'staffLinks', 'isStaff'));
+        $view->render('resources/index', compact('generalLinks', 'staffLinks', 'isStaff', 'generalPagination', 'staffPagination'));
     }
 
     public function create(): void

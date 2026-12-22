@@ -739,7 +739,55 @@ class ApplicationController
         $moveIn = trim((string)($post['expected_move_in_date'] ?? ''));
         if ($moveIn !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $moveIn)) {
             $errors[] = __('Please enter a valid move in date.');
+        } elseif ($moveIn !== '' && $moveIn < date('Y-m-d')) {
+            $errors[] = __('Expected move in date cannot be before today.');
         }
+
+        $phoneDigits = static fn($value): string => preg_replace('/\D+/', '', (string)$value) ?? '';
+        $primaryPhone = trim((string)($post['primary_phone'] ?? ''));
+        if ($primaryPhone !== '' && strlen($phoneDigits($primaryPhone)) !== 10) {
+            $errors[] = __('Please enter a valid phone number.');
+        }
+        $primaryEmergencyPhone = trim((string)($post['primary_emergency_phone'] ?? ''));
+        if ($primaryEmergencyPhone !== '' && strlen($phoneDigits($primaryEmergencyPhone)) !== 10) {
+            $errors[] = __('Please enter a valid phone number.');
+        }
+        $primaryEmploymentPhone = trim((string)($post['primary_employment_phone'] ?? ''));
+        if ($primaryEmploymentPhone !== '' && strlen($phoneDigits($primaryEmploymentPhone)) !== 10) {
+            $errors[] = __('Please enter a valid phone number.');
+        }
+
+        $otherTenantPhones = $post['other_tenant_phone'] ?? [];
+        if (is_array($otherTenantPhones)) {
+            foreach ($otherTenantPhones as $value) {
+                $value = trim((string)$value);
+                if ($value !== '' && strlen($phoneDigits($value)) !== 10) {
+                    $errors[] = __('Please enter a valid phone number.');
+                    break;
+                }
+            }
+        }
+        $otherTenantEmploymentPhones = $post['other_tenant_employment_phone'] ?? [];
+        if (is_array($otherTenantEmploymentPhones)) {
+            foreach ($otherTenantEmploymentPhones as $value) {
+                $value = trim((string)$value);
+                if ($value !== '' && strlen($phoneDigits($value)) !== 10) {
+                    $errors[] = __('Please enter a valid phone number.');
+                    break;
+                }
+            }
+        }
+        $referencePhones = $post['reference_phone'] ?? [];
+        if (is_array($referencePhones)) {
+            foreach ($referencePhones as $value) {
+                $value = trim((string)$value);
+                if ($value !== '' && strlen($phoneDigits($value)) !== 10) {
+                    $errors[] = __('Please enter a valid phone number.');
+                    break;
+                }
+            }
+        }
+
         if (mb_strlen(trim((string)($post['primary_other_info'] ?? ''))) > 10000) {
             $errors[] = __('Additional information is too long.');
         }

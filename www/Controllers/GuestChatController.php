@@ -83,11 +83,16 @@ class GuestChatController
     {
         $canSeeArchived = can('guest_chats.archive') || can('guest_chats.restore');
         $showArchived = $canSeeArchived && !empty($_GET['show_archived']);
+        $groups = $this->groupedChats($showArchived);
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($groups), '/guest-chats', ['show_archived' => $showArchived ? '1' : '']);
+        $groups = array_slice($groups, $pagination['offset'], $pagination['perPage']);
         $view = new View();
         $view->layout('layouts/main', ['title' => __('Guest Chats')]);
         $view->render('guest_chats/index', [
-            'groups' => $this->groupedChats($showArchived),
+            'groups' => $groups,
             'showArchived' => $showArchived,
+            'pagination' => $pagination,
         ]);
     }
 

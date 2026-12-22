@@ -29,9 +29,13 @@ class DoNotRentController
              ORDER BY d.name ASC, d.created_at DESC"
         );
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($entries), '/do-not-rent');
+        $entries = array_slice($entries, $pagination['offset'], $pagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Do Not Rent List']);
-        $view->render('do_not_rent/index', compact('entries', 'user'));
+        $view->render('do_not_rent/index', compact('entries', 'user', 'pagination'));
     }
 
     public function create(): void

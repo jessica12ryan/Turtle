@@ -1459,4 +1459,7 @@ return [
     'Activity log entries older than this are archived automatically. Archived entries are hidden by default but can still be included for review. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.' => 'Les entrées du journal d\'activité plus anciennes que cette période sont archivées automatiquement. Les entrées archivées sont masquées par défaut, mais peuvent toujours être incluses pour examen. Ces entrées peuvent contenir des noms d\'utilisateur, des adresses e-mail et des adresses IP. Les journaux du serveur sont gérés par votre environnement d\'hébergement.',
     'Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.' => 'Les discussions invités plus anciennes que cette période sont archivées automatiquement. Les discussions archivées sont masquées des vues normales, mais ne sont pas supprimées. Les discussions restaurées ne sont pas réarchivées automatiquement.',
     'Include archived' => 'Inclure les archivés',
+    'Next scheduled service date cannot be before the initial service date.' => 'La prochaine date de service prévue ne peut pas être antérieure à la date de service initiale.',
+    'Expected move in date cannot be before today.' => 'La date d\'emménagement prévue ne peut pas être antérieure à aujourd\'hui.',
+    'Please enter a valid phone number.' => 'Veuillez entrer un numéro de téléphone valide.',
 ];
