@@ -181,7 +181,7 @@ $themePref = $themeUser['theme'] ?? 'system';
       span.flatpickr-day:hover, span.flatpickr-day:focus { background:#e2e8f0; border-color:#e2e8f0; }
       .flatpickr-day.selected, .flatpickr-day.selected:hover { background:#2563eb; border-color:#2563eb; color:#fff; }
       .flatpickr-day.today { border-color:#64748b; }
-      .flatpickr-day.today:hover { background:#e2e8f0; color:#334155; }
+      .flatpickr-day.today:not(.selected):hover { background:#e2e8f0; color:#334155; }
       .flatpickr-day.flatpickr-disabled, .flatpickr-day.flatpickr-disabled:hover,
       .flatpickr-day.prevMonthDay.flatpickr-disabled, .flatpickr-day.nextMonthDay.flatpickr-disabled { color:#b6c2d1 !important; background:transparent !important; border-color:transparent !important; cursor:not-allowed; }
       .dark .flatpickr-calendar { background:#243244; border:1px solid #64748b; box-shadow:0 10px 24px rgba(0,0,0,.35); }
@@ -193,6 +193,7 @@ $themePref = $themeUser['theme'] ?? 'system';
       .dark span.flatpickr-day:hover, .dark .flatpickr-day.selected:hover, .dark .flatpickr-day:focus { background:#334155; border-color:#334155; }
       .dark .flatpickr-day.selected, .dark .flatpickr-day.selected:hover { background:#2563eb; border-color:#2563eb; color:#fff; }
       .dark .flatpickr-day.today { border-color:#94a3b8; }
+      .dark .flatpickr-day.today:not(.selected):hover, .dark .flatpickr-day.today:not(.selected):focus { background:#334155; border-color:#94a3b8; color:#e2e8f0; }
       .dark .flatpickr-day.flatpickr-disabled, .dark .flatpickr-day.flatpickr-disabled:hover,
       .dark .flatpickr-day.prevMonthDay.flatpickr-disabled, .dark .flatpickr-day.nextMonthDay.flatpickr-disabled { color:#475569 !important; background:transparent !important; border-color:transparent !important; cursor:not-allowed; }
       .dark .flatpickr-months .flatpickr-prev-month, .dark .flatpickr-months .flatpickr-next-month { fill:#e2e8f0; color:#e2e8f0; }
