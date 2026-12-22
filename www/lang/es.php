@@ -1461,4 +1461,5 @@ return [
     'Next scheduled service date cannot be before the initial service date.' => 'La próxima fecha de servicio programada no puede ser anterior a la fecha de servicio inicial.',
     'Expected move in date cannot be before today.' => 'La fecha prevista de mudanza no puede ser anterior a hoy.',
     'Please enter a valid phone number.' => 'Ingrese un número de teléfono válido.',
+    'Date moved in cannot be after today.' => 'La fecha de mudanza no puede ser posterior a hoy.',
 ];

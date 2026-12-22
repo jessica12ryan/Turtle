@@ -305,7 +305,7 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
           form: {
             _csrf: csrf,
             property_id: propertyId,
-            expected_move_in_date: '2026-07-01',
+            expected_move_in_date: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
             primary_last_name: 'Applicant',
             primary_first_name: 'Perm',
             primary_birth_date: '1990-01-01',

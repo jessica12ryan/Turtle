@@ -743,6 +743,42 @@ class ApplicationController
             $errors[] = __('Expected move in date cannot be before today.');
         }
 
+        $adultMax = date('Y-m-d', strtotime('-18 years'));
+        $today = date('Y-m-d');
+        $isDate = static function (string $value): bool {
+            $dt = \DateTime::createFromFormat('Y-m-d', $value);
+            return $dt !== false && $dt->format('Y-m-d') === $value;
+        };
+        $birthDate = trim((string)($post['primary_birth_date'] ?? ''));
+        if ($birthDate !== '' && (!$isDate($birthDate) || $birthDate > $adultMax)) {
+            $errors[] = __('You must be at least 18 years old.');
+        }
+        $movedIn = trim((string)($post['primary_address_date_moved_in'] ?? ''));
+        if ($movedIn !== '' && (!$isDate($movedIn) || $movedIn > $today)) {
+            $errors[] = __('Date moved in cannot be after today.');
+        }
+
+        $coBirths = $post['other_tenant_birth_date'] ?? [];
+        if (is_array($coBirths)) {
+            foreach ($coBirths as $value) {
+                $value = trim((string)$value);
+                if ($value !== '' && (!$isDate($value) || $value > $adultMax)) {
+                    $errors[] = __('You must be at least 18 years old.');
+                    break;
+                }
+            }
+        }
+        $coMovedIn = $post['other_tenant_address_date_moved_in'] ?? [];
+        if (is_array($coMovedIn)) {
+            foreach ($coMovedIn as $value) {
+                $value = trim((string)$value);
+                if ($value !== '' && (!$isDate($value) || $value > $today)) {
+                    $errors[] = __('Date moved in cannot be after today.');
+                    break;
+                }
+            }
+        }
+
         $phoneDigits = static fn($value): string => preg_replace('/\D+/', '', (string)$value) ?? '';
         $primaryPhone = trim((string)($post['primary_phone'] ?? ''));
         if ($primaryPhone !== '' && strlen($phoneDigits($primaryPhone)) !== 10) {

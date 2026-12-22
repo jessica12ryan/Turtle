@@ -53,7 +53,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Birth Date') ?> <span class="text-red-500">*</span></label>
-                    <input type="date" name="primary_birth_date" required max="<?= date('Y-m-d', strtotime('-18 years')) ?>" @change="checkAge('primary_birth_date')" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <input type="date" name="primary_birth_date" required max="<?= date('Y-m-d', strtotime('-18 years')) ?>" @change="checkAge('primary_birth_date')" @input="checkAge('primary_birth_date')" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                     <div x-show="ageErrors['primary_birth_date']" class="text-red-600 text-xs mt-1"><?= __('You must be at least 18 years old.') ?></div>
                 </div>
                 <div>
@@ -106,7 +106,7 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Date Moved In') ?> <span class="text-red-500">*</span></label>
-                        <input type="date" name="primary_address_date_moved_in" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                        <input type="date" name="primary_address_date_moved_in" required max="<?= date('Y-m-d') ?>" @change="clampMaxDate($event.target)" @input="clampMaxDate($event.target)" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
                 <div>
@@ -303,7 +303,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Date Moved In') ?> <span class="text-red-500">*</span></label>
-                            <input type="date" :name="'other_tenant_address_date_moved_in[' + i + ']'" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                            <input type="date" :name="'other_tenant_address_date_moved_in[' + i + ']'" required max="<?= date('Y-m-d') ?>" @change="clampMaxDate($event.target)" @input="clampMaxDate($event.target)" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div class="col-span-2">
                             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Reason For Leaving') ?> <span class="text-red-500">*</span></label>
@@ -498,12 +498,21 @@ function applicationForm() {
         removeOtherOccupant(i) { this.otherOccupants.splice(i, 1); },
         addReference() { this.references.push({}); },
         removeReference(i) { this.references.splice(i, 1); },
+        clampMaxDate(el) {
+            if (!el || !el.value || !el.max) return;
+            if (el.value > el.max) {
+                el.value = el.max;
+            }
+        },
         checkAge(field, index) {
             const selector = typeof index !== 'undefined' ? `[name="${field}[${index}]"]` : `[name="${field}"]`;
             const el = document.querySelector(selector);
             const key = typeof index !== 'undefined' ? `${field}_${index}` : field;
             if (el && el.value) {
-                const birthDate = new Date(el.value);
+                if (el.max && el.value > el.max) {
+                    el.value = el.max;
+                }
+                const birthDate = new Date(el.value + 'T00:00:00');
                 const today = new Date();
                 let age = today.getFullYear() - birthDate.getFullYear();
                 const m = today.getMonth() - birthDate.getMonth();

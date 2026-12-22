@@ -163,15 +163,15 @@
                                 <form method="POST" action="/listings/<?= $pid ?>/chat" class="space-y-3" data-listing-chat-form>
                                     <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_name_<?= $pid ?>"><?= __('Your Name') ?></label>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_name_<?= $pid ?>"><?= __('Your Name') ?> <span class="text-red-500">*</span></label>
                                         <input id="guest_name_<?= $pid ?>" type="text" name="guest_name" value="<?= old('guest_name') ?>" required maxlength="120" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_email_<?= $pid ?>"><?= __('Email') ?></label>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_email_<?= $pid ?>"><?= __('Email') ?> <span class="text-red-500">*</span></label>
                                         <input id="guest_email_<?= $pid ?>" type="email" name="guest_email" value="<?= old('guest_email') ?>" required maxlength="190" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_body_<?= $pid ?>"><?= __('Message') ?></label>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1 dark:text-slate-300" for="guest_body_<?= $pid ?>"><?= __('Message') ?> <span class="text-red-500">*</span></label>
                                         <textarea id="guest_body_<?= $pid ?>" name="body" rows="1" required maxlength="2000" data-autogrow class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none overflow-hidden" placeholder="<?= __('Type a message...') ?>"><?= old('body') ?></textarea>
                                     </div>
                                     <button type="submit" data-testid="send-message" class="w-full bg-green-600 text-white py-2 rounded-lg font-medium hover:bg-green-700"><?= __('Send Message') ?></button>
