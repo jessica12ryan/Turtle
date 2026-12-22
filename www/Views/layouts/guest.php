@@ -58,15 +58,29 @@
     </style>
     <link rel="stylesheet" href="/assets/vendor/flatpickr.min.css">
     <style nonce="<?= h(csp_nonce()) ?>">
-      .dark .flatpickr-calendar { background:#1e293b; border-color:#334155; box-shadow:none; }
+      .flatpickr-calendar { background:#f1f5f9; border:1px solid #94a3b8; box-shadow:0 10px 24px rgba(15,23,42,.14); font-size:13px; transform:scale(0.92); transform-origin:top left; }
+      .flatpickr-calendar.arrowTop:before, .flatpickr-calendar.arrowTop:after,
+      .flatpickr-calendar.arrowBottom:before, .flatpickr-calendar.arrowBottom:after { border-top-color:#94a3b8; border-bottom-color:#94a3b8; }
+      .flatpickr-calendar.arrowTop:after { border-bottom-color:#f1f5f9; }
+      .flatpickr-calendar.arrowBottom:after { border-top-color:#f1f5f9; }
+      .flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months, .flatpickr-current-month input.cur-year,
+      .flatpickr-weekday, span.flatpickr-day { color:#334155; }
+      span.flatpickr-day:hover, span.flatpickr-day:focus { background:#e2e8f0; border-color:#e2e8f0; }
+      .flatpickr-day.selected, .flatpickr-day.selected:hover { background:#2563eb; border-color:#2563eb; color:#fff; }
+      .flatpickr-day.today { border-color:#64748b; }
+      .flatpickr-day.today:hover { background:#e2e8f0; color:#334155; }
+      .dark .flatpickr-calendar { background:#243244; border:1px solid #64748b; box-shadow:0 10px 24px rgba(0,0,0,.35); }
+      .dark .flatpickr-calendar.arrowTop:after { border-bottom-color:#243244; }
+      .dark .flatpickr-calendar.arrowBottom:after { border-top-color:#243244; }
       .dark .flatpickr-months .flatpickr-month, .dark .flatpickr-current-month .flatpickr-monthDropdown-months, .dark .flatpickr-current-month input.cur-year,
       .dark .flatpickr-weekday, .dark span.flatpickr-day, .dark .flatpickr-time input, .dark .flatpickr-time .flatpickr-am-pm { color:#e2e8f0; }
       .dark span.flatpickr-day.prevMonthDay, .dark span.flatpickr-day.nextMonthDay { color:#64748b; }
-      .dark span.flatpickr-day:hover, .dark .flatpickr-day.selected { background:#334155; border-color:#334155; }
-      .dark .flatpickr-day.selected { background:#2563eb; border-color:#2563eb; color:#fff; }
+      .dark span.flatpickr-day:hover, .dark .flatpickr-day.selected:hover, .dark .flatpickr-day:focus { background:#334155; border-color:#334155; }
+      .dark .flatpickr-day.selected, .dark .flatpickr-day.selected:hover { background:#2563eb; border-color:#2563eb; color:#fff; }
+      .dark .flatpickr-day.today { border-color:#94a3b8; }
       .dark .flatpickr-months .flatpickr-prev-month, .dark .flatpickr-months .flatpickr-next-month { fill:#e2e8f0; color:#e2e8f0; }
-      .dark .flatpickr-current-month .flatpickr-monthDropdown-months { background:#1e293b; }
-      .dark .numInputWrapper span { border-color:#334155; }
+      .dark .flatpickr-current-month .flatpickr-monthDropdown-months { background:#243244; }
+      .dark .numInputWrapper span { border-color:#64748b; }
       .dark .numInputWrapper span:hover { background:#334155; }
     </style>
 </head>
