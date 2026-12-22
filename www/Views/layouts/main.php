@@ -168,7 +168,7 @@ $themePref = $themeUser['theme'] ?? 'system';
     </style>
 
     <link rel="stylesheet" href="/assets/vendor/flatpickr.min.css">
-    <style>
+    <style nonce="<?= h(csp_nonce()) ?>">
       .dark .flatpickr-calendar { background:#1e293b; border-color:#334155; box-shadow:none; }
       .dark .flatpickr-months .flatpickr-month, .dark .flatpickr-current-month .flatpickr-monthDropdown-months, .dark .flatpickr-current-month input.cur-year,
       .dark .flatpickr-weekday, .dark span.flatpickr-day, .dark .flatpickr-time input, .dark .flatpickr-time .flatpickr-am-pm { color:#e2e8f0; }
@@ -398,8 +398,8 @@ $themePref = $themeUser['theme'] ?? 'system';
     });
 })();
 </script>
-<script src="/assets/vendor/flatpickr.min.js"></script>
-<script>
+<script src="/assets/vendor/flatpickr.min.js" nonce="<?= h(csp_nonce()) ?>"></script>
+<script nonce="<?= h(csp_nonce()) ?>">
 (function () {
     function pad(n){ return String(n).padStart(2,'0'); }
     function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
