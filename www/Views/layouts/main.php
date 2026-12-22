@@ -176,10 +176,14 @@ $themePref = $themeUser['theme'] ?? 'system';
       .flatpickr-calendar.arrowBottom:after { border-top-color:#f1f5f9; }
       .flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months, .flatpickr-current-month input.cur-year,
       .flatpickr-weekday, span.flatpickr-day { color:#334155; }
+      .flatpickr-current-month .flatpickr-monthDropdown-months { margin-right: 10px; }
+      .flatpickr-current-month input.cur-year { padding-left: 4px; }
       span.flatpickr-day:hover, span.flatpickr-day:focus { background:#e2e8f0; border-color:#e2e8f0; }
       .flatpickr-day.selected, .flatpickr-day.selected:hover { background:#2563eb; border-color:#2563eb; color:#fff; }
       .flatpickr-day.today { border-color:#64748b; }
       .flatpickr-day.today:hover { background:#e2e8f0; color:#334155; }
+      .flatpickr-day.flatpickr-disabled, .flatpickr-day.flatpickr-disabled:hover,
+      .flatpickr-day.prevMonthDay.flatpickr-disabled, .flatpickr-day.nextMonthDay.flatpickr-disabled { color:#b6c2d1 !important; background:transparent !important; border-color:transparent !important; cursor:not-allowed; }
       .dark .flatpickr-calendar { background:#243244; border:1px solid #64748b; box-shadow:0 10px 24px rgba(0,0,0,.35); }
       .dark .flatpickr-calendar.arrowTop:after { border-bottom-color:#243244; }
       .dark .flatpickr-calendar.arrowBottom:after { border-top-color:#243244; }
@@ -189,6 +193,8 @@ $themePref = $themeUser['theme'] ?? 'system';
       .dark span.flatpickr-day:hover, .dark .flatpickr-day.selected:hover, .dark .flatpickr-day:focus { background:#334155; border-color:#334155; }
       .dark .flatpickr-day.selected, .dark .flatpickr-day.selected:hover { background:#2563eb; border-color:#2563eb; color:#fff; }
       .dark .flatpickr-day.today { border-color:#94a3b8; }
+      .dark .flatpickr-day.flatpickr-disabled, .dark .flatpickr-day.flatpickr-disabled:hover,
+      .dark .flatpickr-day.prevMonthDay.flatpickr-disabled, .dark .flatpickr-day.nextMonthDay.flatpickr-disabled { color:#475569 !important; background:transparent !important; border-color:transparent !important; cursor:not-allowed; }
       .dark .flatpickr-months .flatpickr-prev-month, .dark .flatpickr-months .flatpickr-next-month { fill:#e2e8f0; color:#e2e8f0; }
       .dark .flatpickr-current-month .flatpickr-monthDropdown-months { background:#243244; }
       .dark .numInputWrapper span { border-color:#64748b; }
