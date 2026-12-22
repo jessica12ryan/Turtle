@@ -261,14 +261,40 @@ class SettingsController
             $data['threadOldestId'] = $threadPage['oldest_id'];
             $data['convHasMore'] = $conv['has_more'];
             $data['convNextOffset'] = $convOffset + count($conversations);
+            $usersPerPage = (int)($_GET['users_per_page'] ?? 25);
+            if (!in_array($usersPerPage, [10, 25, 50, 100], true)) {
+                $usersPerPage = 25;
+            }
+            $usersPage = max(1, (int)($_GET['users_page'] ?? 1));
+            $usersTotalRow = Database::fetch("SELECT COUNT(*) AS cnt FROM users", []);
+            $usersTotal = (int)($usersTotalRow['cnt'] ?? 0);
+            $usersTotalPages = max(1, (int)ceil($usersTotal / $usersPerPage));
+            $usersPage = min($usersPage, $usersTotalPages);
+            $usersOffset = ($usersPage - 1) * $usersPerPage;
             $data['messengerUsers'] = Database::fetchAll(
                 "SELECT u.id, u.name, u.email, u.role, u.archived_at, p.last_seen
                  FROM users u
                  LEFT JOIN user_presence p ON p.user_id = u.id
                  ORDER BY (u.archived_at IS NULL) DESC, u.name
-                 LIMIT 500",
+                 LIMIT {$usersPerPage} OFFSET {$usersOffset}",
                 []
             );
+            $data['messengerUsersPagination'] = [
+                'page' => $usersPage,
+                'perPage' => $usersPerPage,
+                'offset' => $usersOffset,
+                'total' => $usersTotal,
+                'totalPages' => $usersTotalPages,
+                'baseUrl' => '/settings',
+                'query' => [
+                    'tab' => 'messenger',
+                    'q' => $search,
+                    'conversation' => $selectedKey,
+                ],
+                'perPageOptions' => [10, 25, 50, 100],
+                'pageParam' => 'users_page',
+                'perPageParam' => 'users_per_page',
+            ];
         }
 
         if ($tab === 'guest_chats') {

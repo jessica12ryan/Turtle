@@ -256,6 +256,10 @@ run_sql "SET @doc_fk = (SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUM
 run_sql "CREATE TABLE IF NOT EXISTS ai_conversations (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, title VARCHAR(255) NOT NULL DEFAULT '', messages TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE, INDEX idx_ai_conversations_user (user_id, updated_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
 
+
+# Notification retention/index support
+run_sql "CREATE INDEX idx_notifications_user_read_created ON notifications (user_id, read_at, created_at);"
+run_sql "CREATE INDEX idx_notifications_created ON notifications (created_at);"
 # Retention/archive markers (automatic retention is archive-only except notifications).
 run_sql "ALTER TABLE activity_logs ADD COLUMN archived_at TIMESTAMP NULL DEFAULT NULL;"
 run_sql "CREATE INDEX idx_activity_archived ON activity_logs (archived_at);"

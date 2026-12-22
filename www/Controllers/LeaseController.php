@@ -73,6 +73,10 @@ class LeaseController
             }
         }
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($leases), '/leases', ['show_archived' => $showArchived ? '1' : '']);
+        $leases = array_slice($leases, $pagination['offset'], $pagination['perPage']);
+
         // Get document counts for each lease
         foreach ($leases as &$lease) {
             $lease['documents'] = Database::fetchAll(
@@ -84,7 +88,7 @@ class LeaseController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Leases']);
-        $view->render('leases/index', compact('leases', 'showArchived'));
+        $view->render('leases/index', compact('leases', 'showArchived', 'pagination'));
     }
 
     public function create(): void

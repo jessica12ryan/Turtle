@@ -79,9 +79,13 @@ class StaffController
             );
         }
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($staff), '/staff', ['show_archived' => $showArchived ? '1' : '']);
+        $staff = array_slice($staff, $pagination['offset'], $pagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Staff']);
-        $view->render('staff/index', compact('staff', 'showArchived', 'viewer'));
+        $view->render('staff/index', compact('staff', 'showArchived', 'viewer', 'pagination'));
     }
 
     public function create(): void

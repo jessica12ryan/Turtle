@@ -12,6 +12,10 @@
             <button type="submit" class="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700"><?= __('Save') ?></button>
         </div>
     </form>
+    <?php if (!empty($messengerUsersPagination)): ?>
+        <?php $pagination = $messengerUsersPagination; ?>
+        <?php include base_path('www/Views/partials/pagination.php'); ?>
+    <?php endif; ?>
 </div>
 
 <div class="bg-white rounded-lg shadow mt-6">
@@ -106,6 +110,10 @@
             <button type="submit" formaction="/settings/messenger/presence/reset" class="bg-gray-700 text-white px-3 py-2 rounded-lg text-sm hover:bg-gray-800" data-confirm="<?= __("Reset this user's last seen status to Never?") ?>"><?= __('Reset Last Seen') ?></button>
         </div>
     </form>
+    <?php if (!empty($messengerUsersPagination)): ?>
+        <?php $pagination = $messengerUsersPagination; ?>
+        <?php include base_path('www/Views/partials/pagination.php'); ?>
+    <?php endif; ?>
 </div>
 <script nonce="<?= h(csp_nonce()) ?>">
 (function() {

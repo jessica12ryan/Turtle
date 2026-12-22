@@ -124,9 +124,13 @@ class PropertyController
         }
         unset($prop);
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($properties), '/properties', ['show_archived' => $showArchived ? '1' : '']);
+        $properties = array_slice($properties, $pagination['offset'], $pagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Properties']);
-        $view->render('properties/index', compact('properties', 'showArchived'));
+        $view->render('properties/index', compact('properties', 'showArchived', 'pagination'));
     }
 
     public function create(): void

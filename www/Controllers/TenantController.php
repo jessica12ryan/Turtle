@@ -173,9 +173,13 @@ class TenantController
             );
         }
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($tenants), '/tenants', ['show_archived' => $showArchived ? '1' : '']);
+        $tenants = array_slice($tenants, $pagination['offset'], $pagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Tenants']);
-        $view->render('tenants/index', compact('tenants', 'showArchived'));
+        $view->render('tenants/index', compact('tenants', 'showArchived', 'pagination'));
     }
 
     public function create(): void

@@ -79,9 +79,13 @@ class TicketController
             });
         }
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($tickets), '/tickets', ['show_archived' => $showArchived ? '1' : '']);
+        $tickets = array_slice($tickets, $pagination['offset'], $pagination['perPage']);
+
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Tickets']);
-        $view->render('tickets/index', compact('tickets', 'showArchived'));
+        $view->render('tickets/index', compact('tickets', 'showArchived', 'pagination'));
     }
 
     public function create(): void

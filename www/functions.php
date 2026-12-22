@@ -2924,3 +2924,51 @@ function display_time(?string $datetime, string $format = 'M j, Y g:i A'): strin
         return h($datetime);
     }
 }
+
+/**
+ * Normalize list pagination input.
+ *
+ * @param array<string,mixed>|null $source
+ * @return array{page:int,per_page:int,offset:int,allowed:list<int>}
+ */
+function pagination_input($source = null, int $defaultPerPage = 25): array
+{
+    $source = is_array($source) ? $source : $_GET;
+    $allowed = [10, 25, 50, 100];
+    $perPage = (int)($source['per_page'] ?? $defaultPerPage);
+    if (!in_array($perPage, $allowed, true)) {
+        $perPage = $defaultPerPage;
+    }
+    $page = (int)($source['page'] ?? 1);
+    if ($page < 1) {
+        $page = 1;
+    }
+    return [
+        'page' => $page,
+        'per_page' => $perPage,
+        'offset' => ($page - 1) * $perPage,
+        'allowed' => $allowed,
+    ];
+}
+
+/**
+ * @param array{page:int,per_page:int,offset:int,allowed:list<int>} $input
+ * @param array<string,mixed> $query
+ * @return array<string,mixed>
+ */
+function pagination_meta(array $input, int $total, string $baseUrl, array $query = []): array
+{
+    $perPage = max(1, (int)$input['per_page']);
+    $totalPages = max(1, (int)ceil(max(0, $total) / $perPage));
+    $page = min(max(1, (int)$input['page']), $totalPages);
+    return [
+        'page' => $page,
+        'perPage' => $perPage,
+        'offset' => ($page - 1) * $perPage,
+        'total' => max(0, $total),
+        'totalPages' => $totalPages,
+        'baseUrl' => $baseUrl,
+        'query' => $query,
+        'perPageOptions' => $input['allowed'],
+    ];
+}

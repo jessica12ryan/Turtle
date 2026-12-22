@@ -73,3 +73,8 @@
         <?php endforeach; ?>
     <?php endif; ?>
 </div>
+<?php if (isset($pagination)): ?>
+    <div class="mt-4 bg-white rounded-lg shadow overflow-hidden">
+        <?php include base_path('www/Views/partials/pagination.php'); ?>
+    </div>
+<?php endif; ?>

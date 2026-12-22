@@ -182,6 +182,14 @@ class ApplicationController
             $applications = [];
         }
 
+        $paginationInput = pagination_input($_GET);
+        $pagination = pagination_meta($paginationInput, count($applications), '/applications', [
+            'show_archived' => $showArchived ? '1' : '',
+            'show_approved' => $showApproved ? '1' : '',
+            'show_rejected' => $showRejected ? '1' : '',
+        ]);
+        $applications = array_slice($applications, $pagination['offset'], $pagination['perPage']);
+
         $dnrMatchesByAppId = [];
         $dnrMatchMode = application_dnr_match_mode();
         if ($dnrMatchMode !== 'off' && $applications !== []) {
@@ -214,6 +222,7 @@ class ApplicationController
             'showApproved' => $showApproved,
             'showRejected' => $showRejected,
             'dnrMatchesByAppId' => $dnrMatchesByAppId,
+            'pagination' => $pagination,
         ]);
     }
 
