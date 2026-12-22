@@ -432,10 +432,12 @@ CREATE TABLE IF NOT EXISTS tenant_applications (
     data LONGTEXT NOT NULL,
     notes TEXT,
     archived_at TIMESTAMP NULL DEFAULT NULL,
+    seen_at TIMESTAMP NULL DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_status (status),
     INDEX idx_created (created_at),
+    INDEX idx_seen (seen_at),
     FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

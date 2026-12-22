@@ -1424,4 +1424,5 @@
     'Expected move in date cannot be before today.' => 'Expected move in date cannot be before today.',
     'Please enter a valid phone number.' => 'Please enter a valid phone number.',
     'Date moved in cannot be after today.' => 'Date moved in cannot be after today.',
+    'Needs attention' => 'Needs attention',
 ];

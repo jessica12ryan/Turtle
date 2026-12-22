@@ -6,6 +6,9 @@ $isDefaultLogo = $logoUrl === '/assets/logo.svg';
 $guestChatUnread = can('guest_chats.access') && $user && is_staff_access_user($user)
     ? \App\Core\GuestChat::unreadCount($user)
     : 0;
+$applicationUnseen = $user ? application_unseen_count_for_user($user) : 0;
+$pmBadge = $user ? preventive_maintenance_badge_for_user($user) : null;
+$propertyBadge = $user ? property_status_badge_for_user($user) : null;
 
 if (!function_exists('navActive')) {
     function navActive(string $prefix, string $currentUri): string
@@ -49,7 +52,7 @@ if (!function_exists('navActive')) {
         $items[] = ['/home', __('Home'), 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'];
 
         if (can('properties.access')) {
-            $items[] = ['/properties', __('Properties'), 'M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 21V9h2a2 2 0 012 2v10M3 21h18M8 7h2m2 0h2M8 11h2m2 0h2M8 15h2m2 0h2M10 21v-3h4v3'];
+            $items[] = ['/properties', __('Properties'), 'M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 21V9h2a2 2 0 012 2v10M3 21h18M8 7h2m2 0h2M8 11h2m2 0h2M8 15h2m2 0h2M10 21v-3h4v3', $propertyBadge, 'dot'];
         }
         if (can('rents.access') && is_staff_access_user($user)) {
             $items[] = ['/rent', __('Rent'), 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'];
@@ -76,18 +79,30 @@ if (!function_exists('navActive')) {
             $items[] = ['/calendar', __('Calendar'), 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'];
         }
         if (can('preventive_maintenance.access') && is_staff_access_user($user)) {
-            $items[] = ['/preventive-maintenance', __('Preventive Maintenance'), 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'];
+            $items[] = ['/preventive-maintenance', __('Preventive Maintenance'), 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', $pmBadge, 'dot'];
         }
         if (can('applications.view') && applications_enabled()) {
-            $items[] = ['/applications', __('Applications'), 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'];
+            $items[] = ['/applications', __('Applications'), 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', $applicationUnseen, 'count-blue'];
         }
         if (can('guest_chats.access') && is_staff_access_user($user)) {
-            $items[] = ['/guest-chats', __('Guest Chats'), 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z', $guestChatUnread];
+            $items[] = ['/guest-chats', __('Guest Chats'), 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z', $guestChatUnread, 'count-blue'];
         }
 
         foreach ($items as $item) {
             [$href, $label, $icon] = $item;
-            $badge = $item[3] ?? 0;
+            $badge = $item[3] ?? null;
+            $badgeType = $item[4] ?? 'count-blue';
+            $showCount = $badgeType === 'count-blue' && is_numeric($badge) && (int)$badge > 0;
+            $showDot = $badgeType === 'dot' && in_array($badge, ['red', 'yellow'], true);
+            $dotColor = $badge === 'red' ? 'bg-red-500' : 'bg-yellow-400';
+            $badgeTestId = $href === '/guest-chats' ? 'guest-chat-unread-badge' : ($href === '/applications' ? 'applications-unseen-badge' : null);
+            $badgeAria = $href === '/guest-chats' ? ((int) $badge . ' ' . __('unread')) : ((int) $badge . ' ' . __('new'));
+            $dotAria = __('Status');
+            if ($href === '/preventive-maintenance') {
+                $dotAria = $badge === 'red' ? __('Overdue') : __('Due soon');
+            } elseif ($href === '/properties') {
+                $dotAria = $badge === 'red' ? __('No active tenants') : __('Needs attention');
+            }
             ?>
             <a href="<?= $href ?>"
                data-tooltip="<?= h($label) ?>"
@@ -95,10 +110,14 @@ if (!function_exists('navActive')) {
                class="flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition <?= navActive($href, $currentUri) ?>">
                 <span class="relative flex-shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="<?= $icon ?>"/></svg>
-                    <?php if ($badge > 0): ?>
-                        <span class="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-semibold flex items-center justify-center"
-                              data-testid="guest-chat-unread-badge"
-                              aria-label="<?= (int) $badge ?> <?= __('unread') ?>"><?= (int) $badge ?></span>
+                    <?php if ($showCount): ?>
+                        <span class="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-semibold flex items-center justify-center"
+                              <?php if ($badgeTestId): ?>data-testid="<?= h($badgeTestId) ?>"<?php endif; ?>
+                              aria-label="<?= h($badgeAria) ?>"><?= (int) $badge ?></span>
+                    <?php elseif ($showDot): ?>
+                        <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full <?= $dotColor ?> border-2 border-white dark:border-slate-900"
+                              <?php if ($href === '/preventive-maintenance'): ?>data-testid="pm-status-badge"<?php elseif ($href === '/properties'): ?>data-testid="properties-status-badge"<?php endif; ?>
+                              aria-label="<?= h($dotAria) ?>"></span>
                     <?php endif; ?>
                 </span>
                 <span class="truncate nav-label"><?= h($label) ?></span>

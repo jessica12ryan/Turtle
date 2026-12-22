@@ -55,13 +55,13 @@ foreach (($items ?? []) as $pmItem) {
                     <div class="text-sm text-gray-600 dark:text-gray-300">
                         <span class="text-gray-500 dark:text-gray-400"><?= __('Next Service') ?>:</span>
                         <?php if ($next !== ''): ?>
-                            <span class="<?= $isOverdue ? 'text-red-600 font-medium' : ($isDueSoon ? 'text-amber-600 font-medium' : 'text-gray-700 dark:text-gray-300') ?>">
+                            <span class="<?= $isOverdue ? 'text-red-600 font-medium' : ($isDueSoon ? 'text-yellow-600 dark:text-yellow-400 font-medium' : 'text-gray-700 dark:text-gray-300') ?>">
                                 <?= h($next) ?>
                             </span>
                             <?php if ($isOverdue): ?>
                                 <span class="ml-1 text-xs text-red-600">(<?= __('Overdue') ?>)</span>
                             <?php elseif ($isDueSoon): ?>
-                                <span class="ml-1 text-xs text-amber-600">(<?= __('Due soon') ?>)</span>
+                                <span class="ml-1 text-xs text-yellow-600 dark:text-yellow-400">(<?= __('Due soon') ?>)</span>
                             <?php endif; ?>
                         <?php else: ?>
                             <span class="text-gray-400">—</span>
@@ -130,13 +130,13 @@ foreach (($items ?? []) as $pmItem) {
                             <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap"><?= h($item['property_name']) ?></td>
                             <td class="px-4 py-3 text-sm whitespace-nowrap">
                                 <?php if ($next !== ''): ?>
-                                    <span class="<?= $isOverdue ? 'text-red-600 font-medium' : ($isDueSoon ? 'text-amber-600 font-medium' : 'text-gray-700 dark:text-gray-300') ?>">
+                                    <span class="<?= $isOverdue ? 'text-red-600 font-medium' : ($isDueSoon ? 'text-yellow-600 dark:text-yellow-400 font-medium' : 'text-gray-700 dark:text-gray-300') ?>">
                                         <?= h($next) ?>
                                     </span>
                                     <?php if ($isOverdue): ?>
                                         <span class="ml-1 text-xs text-red-600">(<?= __('Overdue') ?>)</span>
                                     <?php elseif ($isDueSoon): ?>
-                                        <span class="ml-1 text-xs text-amber-600">(<?= __('Due soon') ?>)</span>
+                                        <span class="ml-1 text-xs text-yellow-600 dark:text-yellow-400">(<?= __('Due soon') ?>)</span>
                                     <?php endif; ?>
                                 <?php else: ?>
                                     <span class="text-gray-400">—</span>

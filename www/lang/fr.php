@@ -1463,4 +1463,5 @@ return [
     'Expected move in date cannot be before today.' => 'La date d\'emménagement prévue ne peut pas être antérieure à aujourd\'hui.',
     'Please enter a valid phone number.' => 'Veuillez entrer un numéro de téléphone valide.',
     'Date moved in cannot be after today.' => 'La date d\'emménagement ne peut pas être postérieure à aujourd\'hui.',
+    'Needs attention' => 'Nécessite une attention',
 ];

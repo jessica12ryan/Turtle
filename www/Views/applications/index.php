@@ -54,11 +54,15 @@
                 <?php $dnrMatches = $dnrMatchesByAppId[(int)$app['id']] ?? []; ?>
                 <?php $dnrSeverity = application_dnr_highest_severity($dnrMatches); ?>
                 <?php $dnrTooltip = application_dnr_match_summary($dnrMatches); ?>
+                <?php $isUnseen = empty($app['seen_at']) && empty($app['archived_at']); ?>
                 <div class="p-4 space-y-2 <?= $app['archived_at'] ? 'opacity-60' : '' ?>">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="text-xs text-gray-500 dark:text-gray-400">#<?= $app['id'] ?></div>
                             <div class="flex items-center gap-1.5 min-w-0">
+                                <?php if ($isUnseen): ?>
+                                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" data-testid="application-unseen-dot" aria-label="<?= h(__('New')) ?>" title="<?= h(__('New')) ?>"></span>
+                                <?php endif; ?>
                                 <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium break-words">
                                     <?= h($data['primary_applicant']['first_name'] ?? '') ?> <?= h($data['primary_applicant']['last_name'] ?? '') ?>
                                 </a>
@@ -125,10 +129,14 @@
                     <?php $dnrMatches = $dnrMatchesByAppId[(int)$app['id']] ?? []; ?>
                     <?php $dnrSeverity = application_dnr_highest_severity($dnrMatches); ?>
                     <?php $dnrTooltip = application_dnr_match_summary($dnrMatches); ?>
+                <?php $isUnseen = empty($app['seen_at']) && empty($app['archived_at']); ?>
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 <?= $app['archived_at'] ? 'opacity-60' : '' ?>">
                         <td class="px-6 py-4 text-sm font-medium text-gray-900 dark:text-gray-200">#<?= $app['id'] ?></td>
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-1.5">
+                                <?php if ($isUnseen): ?>
+                                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" data-testid="application-unseen-dot" aria-label="<?= h(__('New')) ?>" title="<?= h(__('New')) ?>"></span>
+                                <?php endif; ?>
                                 <a href="/applications/<?= $app['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">
                                     <?= h($data['primary_applicant']['first_name'] ?? '') ?> <?= h($data['primary_applicant']['last_name'] ?? '') ?>
                                 </a>

@@ -2984,3 +2984,129 @@ function pagination_meta(array $input, int $total, string $baseUrl, array $query
         'perPageOptions' => $input['allowed'],
     ];
 }
+
+/** @param array<string,mixed> $user */
+function application_unseen_count_for_user(array $user): int
+{
+    if (!can('applications.view') || !applications_enabled()) {
+        return 0;
+    }
+    try {
+        if (is_admin_user($user)) {
+            $row = \App\Core\Database::fetch(
+                "SELECT COUNT(*) AS cnt FROM tenant_applications WHERE archived_at IS NULL AND seen_at IS NULL"
+            );
+        } else {
+            [$scopeSql, $params] = property_scope_sql($user, 'p');
+            $row = \App\Core\Database::fetch(
+                "SELECT COUNT(*) AS cnt
+                 FROM tenant_applications a
+                 LEFT JOIN properties p ON p.id = a.property_id
+                 WHERE a.archived_at IS NULL AND a.seen_at IS NULL AND {$scopeSql}",
+                $params
+            );
+        }
+        return (int)($row['cnt'] ?? 0);
+    } catch (\Throwable $e) {
+        return 0;
+    }
+}
+
+/** @param array<string,mixed> $user */
+function preventive_maintenance_badge_for_user(array $user): ?string
+{
+    if (!can('preventive_maintenance.access') || !is_staff_access_user($user)) {
+        return null;
+    }
+    try {
+        $params = [];
+        $where = "pm.archived_at IS NULL AND p.archived_at IS NULL";
+        if (!is_admin_user($user)) {
+            $ids = accessible_property_ids($user);
+            if ($ids === []) {
+                return null;
+            }
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $where .= " AND pm.property_id IN ({$placeholders})";
+            $params = $ids;
+        }
+        $rows = \App\Core\Database::fetchAll(
+            "SELECT pm.next_service_date
+             FROM preventive_maintenance_items pm
+             JOIN properties p ON p.id = pm.property_id
+             WHERE {$where}",
+            $params
+        );
+        $today = date('Y-m-d');
+        $soon = date('Y-m-d', strtotime('+14 days'));
+        $hasYellow = false;
+        foreach ($rows as $row) {
+            $next = (string)($row['next_service_date'] ?? '');
+            if ($next === '') {
+                continue;
+            }
+            if ($next < $today) {
+                return 'red';
+            }
+            if ($next <= $soon) {
+                $hasYellow = true;
+            }
+        }
+        return $hasYellow ? 'yellow' : null;
+    } catch (\Throwable $e) {
+        return null;
+    }
+}
+
+/** @param array<string,mixed> $user */
+function property_status_badge_for_user(array $user): ?string
+{
+    if (!can('properties.access')) {
+        return null;
+    }
+    try {
+        $baseQuery = "p.*, " . \App\Core\Tenancy::tenantCountSql('p') . " as tenants_count";
+        if (is_tenant_only_user($user)) {
+            $properties = \App\Core\Database::fetchAll(
+                "SELECT {$baseQuery} FROM properties p
+                 JOIN property_tenant pt ON pt.property_id = p.id
+                 WHERE pt.tenant_id = ? AND pt.moved_out_at IS NULL AND p.archived_at IS NULL",
+                [(int)($user['id'] ?? 0)]
+            );
+        } elseif (is_admin_user($user)) {
+            $properties = \App\Core\Database::fetchAll(
+                "SELECT {$baseQuery} FROM properties p WHERE p.archived_at IS NULL"
+            );
+        } else {
+            [$scope, $params] = property_scope_sql($user, 'p');
+            $properties = \App\Core\Database::fetchAll(
+                "SELECT {$baseQuery} FROM properties p WHERE {$scope} AND p.archived_at IS NULL",
+                $params
+            );
+        }
+
+        $hasYellow = false;
+        foreach ($properties as $property) {
+            $hasActiveTenants = ((int)($property['tenants_count'] ?? 0) > 0) || is_tenant_only_user($user);
+            $rentAmount = (float)($property['rent_amount'] ?? 0);
+            $rentStatus = null;
+            if ($hasActiveTenants && $rentAmount > 0) {
+                $status = \App\Core\RentLedger::status((int)$property['id'], $property);
+                $rentStatus = $status['status'] ?? null;
+            }
+            $rentUnpaid = in_array($rentStatus, ['unpaid', 'partial'], true);
+            $occupied = $hasActiveTenants;
+            $isYellow = !empty($property['listed']) || ($occupied && $rentUnpaid);
+            $isRed = !$occupied;
+            if ($isRed) {
+                return 'red';
+            }
+            if ($isYellow) {
+                $hasYellow = true;
+            }
+        }
+        return $hasYellow ? 'yellow' : null;
+    } catch (\Throwable $e) {
+        return null;
+    }
+}

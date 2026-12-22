@@ -261,6 +261,15 @@ class ApplicationController
             return;
         }
         Access::require(Access::application($id));
+        try {
+            Database::execute(
+                "UPDATE tenant_applications SET seen_at = NOW() WHERE id = ? AND seen_at IS NULL",
+                [$id]
+            );
+            $application['seen_at'] = $application['seen_at'] ?? date('Y-m-d H:i:s');
+        } catch (\Throwable $e) {
+            // Column may not exist before migration.
+        }
 
         $data = json_decode($application['data'], true);
 
