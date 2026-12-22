@@ -52,12 +52,6 @@ class ApplicationController
                 redirect('/applications/create');
             }
 
-            $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
-            if (!auth_rate_limit('application:ip:' . $ip, 3, 900)) {
-                flash('error', __('Too many applications submitted. Please try again later.'));
-                redirect('/applications/create');
-            }
-
             $propertyId = !empty($_POST['property_id']) ? (int)$_POST['property_id'] : null;
             if (!$propertyId) {
                 flash('error', __('Please select a property.'));
@@ -66,10 +60,6 @@ class ApplicationController
             $listed = Database::fetch("SELECT listed FROM properties WHERE id = ? AND archived_at IS NULL", [$propertyId]);
             if (!$listed || !$listed['listed']) {
                 flash('error', __('Selected property is not available.'));
-                redirect('/applications/create');
-            }
-            if (!auth_rate_limit('application:property:' . $propertyId . ':' . $ip, 2, 3600)) {
-                flash('error', __('Too many applications submitted for this property. Please try again later.'));
                 redirect('/applications/create');
             }
 
