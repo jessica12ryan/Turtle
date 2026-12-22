@@ -369,7 +369,7 @@ $themePref = $themeUser['theme'] ?? 'system';
 })();
 </script>
 
-<script>
+<script nonce="<?= h(csp_nonce()) ?>">
 (function () {
     function digits(value) { return (value || '').replace(/\D+/g, ''); }
     function message() { return <?= json_encode(__('Please enter a valid phone number.')) ?>; }
