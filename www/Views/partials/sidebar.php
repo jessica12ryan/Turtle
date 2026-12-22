@@ -115,7 +115,7 @@ if (!function_exists('navActive')) {
                               <?php if ($badgeTestId): ?>data-testid="<?= h($badgeTestId) ?>"<?php endif; ?>
                               aria-label="<?= h($badgeAria) ?>"><?= (int) $badge ?></span>
                     <?php elseif ($showDot): ?>
-                        <span class="absolute -top-2 -right-2 min-w-[18px] h-[18px] rounded-full <?= $dotColor ?>"
+                        <span class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full <?= $dotColor ?>"
                               <?php if ($href === '/preventive-maintenance'): ?>data-testid="pm-status-badge"<?php elseif ($href === '/properties'): ?>data-testid="properties-status-badge"<?php endif; ?>
                               aria-label="<?= h($dotAria) ?>"></span>
                     <?php endif; ?>
