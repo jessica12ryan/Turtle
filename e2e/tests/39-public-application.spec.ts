@@ -11,7 +11,8 @@ test.describe('Public application flow', () => {
 
     // Fill core fields to confirm form accepts input (full submit depends on many conditional required fields).
     await page.locator('select[name="property_id"]').selectOption({ index: 1 });
-    await page.locator('input[name="expected_move_in_date"]').fill('2026-07-01');
+    const futureMoveIn = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    await page.locator('input[name="expected_move_in_date"]').fill(futureMoveIn);
     await page.locator('input[name="primary_last_name"]').fill('Applicant');
     await page.locator('input[name="primary_first_name"]').fill('E2E');
     await page.locator('input[name="primary_birth_date"]').fill('1990-01-01');
