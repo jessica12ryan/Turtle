@@ -56,6 +56,19 @@
         .dark input[type="checkbox"] { accent-color: #60a5fa; }
         input[type="checkbox"] { accent-color: #2563eb; }
     </style>
+    <link rel="stylesheet" href="/assets/vendor/flatpickr.min.css">
+    <style>
+      .dark .flatpickr-calendar { background:#1e293b; border-color:#334155; box-shadow:none; }
+      .dark .flatpickr-months .flatpickr-month, .dark .flatpickr-current-month .flatpickr-monthDropdown-months, .dark .flatpickr-current-month input.cur-year,
+      .dark .flatpickr-weekday, .dark span.flatpickr-day, .dark .flatpickr-time input, .dark .flatpickr-time .flatpickr-am-pm { color:#e2e8f0; }
+      .dark span.flatpickr-day.prevMonthDay, .dark span.flatpickr-day.nextMonthDay { color:#64748b; }
+      .dark span.flatpickr-day:hover, .dark .flatpickr-day.selected { background:#334155; border-color:#334155; }
+      .dark .flatpickr-day.selected { background:#2563eb; border-color:#2563eb; color:#fff; }
+      .dark .flatpickr-months .flatpickr-prev-month, .dark .flatpickr-months .flatpickr-next-month { fill:#e2e8f0; color:#e2e8f0; }
+      .dark .flatpickr-current-month .flatpickr-monthDropdown-months { background:#1e293b; }
+      .dark .numInputWrapper span { border-color:#334155; }
+      .dark .numInputWrapper span:hover { background:#334155; }
+    </style>
 </head>
 <body class="bg-gray-100 min-h-screen flex items-center justify-center">
     <div class="w-full max-w-md mx-4">
@@ -145,6 +158,70 @@ document.addEventListener('input', function(e) {
             validate(e.target, true);
         }
     });
+})();
+</script>
+<script src="/assets/vendor/flatpickr.min.js"></script>
+<script>
+(function () {
+    function pad(n){ return String(n).padStart(2,'0'); }
+    function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+    function initDatepickers(root) {
+        (root || document).querySelectorAll('input[type="date"]:not([data-fp-init])').forEach(function (el) {
+            if (el.disabled || el.readOnly) return;
+            el.setAttribute('data-fp-init', '1');
+            // Prevent native picker from competing on mobile/desktop.
+            el.setAttribute('type', 'text');
+            el.setAttribute('inputmode', 'numeric');
+            if (!el.placeholder) el.placeholder = 'YYYY-MM-DD';
+            var opts = {
+                dateFormat: 'Y-m-d',
+                allowInput: true,
+                disableMobile: true,
+                monthSelectorType: 'dropdown',
+                onChange: function(_, __, fp) {
+                    el.value = fp.input.value;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            };
+            if (el.min) opts.minDate = el.min;
+            if (el.max) opts.maxDate = el.max;
+            // For birth-date style fields (max is <= today-18y) open at max when empty.
+            var max = el.max || '';
+            var today = ymd(new Date());
+            if (!el.value && max && max < today) {
+                opts.onOpen = [function(_, __, fp) {
+                    if (!fp.input.value && fp.config.maxDate) {
+                        fp.jumpToDate(fp.config.maxDate);
+                    }
+                }];
+            }
+            var fp = flatpickr(el, opts);
+            // Keep min/max/value in sync when attributes or frameworks change them.
+            var obs = new MutationObserver(function () {
+                if (el.min) fp.set('minDate', el.min); else fp.set('minDate', null);
+                if (el.max) fp.set('maxDate', el.max); else fp.set('maxDate', null);
+            });
+            obs.observe(el, { attributes: true, attributeFilter: ['min', 'max'] });
+            el.addEventListener('change', function () {
+                if (el.value !== fp.input.value) fp.setDate(el.value, false);
+            });
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { initDatepickers(document); });
+    } else {
+        initDatepickers(document);
+    }
+    new MutationObserver(function (mutations) {
+        mutations.forEach(function (m) {
+            m.addedNodes.forEach(function (node) {
+                if (node.nodeType !== 1) return;
+                if (node.matches && node.matches('input[type="date"]')) initDatepickers(node.parentNode || document);
+                else if (node.querySelectorAll) initDatepickers(node);
+            });
+        });
+    }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
