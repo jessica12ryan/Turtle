@@ -30,13 +30,14 @@
                     <div class="p-4">
                         <h2 class="text-lg font-semibold text-gray-800">
                             <?= h($property['name']) ?>
+                            <?php $indicator = property_indicator_state($property, $user ?? \App\Core\Auth::instance()->user()); ?>
                             <?php $rentUnpaid = in_array($property['rent_status'] ?? null, ['unpaid', 'partial'], true); ?>
-                            <?php $occupied = !isset($property['tenants_count']) || $property['tenants_count'] > 0; ?>
-                            <?php if (!empty($property['listed'])): ?>
+                            <?php $occupied = !isset($property['tenants_count']) || ((int)$property['tenants_count'] > 0) || is_tenant_only_user($user ?? \App\Core\Auth::instance()->user()); ?>
+                            <?php if ($indicator === 'yellow' && !empty($property['listed'])): ?>
                                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold ml-1" title="<?= __('Listed for applications') ?>">!</span>
-                            <?php elseif ($occupied && $rentUnpaid): ?>
+                            <?php elseif ($indicator === 'yellow'): ?>
                                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold ml-1" title="<?= __('Rent unpaid') ?>">!</span>
-                            <?php elseif ($occupied): ?>
+                            <?php elseif ($indicator === 'green'): ?>
                                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-100 text-green-700 text-xs font-bold ml-1" title="<?= __('Has active tenants') ?>">&#10003;</span>
                             <?php else: ?>
                                 <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-100 text-red-700 text-xs font-bold ml-1" title="<?= __('No active tenants') ?>">&#10007;</span>

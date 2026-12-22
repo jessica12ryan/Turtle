@@ -94,7 +94,7 @@ if (!function_exists('navActive')) {
             $badgeType = $item[4] ?? 'count-blue';
             $showCount = $badgeType === 'count-blue' && is_numeric($badge) && (int)$badge > 0;
             $showDot = $badgeType === 'dot' && in_array($badge, ['red', 'yellow'], true);
-            $dotColor = $badge === 'red' ? 'bg-red-500' : 'bg-yellow-400';
+            $dotColor = $badge === 'red' ? 'bg-red-500' : 'bg-yellow-500';
             $badgeTestId = $href === '/guest-chats' ? 'guest-chat-unread-badge' : ($href === '/applications' ? 'applications-unseen-badge' : null);
             $badgeAria = $href === '/guest-chats' ? ((int) $badge . ' ' . __('unread')) : ((int) $badge . ' ' . __('new'));
             $dotAria = __('Status');
@@ -115,7 +115,7 @@ if (!function_exists('navActive')) {
                               <?php if ($badgeTestId): ?>data-testid="<?= h($badgeTestId) ?>"<?php endif; ?>
                               aria-label="<?= h($badgeAria) ?>"><?= (int) $badge ?></span>
                     <?php elseif ($showDot): ?>
-                        <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full <?= $dotColor ?> border-2 border-white dark:border-slate-900"
+                        <span class="absolute -top-2 -right-2 min-w-[18px] h-[18px] rounded-full <?= $dotColor ?>"
                               <?php if ($href === '/preventive-maintenance'): ?>data-testid="pm-status-badge"<?php elseif ($href === '/properties'): ?>data-testid="properties-status-badge"<?php endif; ?>
                               aria-label="<?= h($dotAria) ?>"></span>
                     <?php endif; ?>

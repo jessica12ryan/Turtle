@@ -3058,6 +3058,28 @@ function preventive_maintenance_badge_for_user(array $user): ?string
     }
 }
 
+/**
+ * Property icon/status state, matching the indicator shown on /properties.
+ *
+ * @param array<string,mixed> $property
+ * @param array<string,mixed> $user
+ */
+function property_indicator_state(array $property, array $user): string
+{
+    $rentUnpaid = in_array($property['rent_status'] ?? null, ['unpaid', 'partial'], true);
+    $occupied = !isset($property['tenants_count']) || ((int)$property['tenants_count'] > 0) || is_tenant_only_user($user);
+    if (!empty($property['listed'])) {
+        return 'yellow';
+    }
+    if ($occupied && $rentUnpaid) {
+        return 'yellow';
+    }
+    if ($occupied) {
+        return 'green';
+    }
+    return 'red';
+}
+
 /** @param array<string,mixed> $user */
 function property_status_badge_for_user(array $user): ?string
 {
@@ -3089,19 +3111,18 @@ function property_status_badge_for_user(array $user): ?string
         foreach ($properties as $property) {
             $hasActiveTenants = ((int)($property['tenants_count'] ?? 0) > 0) || is_tenant_only_user($user);
             $rentAmount = (float)($property['rent_amount'] ?? 0);
-            $rentStatus = null;
             if ($hasActiveTenants && $rentAmount > 0) {
                 $status = \App\Core\RentLedger::status((int)$property['id'], $property);
-                $rentStatus = $status['status'] ?? null;
+                $property['rent_status'] = $status['status'] ?? null;
+            } else {
+                $property['rent_status'] = null;
             }
-            $rentUnpaid = in_array($rentStatus, ['unpaid', 'partial'], true);
-            $occupied = $hasActiveTenants;
-            $isYellow = !empty($property['listed']) || ($occupied && $rentUnpaid);
-            $isRed = !$occupied;
-            if ($isRed) {
+
+            $state = property_indicator_state($property, $user);
+            if ($state === 'red') {
                 return 'red';
             }
-            if ($isYellow) {
+            if ($state === 'yellow') {
                 $hasYellow = true;
             }
         }
