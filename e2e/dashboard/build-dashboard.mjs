@@ -587,6 +587,8 @@ const permissionsFailed = permissionsRuns.default.status === 'failed' || permiss
 const overallStatus = permissionsFailed ? 'failed' : baseOverallStatus;
 
 const summary = {
+  schemaVersion: 1,
+  generatedBy: 'e2e/dashboard/build-dashboard.mjs',
   generatedAt: now.toISOString(),
   runId, runNumber, sha, ref, commitMessage,
   overallStatus,
@@ -1521,9 +1523,10 @@ const html = `<!doctype html>
     el.title = iso + ' (UTC)';
   });
 })();
-</script></script>
+</script>
 <footer style="margin-top:24px;padding:16px 8px 4px;border-top:1px solid var(--border,#d0d7de);text-align:center;font-size:12px;color:var(--muted,#57606a);">
-  Copyright &copy; ${new Date().getUTCFullYear()} Turtle
+  <div>Self-contained report. Machine-readable companions: <code>latest.json</code>, <code>history.json</code>, <code>permissions-status.json</code> (generated with this page).</div>
+  <div style="margin-top:6px;">Copyright &copy; ${new Date().getUTCFullYear()} Turtle</div>
 </footer>
 </body>
 </html>`;

@@ -108,7 +108,7 @@ class ListingsController
             redirect('/listings');
         }
         if (is_blocked_contact_email($email)) {
-            flash('error', __('Please enter a valid email address.'));
+            flash('error', __('We are currently unable to accept emails from the email address entered.'));
             redirect('/listings');
         }
 

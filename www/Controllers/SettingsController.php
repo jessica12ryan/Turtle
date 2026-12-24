@@ -333,6 +333,7 @@ class SettingsController
             $data['guestChatThreadOldestId'] = $threadPage['oldest_id'];
             $data['guestChatConvHasMore'] = $chatPage['has_more'];
             $data['guestChatConvNextOffset'] = $convOffset + count($guestConversations);
+            $data['guestChatBlockedEmails'] = guest_chat_blocked_email_patterns();
         }
 
         if ($tab === 'site_policies') {
@@ -1822,6 +1823,70 @@ class SettingsController
         }
         $oldest = $items ? (int)$items[0]['id'] : 0;
         return ['items' => $items, 'has_more' => $hasMore, 'oldest_id' => $oldest];
+    }
+
+    public function saveGuestChatBlocklist(): void
+    {
+        if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
+            flash('error', __('Invalid security token.'));
+            redirect('/settings?tab=guest_chats');
+        }
+
+        $action = (string)($_POST['action'] ?? '');
+        $pattern = normalize_blocked_email_pattern((string)($_POST['pattern'] ?? ''));
+        $index = isset($_POST['index']) ? (int)$_POST['index'] : -1;
+        $patterns = guest_chat_blocked_email_patterns();
+
+        if ($action === 'add') {
+            if ($pattern === '' || strlen($pattern) > 190) {
+                flash('error', __('Please enter a valid email pattern.'));
+                redirect('/settings?tab=guest_chats');
+            }
+            if (in_array($pattern, $patterns, true)) {
+                flash('error', __('This email pattern is already in the block list.'));
+                redirect('/settings?tab=guest_chats');
+            }
+            $patterns[] = $pattern;
+        } elseif ($action === 'update') {
+            if (!isset($patterns[$index])) {
+                flash('error', __('Blocked email pattern not found.'));
+                redirect('/settings?tab=guest_chats');
+            }
+            if ($pattern === '' || strlen($pattern) > 190) {
+                flash('error', __('Please enter a valid email pattern.'));
+                redirect('/settings?tab=guest_chats');
+            }
+            foreach ($patterns as $i => $existing) {
+                if ($i !== $index && $existing === $pattern) {
+                    flash('error', __('This email pattern is already in the block list.'));
+                    redirect('/settings?tab=guest_chats');
+                }
+            }
+            $patterns[$index] = $pattern;
+        } elseif ($action === 'delete') {
+            if (!isset($patterns[$index])) {
+                flash('error', __('Blocked email pattern not found.'));
+                redirect('/settings?tab=guest_chats');
+            }
+            unset($patterns[$index]);
+            $patterns = array_values($patterns);
+        } else {
+            flash('error', __('Invalid request.'));
+            redirect('/settings?tab=guest_chats');
+        }
+
+        try {
+            Database::transaction(function () use ($patterns): void {
+                $this->putSetting('guest_chat_blocked_emails', json_encode($patterns));
+            });
+            log_activity('settings.guest_chat_blocklist_saved', 'Guest chat blocked email list updated');
+            flash('success', __('Blocked email list saved.'));
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveGuestChatBlocklist failed: ' . $e->getMessage());
+            flash('error', __('Could not save blocked email list. Please try again.'));
+        }
+
+        redirect('/settings?tab=guest_chats');
     }
 
     public function guestChatThread(): void

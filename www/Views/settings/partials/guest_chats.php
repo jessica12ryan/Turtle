@@ -7,6 +7,47 @@ if (!empty($guestChatSearch)) {
     $returnTo .= '&q=' . rawurlencode((string) $guestChatSearch);
 }
 ?>
+<div class="bg-white rounded-lg shadow mb-6">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-lg font-semibold text-gray-800"><?= __('Blocked Email Addresses') ?></h2>
+        <p class="text-sm text-gray-500 mt-1"><?= __('Block guest chat and contact form messages from matching email addresses. Use * as a wildcard (for example *@*.test or *@somedomain.com).') ?></p>
+    </div>
+    <div class="p-6 space-y-4">
+        <form method="POST" action="/settings/guest-chats/blocklist" class="flex flex-col sm:flex-row gap-3">
+            <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+            <input type="hidden" name="action" value="add">
+            <input type="text" name="pattern" value="" placeholder="<?= h(__('e.g. *@example.com')) ?>"
+                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"><?= __('Add') ?></button>
+        </form>
+
+        <?php if (empty($guestChatBlockedEmails)): ?>
+            <p class="text-sm text-gray-500"><?= __('No blocked email patterns.') ?></p>
+        <?php else: ?>
+            <div class="divide-y divide-gray-200 border border-gray-200 rounded-lg">
+                <?php foreach (($guestChatBlockedEmails ?? []) as $index => $pattern): ?>
+                    <div class="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <form method="POST" action="/settings/guest-chats/blocklist" class="flex-1 flex flex-col sm:flex-row gap-2">
+                            <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                            <input type="hidden" name="action" value="update">
+                            <input type="hidden" name="index" value="<?= (int)$index ?>">
+                            <input type="text" name="pattern" value="<?= h((string)$pattern) ?>"
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                            <button type="submit" class="text-sm px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"><?= __('Save') ?></button>
+                        </form>
+                        <form method="POST" action="/settings/guest-chats/blocklist" data-confirm="<?= h(__('Remove this blocked email pattern?')) ?>">
+                            <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="index" value="<?= (int)$index ?>">
+                            <button type="submit" class="text-sm px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"><?= __('Remove') ?></button>
+                        </form>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
 <div class="bg-white rounded-lg shadow" data-testid="guest-chat-history">
     <div class="px-6 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-semibold text-gray-800"><?= __('Guest Chat History') ?></h2>

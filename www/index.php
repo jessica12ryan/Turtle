@@ -443,6 +443,7 @@ $router->get('/settings/messenger/thread', 'SettingsController@messengerThread',
 $router->get('/settings/messenger/conversations', 'SettingsController@messengerConversations', ['auth', 'role:admin']);
 $router->get('/settings/guest-chats/thread', 'SettingsController@guestChatThread', ['auth', 'role:admin']);
 $router->get('/settings/guest-chats/conversations', 'SettingsController@guestChatConversations', ['auth', 'role:admin']);
+$router->post('/settings/guest-chats/blocklist', 'SettingsController@saveGuestChatBlocklist', ['auth', 'role:admin']);
 $router->post('/settings/logging', 'SettingsController@saveLogging', ['auth', 'role:admin']);
 $router->post('/settings/site-policies', 'SettingsController@saveSitePolicies', ['auth', 'role:admin']);
 $router->post('/settings/applications', 'ApplicationController@saveSettings', ['auth', 'role:admin']);

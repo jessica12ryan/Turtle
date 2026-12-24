@@ -3129,20 +3129,62 @@ function property_status_badge_for_user(array $user): ?string
     }
 }
 
+/**
+ * @return list<string>
+ */
+function guest_chat_blocked_email_patterns(): array
+{
+    $defaults = ['*@checkform.email', '*@*.test'];
+    try {
+        $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'guest_chat_blocked_emails'");
+    } catch (\Throwable $e) {
+        return $defaults;
+    }
+    if (!$row || !array_key_exists('value', $row)) {
+        return $defaults;
+    }
+
+    $decoded = json_decode((string)($row['value'] ?? ''), true);
+    if (!is_array($decoded)) {
+        return $defaults;
+    }
+
+    $out = [];
+    foreach ($decoded as $pattern) {
+        if (!is_string($pattern)) {
+            continue;
+        }
+        $pattern = normalize_blocked_email_pattern($pattern);
+        if ($pattern === '' || in_array($pattern, $out, true)) {
+            continue;
+        }
+        $out[] = $pattern;
+    }
+    return $out;
+}
+
+function normalize_blocked_email_pattern(string $pattern): string
+{
+    return strtolower(trim($pattern));
+}
+
+function blocked_email_pattern_matches(string $pattern, string $email): bool
+{
+    $pattern = normalize_blocked_email_pattern($pattern);
+    $email = strtolower(trim($email));
+    if ($pattern === '' || $email === '') {
+        return false;
+    }
+
+    $regex = '/^' . str_replace('\\*', '.*', preg_quote($pattern, '/')) . '$/i';
+    return preg_match($regex, $email) === 1;
+}
+
 function is_blocked_contact_email(string $email): bool
 {
     $email = strtolower(trim($email));
-    $at = strrpos($email, '@');
-    if ($at === false) {
-        return false;
-    }
-    $domain = substr($email, $at + 1);
-    $blockedDomains = [
-        'checkform.email',
-    ];
-
-    foreach ($blockedDomains as $blocked) {
-        if ($domain === $blocked || str_ends_with($domain, '.' . $blocked)) {
+    foreach (guest_chat_blocked_email_patterns() as $pattern) {
+        if (blocked_email_pattern_matches($pattern, $email)) {
             return true;
         }
     }
