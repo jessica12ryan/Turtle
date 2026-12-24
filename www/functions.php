@@ -573,14 +573,12 @@ function flash(string $key, ?string $value = null): ?string
  * Simple fixed-window throttle for authentication endpoints.
  * Returns false when the caller has exceeded the limit.
  */
-function auth_rate_limit(string $key, int $max, int $windowSeconds): bool
+function auth_rate_limit_exceeded(string $key, int $max, int $windowSeconds): bool
 {
     if (getenv('TURTLE_E2E_NO_RATE_LIMIT') === '1') {
-        return true;
+        return false;
     }
     // The table is created by database/schema.sql and database/migrate.sh.
-    // Creating it here required elevated DB privileges at request time and
-    // failed silently on restricted installations.
     try {
         $now = time();
         $row = \App\Core\Database::fetch(
@@ -588,9 +586,29 @@ function auth_rate_limit(string $key, int $max, int $windowSeconds): bool
             [$key]
         );
         if ($row && (int)$row['window_start'] > $now - $windowSeconds) {
-            if ((int)$row['attempts'] >= $max) {
-                return false;
-            }
+            return (int)$row['attempts'] >= $max;
+        }
+        return false;
+    } catch (\Throwable $e) {
+        // Throttling is best-effort. Log it so a missing table or insufficient
+        // privileges does not silently disable rate limiting.
+        \App\Core\Logger::error('auth_rate_limit unavailable: ' . $e->getMessage());
+        return false;
+    }
+}
+
+function auth_rate_limit_hit(string $key, int $windowSeconds): void
+{
+    if (getenv('TURTLE_E2E_NO_RATE_LIMIT') === '1') {
+        return;
+    }
+    try {
+        $now = time();
+        $row = \App\Core\Database::fetch(
+            "SELECT attempts, window_start FROM auth_rate_limits WHERE cache_key = ?",
+            [$key]
+        );
+        if ($row && (int)$row['window_start'] > $now - $windowSeconds) {
             \App\Core\Database::execute(
                 "UPDATE auth_rate_limits SET attempts = attempts + 1, last_at = NOW() WHERE cache_key = ?",
                 [$key]
@@ -603,14 +621,18 @@ function auth_rate_limit(string $key, int $max, int $windowSeconds): bool
                 [$key, $now]
             );
         }
-        return true;
     } catch (\Throwable $e) {
-        // Throttling is best-effort: a database failure is already surfaced by
-        // the login flow. Log it so a missing table or insufficient privileges
-        // does not silently disable rate limiting.
         \App\Core\Logger::error('auth_rate_limit unavailable: ' . $e->getMessage());
-        return true;
     }
+}
+
+function auth_rate_limit(string $key, int $max, int $windowSeconds): bool
+{
+    if (auth_rate_limit_exceeded($key, $max, $windowSeconds)) {
+        return false;
+    }
+    auth_rate_limit_hit($key, $windowSeconds);
+    return true;
 }
 
 function auth_rate_limit_clear(string $key): void

@@ -52,6 +52,12 @@ class ApplicationController
 
             $this->ensureTable();
 
+            $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+            if (auth_rate_limit_exceeded('application:ip:' . $ip, 3, 900)) {
+                flash('error', __('Too many applications submitted. Please try again later.'));
+                redirect('/applications/create');
+            }
+
             $propertyId = !empty($_POST['property_id']) ? (int)$_POST['property_id'] : null;
             if (!$propertyId) {
                 flash('error', __('Please select a property.'));
@@ -60,6 +66,10 @@ class ApplicationController
             $listed = Database::fetch("SELECT listed FROM properties WHERE id = ? AND archived_at IS NULL", [$propertyId]);
             if (!$listed || !$listed['listed']) {
                 flash('error', __('Selected property is not available.'));
+                redirect('/applications/create');
+            }
+            if (auth_rate_limit_exceeded('application:property:' . $propertyId . ':' . $ip, 2, 3600)) {
+                flash('error', __('Too many applications submitted for this property. Please try again later.'));
                 redirect('/applications/create');
             }
 
@@ -93,6 +103,8 @@ class ApplicationController
             );
 
             log_activity('application.created', "Tenancy application #{$id} submitted");
+            auth_rate_limit_hit('application:ip:' . $ip, 900);
+            auth_rate_limit_hit('application:property:' . $propertyId . ':' . $ip, 3600);
             $this->notifyNewApplication($id, $propertyId);
             flash('success', __('Your application has been submitted successfully. We will be in touch.'));
             redirect('/applications/thank-you');
