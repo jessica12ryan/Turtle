@@ -2,8 +2,6 @@
 
 A web application for managing rental properties, tenants, leases, maintenance tickets, rent payments, and tenancy applications. Designed for Docker and as a Home Assistant app.
 
-**Test dashboard:** [Playwright + coverage results](https://jessica12ryan.github.io/Turtle/) (GitHub Pages).
-
 ## Quick Start
 
 ### Docker
@@ -16,10 +14,6 @@ open http://localhost
 ```
 
 The first boot presents a setup wizard. Choose **New Installation** to configure site information or **Restore Backup** to upload a `.turtle` backup.
-
-**Email testing:** http://localhost:8025 (Mailpit). The UI is bound to `127.0.0.1` by default. To open it from another device on the same LAN, set `MAILPIT_UI_BIND` to this host's LAN IP in `.env` (for example `MAILPIT_UI_BIND=192.168.1.10`) and recreate the container. Do **not** set it to `0.0.0.0` — that would expose the UI (and its API) beyond the local network. SMTP stays on loopback; the app reaches it over the Compose network. If you access Mailpit through a DNS name rather than an IP, add that name to `MAILPIT_ALLOWED_HOSTS` to preserve DNS-rebinding protection.
-
-The Home Assistant add-on publishes the same UI on port 8025, but only accepts connections from loopback and RFC 1918 private networks (`10/8`, `172.16/12`, `192.168/16`). All other source addresses receive HTTP 403.
 
 ### Home Assistant App
 
@@ -92,40 +86,11 @@ Alternatively, paste a refresh token generated outside Turtle into the **Refresh
 - Country: Canada or United States (provinces/states, postal/zip formats)
 - NTP sync: configurable server, cached hourly, drift alert on dashboard
 
-## Project Structure
-
-```
-www/                  Apache document root — controllers, views, core framework
-database/             Schema (schema.sql), seed data (seed.sql), migrations (migrate.sh)
-docker/php/           Dockerfile + entrypoint + PHP config
-turtle-ha/            Home Assistant production add-on
-turtle-ha-dev/        Home Assistant development add-on
-docker-compose.yml    Local development environment
-update.sh             Update script (git pull + docker compose up)
-```
-
 ## Updating
 
-**In-app** (admin): Settings → Updates → Apply Update (runs `git pull` + migrations). The admin dashboard checks for available updates automatically at most every six hours; Settings → Updates → Check for Updates runs an immediate check.
-
-**Manual**:
-```bash
-git checkout stable && git pull && docker compose up -d --build
-```
+**Docker** (admin): Settings → Updates → Apply Update (runs `git pull` + migrations). The admin dashboard checks for available updates automatically at most every six hours; Settings → Updates → Check for Updates runs an immediate check.
 
 **HA add-on**: Rebuild the add-on or use the in-app updater inside the container.
-
-`update.sh` (from a git checkout) is another option. Its temporary backup excludes `.env`, is deleted if the update fails, and a failed migration now aborts startup instead of being reported as a warning. Optional supply-chain checks can be enabled with environment variables:
-
-| Variable | Effect |
-| --- | --- |
-| `UPDATE_EXPECTED_REMOTE` | Require `origin` to match this URL before fetching. |
-| `UPDATE_EXPECTED_SHA` | Require the fetched branch tip to begin with this commit SHA. |
-| `UPDATE_VERIFY_SIGNATURES=1` | Require the updated HEAD commit to have a verifiable Git signature. |
-
-These checks are off by default so existing installations continue to update normally. The unauthenticated restore wizard at `/setup/restore` is only available on a fresh install with no active accounts; after that, use Settings → Backup & Restore.
-
-Outbound fetches (update checks and NTP time) are restricted to public HTTPS endpoints: plain HTTP, embedded credentials, and private/loopback/link-local addresses are refused, including after redirects.
 
 ## Persistent Data
 
