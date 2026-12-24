@@ -263,7 +263,6 @@ run_sql "CREATE INDEX idx_notifications_created ON notifications (created_at);"
 # Application seen marker (sidebar/index "new application" indicator)
 run_sql "ALTER TABLE tenant_applications ADD COLUMN seen_at TIMESTAMP NULL DEFAULT NULL;"
 run_sql "CREATE INDEX idx_seen ON tenant_applications (seen_at);"
-run_sql "UPDATE tenant_applications SET seen_at = COALESCE(updated_at, created_at, NOW()) WHERE seen_at IS NULL;"
 
 # Retention/archive markers (automatic retention is archive-only except notifications).
 run_sql "ALTER TABLE activity_logs ADD COLUMN archived_at TIMESTAMP NULL DEFAULT NULL;"
