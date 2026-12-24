@@ -1425,4 +1425,10 @@
     'Please enter a valid phone number.' => 'Please enter a valid phone number.',
     'Date moved in cannot be after today.' => 'Date moved in cannot be after today.',
     'Needs attention' => 'Needs attention',
+    'No email address on your account.' => 'No email address on your account.',
+    'Test Email from Turtle' => 'Test Email from Turtle',
+    'This is a test email sent from the Turtle settings page.' => 'This is a test email sent from the Turtle settings page.',
+    'If you received this, your SMTP configuration is working correctly.' => 'If you received this, your SMTP configuration is working correctly.',
+    'SMTP server rejected the connection. Check the error log for details.' => 'SMTP server rejected the connection. Check the error log for details.',
+    'Failed to send test email. Check the error log for details.' => 'Failed to send test email. Check the error log for details.',
 ];

@@ -107,6 +107,10 @@ class ListingsController
             flash('error', __('Please complete all fields.'));
             redirect('/listings');
         }
+        if (is_blocked_contact_email($email)) {
+            flash('error', __('Please enter a valid email address.'));
+            redirect('/listings');
+        }
 
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         if (
@@ -288,6 +292,10 @@ class ListingsController
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             flash('error', __('Please enter a valid email address.'));
+            redirect('/listings');
+        }
+        if (is_blocked_contact_email($email)) {
+            flash('success', __('If a conversation exists for that address, a link to your conversations has been sent.'));
             redirect('/listings');
         }
 

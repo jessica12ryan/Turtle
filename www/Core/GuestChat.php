@@ -548,7 +548,7 @@ class GuestChat
         $propertyId = (int) $chat['property_id'];
 
         foreach (propertyNotificationRecipients($propertyId, $event, 'inapp') as $user) {
-            \notifyInAppResolved($user, $event, $data, 'guest_chat');
+            \notifyInAppResolved($user, $event, $data, $event);
         }
 
         $subject = $event === 'guest_chat_reply'

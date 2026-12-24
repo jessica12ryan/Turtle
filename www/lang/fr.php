@@ -1464,4 +1464,10 @@ return [
     'Please enter a valid phone number.' => 'Veuillez entrer un numéro de téléphone valide.',
     'Date moved in cannot be after today.' => 'La date d\'emménagement ne peut pas être postérieure à aujourd\'hui.',
     'Needs attention' => 'Nécessite une attention',
+    'No email address on your account.' => 'Aucune adresse e-mail sur votre compte.',
+    'Test Email from Turtle' => 'E-mail de test de Turtle',
+    'This is a test email sent from the Turtle settings page.' => 'Ceci est un e-mail de test envoyé depuis la page des paramètres de Turtle.',
+    'If you received this, your SMTP configuration is working correctly.' => 'Si vous avez reçu ceci, votre configuration SMTP fonctionne correctement.',
+    'SMTP server rejected the connection. Check the error log for details.' => 'Le serveur SMTP a rejeté la connexion. Consultez le journal des erreurs pour plus de détails.',
+    'Failed to send test email. Check the error log for details.' => 'Échec de l\'envoi de l\'e-mail de test. Consultez le journal des erreurs pour plus de détails.',
 ];

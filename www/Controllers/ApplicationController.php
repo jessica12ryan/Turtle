@@ -45,12 +45,12 @@ class ApplicationController
                 return;
             }
 
-            $this->ensureTable();
-
             if (!verify_csrf($_POST['_csrf'] ?? '')) {
                 flash('error', __('Invalid form token. Please try again.'));
                 redirect('/applications/create');
             }
+
+            $this->ensureTable();
 
             $propertyId = !empty($_POST['property_id']) ? (int)$_POST['property_id'] : null;
             if (!$propertyId) {
@@ -113,7 +113,7 @@ class ApplicationController
         $url = site_url() . '/applications/' . $applicationId;
 
         foreach (propertyNotificationRecipients($propertyId, 'new_application', 'inapp') as $user) {
-            notifyInAppResolved($user, 'new_application', $data, 'application');
+            notifyInAppResolved($user, 'new_application', $data, 'new_application');
         }
         foreach (propertyNotificationRecipients($propertyId, 'new_application', 'email') as $user) {
             try {
@@ -705,10 +705,15 @@ class ApplicationController
         $this->ensureTable();
         Access::require(Access::application($id));
 
+        $application = Database::fetch("SELECT data FROM tenant_applications WHERE id = ?", [$id]);
+        $photoPaths = $this->applicationPhotoPaths(is_array($application) ? ($application['data'] ?? '') : '');
+
         Database::execute(
             "DELETE FROM tenant_applications WHERE id = ?",
             [$id]
         );
+
+        $this->deleteApplicationFiles($photoPaths);
 
         log_activity('application.deleted', "Application #{$id} permanently deleted");
         flash('success', __('Application permanently deleted.'));
@@ -1102,6 +1107,56 @@ class ApplicationController
 
     private const MAX_OTHER_PHOTOS = 5;
     private const MAX_TOTAL_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+    /**
+     * @return list<string>
+     */
+    private function applicationPhotoPaths(string $json): array
+    {
+        $data = json_decode($json, true);
+        if (!is_array($data)) {
+            return [];
+        }
+        $paths = [];
+        $collect = function ($value) use (&$paths, &$collect): void {
+            if (is_array($value)) {
+                foreach ($value as $v) {
+                    $collect($v);
+                }
+                return;
+            }
+            if (is_string($value) && $this->validPhotoPath($value) !== '') {
+                $paths[] = $value;
+            }
+        };
+        $collect($data);
+        return array_values(array_unique($paths));
+    }
+
+    /**
+     * @param list<string> $paths
+     */
+    private function deleteApplicationFiles(array $paths): void
+    {
+        $root = realpath(base_path('storage/uploads/application_photos'));
+        if ($root === false) {
+            return;
+        }
+        $root = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        foreach ($paths as $path) {
+            $safe = $this->validPhotoPath($path);
+            if ($safe === '') {
+                continue;
+            }
+            $full = realpath(base_path($safe));
+            if ($full === false || !str_starts_with($full, $root)) {
+                continue;
+            }
+            if (is_file($full)) {
+                @unlink($full);
+            }
+        }
+    }
 
     /** @return list<string> relative paths of files that were moved */
     private function handlePhotoUploads(): array

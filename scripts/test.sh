@@ -8,22 +8,23 @@ cd "$ROOT"
 
 usage() {
     cat <<'USAGE'
-Usage: ./scripts/test.sh [all|phpunit|unit|integration|e2e|dashboard]
+Usage: ./scripts/test.sh [all|phpunit|unit|integration|e2e|dashboard|full|permissions-default|permissions-custom]
 
   all           PHPUnit (unit + integration) then Playwright E2E  (default)
+  full          PHPUnit, then E2E + permissions-default + permissions-custom on one fresh stack
   phpunit       PHPUnit unit + integration only
   unit          PHPUnit Unit suite only
   integration   PHPUnit Integration suite only (needs MySQL)
   e2e           Playwright HTTP/UI smoke tests against a fresh stack
   dashboard     Build the static test dashboard from existing results
-  permissions-default  Run default permissions tests only (manual)
-  permissions-custom   Run custom permissions tests only (manual)
+  permissions-default  Run E2E smoke then default permissions on one fresh stack (manual)
+  permissions-custom   Run E2E smoke then custom permissions on one fresh stack (manual)
 USAGE
 }
 
 MODE="${1:-all}"
 case "$MODE" in
-    all|phpunit|unit|integration|e2e|dashboard|permissions-default|permissions-custom) ;;
+    all|full|phpunit|unit|integration|e2e|dashboard|permissions-default|permissions-custom) ;;
     -h|--help|help) usage; exit 0 ;;
     *) echo "Unknown mode: $MODE" >&2; usage; exit 1 ;;
 esac
@@ -78,7 +79,7 @@ build_dashboard() {
     node e2e/dashboard/build-dashboard.mjs             --manifest e2e/dashboard/scope.manifest.json             --playwright e2e/test-results/results.json             --phpunit-junit test-results/phpunit-junit.xml             --php-clover coverage/clover.xml             --php-coverage coverage/coverage-summary.json             --allow-missing-playwright "$allow_missing_playwright"             --out docs/test-dashboard
 }
 
-run_permissions() {
+run_permissions_on_same_stack() {
     local which="$1"
     local spec="tests/permissions/default.spec.ts"
     local out="e2e/test-results/permissions-default.json"
@@ -86,13 +87,45 @@ run_permissions() {
         spec="tests/permissions/custom.spec.ts"
         out="e2e/test-results/permissions-custom.json"
     fi
-    echo "==> Permissions (${which}) E2E (manual only)"
-    cleanup
+    echo "==> Permissions (${which}) on same stack"
     local status=0
     docker compose -f docker-compose.e2e.yml run --rm -e PERMISSIONS_SUITE="$which" playwright bash -lc "export BASE_URL=http://\$(getent hosts app | cut -d' ' -f1); npm ci --no-audit --no-fund && PLAYWRIGHT_JSON_OUTPUT_NAME=${out} npx playwright test ${spec} --reporter=line --reporter=json --output=test-results/artifacts-permissions-${which}" || status=$?
-    build_dashboard permissions
+    return $status
+}
+
+run_e2e_then_permissions() {
+    local which="${1:-both}" # default|custom|both
+    echo "==> Playwright E2E + permissions (${which}) (fresh Turtle stack, same volume)"
+    cleanup
+    local status=0
+    docker compose -f docker-compose.e2e.yml run --rm playwright || status=$?
+    if [ $status -ne 0 ]; then
+        build_dashboard e2e || true
+        cleanup
+        return $status
+    fi
+
+    if [ "$which" = "default" ] || [ "$which" = "both" ]; then
+        run_permissions_on_same_stack default || status=$?
+        if [ $status -ne 0 ]; then
+            build_dashboard permissions || true
+            cleanup
+            return $status
+        fi
+    fi
+
+    if [ "$which" = "custom" ] || [ "$which" = "both" ]; then
+        run_permissions_on_same_stack custom || status=$?
+    fi
+
+    build_dashboard permissions || true
     cleanup
     return $status
+}
+
+run_full() {
+    run_phpunit
+    run_e2e_then_permissions both
 }
 
 case "$MODE" in
@@ -101,8 +134,9 @@ case "$MODE" in
     phpunit)             run_phpunit ;;
     e2e)                 run_e2e ;;
     dashboard)           build_dashboard ;;
-    permissions-default) run_permissions default ;;
-    permissions-custom)  run_permissions custom ;;
+    permissions-default) run_e2e_then_permissions default ;;
+    permissions-custom)  run_e2e_then_permissions custom ;;
+    full)                run_full ;;
     all)                 run_phpunit; run_e2e ;;
 esac
 

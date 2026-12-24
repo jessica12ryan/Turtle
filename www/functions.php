@@ -1295,12 +1295,9 @@ function user_can(array $user, string $permission): bool
                     return true;
                 }
             } catch (\Throwable $e) {
-                // On DB error, fall back to defaults to avoid accidental lockout.
-                \App\Core\Logger::warning('Permission lookup failed for role ' . $role . ':' . $permission . '; falling back to defaults: ' . $e->getMessage());
-                $defaults = defaultPermissions();
-                if (in_array($permission, $defaults[$role] ?? [], true)) {
-                    return true;
-                }
+                // On DB error in custom mode, fail closed (do not widen to defaults).
+                \App\Core\Logger::warning('Permission lookup failed for role ' . $role . ':' . $permission . '; denying in custom mode: ' . $e->getMessage());
+                continue;
             }
         } else {
             $defaults = defaultPermissions();
@@ -3130,4 +3127,24 @@ function property_status_badge_for_user(array $user): ?string
     } catch (\Throwable $e) {
         return null;
     }
+}
+
+function is_blocked_contact_email(string $email): bool
+{
+    $email = strtolower(trim($email));
+    $at = strrpos($email, '@');
+    if ($at === false) {
+        return false;
+    }
+    $domain = substr($email, $at + 1);
+    $blockedDomains = [
+        'checkform.email',
+    ];
+
+    foreach ($blockedDomains as $blocked) {
+        if ($domain === $blocked || str_ends_with($domain, '.' . $blocked)) {
+            return true;
+        }
+    }
+    return false;
 }

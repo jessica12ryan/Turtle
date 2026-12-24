@@ -11,11 +11,14 @@ Turtle is a PHP 8.2+ tenant management portal with a small custom framework in `
 Docker is required. Every suite runs in Docker so results are identical locally, for AI agents, and in CI (`.github/workflows/tests.yml` runs the same script).
 
 ```bash
-./scripts/test.sh              # everything: PHPUnit + Playwright E2E (default)
+./scripts/test.sh              # PHPUnit + Playwright E2E (default)
+./scripts/test.sh full         # PHPUnit, then E2E + permissions-default + permissions-custom on one fresh stack
 ./scripts/test.sh phpunit      # PHPUnit unit + integration
 ./scripts/test.sh unit         # PHPUnit Unit suite only
 ./scripts/test.sh integration  # PHPUnit Integration suite only
 ./scripts/test.sh e2e          # Playwright HTTP/UI smoke tests
+./scripts/test.sh permissions-default  # E2E smoke, then default permissions on one fresh stack
+./scripts/test.sh permissions-custom   # E2E smoke, then custom permissions on one fresh stack
 ```
 
 Equivalent direct commands, if the script cannot be used:
@@ -31,10 +34,11 @@ docker compose -f docker-compose.e2e.yml run --rm playwright
 - Never rerun the E2E test twice in the same volume or container. Tear down and start fresh when re-runing the E2E test.
 - Only run the default permissions or custom permissions when explicitly asked to, or if the user specifies full testing, and only after the E2E test has run.
 - The default permissions and custom permissions test can be run in the same stack, but only once each.
+- Permission specs depend on the app being installed by the E2E smoke run. Do not run permission specs alone on a fresh/uninstalled stack. Use `./scripts/test.sh full` (or the `permissions-default`/`permissions-custom` script modes, which run E2E smoke first on the same fresh stack).
 
 ### When asked to "run the tests" or "do all the testing"
 
-1. Run `./scripts/test.sh` from the repository root.
+1. Run `./scripts/test.sh full` from the repository root when full testing (including permissions suites) is requested. For normal test runs, `./scripts/test.sh` (default) is sufficient.
 2. Report a consolidated result: PHPUnit test/assertion counts, Playwright pass/fail, and the failing test name plus first error lines for any failure.
 3. **Do not change application code to make a test pass unless explicitly asked** — report the failure instead.
 4. Static analysis is separate: `composer lint` (PHPStan + PHPCS), also enforced by `.github/workflows/lint.yml`. Run it when asked or when changing PHP code.

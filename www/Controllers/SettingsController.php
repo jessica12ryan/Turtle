@@ -1158,7 +1158,7 @@ class SettingsController
 
         if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
             http_response_code(400);
-            echo json_encode(['error' => 'Invalid security token.']);
+            echo json_encode(['error' => __('Invalid security token.')]);
             return;
         }
 
@@ -1166,24 +1166,24 @@ class SettingsController
         $to = $user['email'] ?? '';
 
         if (!$to) {
-            echo json_encode(['error' => 'No email address on your account.']);
+            echo json_encode(['error' => __('No email address on your account.')]);
             return;
         }
 
         try {
             $sent = \App\Core\Mailer::send(
                 $to,
-                'Test Email from Turtle',
-                '<p>This is a test email sent from the Turtle settings page.</p><p>If you received this, your SMTP configuration is working correctly.</p>'
+                __('Test Email from Turtle'),
+                '<p>' . __('This is a test email sent from the Turtle settings page.') . '</p><p>' . __('If you received this, your SMTP configuration is working correctly.') . '</p>'
             );
             if ($sent) {
                 echo json_encode(['success' => true]);
             } else {
-                echo json_encode(['error' => 'SMTP server rejected the connection. Check the error log for details.']);
+                echo json_encode(['error' => __('SMTP server rejected the connection. Check the error log for details.')]);
             }
         } catch (\Throwable $e) {
             \App\Core\Logger::error('testMail failed: ' . $e->getMessage());
-            echo json_encode(['error' => 'Failed to send test email. Check the error log for details.']);
+            echo json_encode(['error' => __('Failed to send test email. Check the error log for details.')]);
         }
     }
 

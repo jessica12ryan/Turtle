@@ -314,7 +314,7 @@ class TicketController
         $user = Auth::instance()->user();
         if ($assignee) {
             $commentBody = ticket_assignment_comment_body($user['name'], $assignee['name']);
-            if (Access::staffTicket($id, $assignee)) {
+            if ((int)$assignedTo !== (int)($user['id'] ?? 0) && Access::staffTicket($id, $assignee)) {
                 $assigneeRole = highest_role($assignee) ?? (string)($assignee['role'] ?? '');
                 $assigneeNotify = !empty($assignee['email']) && shouldNotifyEmail('ticket_assigned', $assigneeRole);
                 if (!$assigneeNotify && !empty($assignee['email'])) {
