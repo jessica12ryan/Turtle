@@ -1,6 +1,10 @@
 <div align="center">
-# Turtle — Tenant Management Portal
+<h1>Turtle — Tenant Management Portal</h1>
 </div>
+<p align="center">
+<br>
+<picture><img src="https://repository-images.githubusercontent.com/1275477979/f74f5103-328f-47ca-8a45-ef8eb8f2c23c" width="600"></picture>
+</p>
 
 A web application for managing rental properties, tenants, leases, maintenance tickets, rent payments, and tenancy applications. Designed for Docker and as a Home Assistant app.
 

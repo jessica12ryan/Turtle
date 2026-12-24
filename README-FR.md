@@ -1,6 +1,10 @@
 <div align="center">
-# Turtle — Portail de Gestion Locative
+<h1>Turtle — Portail de Gestion Locative</h1>
 </div>
+<p align="center">
+<br>
+<picture><img src="https://repository-images.githubusercontent.com/1275477979/f74f5103-328f-47ca-8a45-ef8eb8f2c23c" width="600"></picture>
+</p>
 
 Une application web pour gérer les propriétés locatives, les locataires, les baux, les tickets de maintenance, les paiements de loyer et les demandes de location. Conçue pour Docker et comme application Home Assistant.
 
