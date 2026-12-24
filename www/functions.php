@@ -3156,7 +3156,7 @@ function property_status_badge_for_user(array $user): ?string
  */
 function guest_chat_blocked_email_patterns(): array
 {
-    $defaults = ['*@checkform.email', '*@*.test'];
+    $defaults = ['*@checkform.email', '*@*.test', '*@example.*'];
     try {
         $row = \App\Core\Database::fetch("SELECT `value` FROM settings WHERE `key` = 'guest_chat_blocked_emails'");
     } catch (\Throwable $e) {

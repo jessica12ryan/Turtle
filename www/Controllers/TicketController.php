@@ -686,18 +686,6 @@ class TicketController
         }
         Access::require(Access::ticket($ticketId));
 
-        // IDOR check: verify user has access to this ticket
-        if (is_tenant_only_user($user)) {
-            if ((int)$ticket['tenant_id'] !== (int)$user['id']) {
-                http_response_code(403);
-                require base_path('www/Views/errors/403.php');
-                return;
-            }
-        } elseif (!is_staff_access_user($user)) {
-            http_response_code(403);
-            require base_path('www/Views/errors/404.php');
-            return;
-        }
 
         $file = Database::fetch("SELECT * FROM ticket_files WHERE id = ? AND ticket_id = ?", [$fileId, $ticketId]);
         if (!$file) {
