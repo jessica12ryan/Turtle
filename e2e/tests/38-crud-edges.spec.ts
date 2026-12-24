@@ -24,7 +24,7 @@ test.describe('CRUD edge flows', () => {
         await messageButton.click();
       }
       await card.locator('input[name="guest_name"]').fill('E2E Guest');
-      await card.locator('input[name="guest_email"]').fill('e2e-guest@example.com');
+      await card.locator('input[name="guest_email"]').fill('e2e-guest@turtle-e2e.invalid');
       await card.locator('textarea[name="body"]').fill('Hello, I need help with this listing.');
       await card.getByTestId('send-message').click();
       await expect(page).toHaveURL(/\/listings\/chat\//);

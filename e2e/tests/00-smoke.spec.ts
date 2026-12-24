@@ -420,7 +420,7 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
   const firstPropertyName = (await page.locator('input[name="guest_name"]').first()
     .locator('xpath=ancestor::article').locator('h2').first().textContent())!.trim();
   await page.locator('input[name="guest_name"]').first().fill('Guest Visitor');
-  await page.locator('input[name="guest_email"]').first().fill('guest@example.com');
+  await page.locator('input[name="guest_email"]').first().fill('guest@turtle-e2e.invalid');
   await page.locator('textarea[name="body"]').first().fill('Hello, is this available?');
   await page.getByTestId('send-message').first().click();
   await expect(page).toHaveURL(/\/listings\/chat\/[a-f0-9]{64}$/);
@@ -443,7 +443,7 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
   const secondPropertyName = (await secondCard.locator('h2').first().textContent())!.trim();
   await secondCard.getByTestId('message-button').click();
   await secondCard.locator('input[name="guest_name"]').fill('Guest Visitor');
-  await secondCard.locator('input[name="guest_email"]').fill('guest@example.com');
+  await secondCard.locator('input[name="guest_email"]').fill('guest@turtle-e2e.invalid');
   await secondCard.locator('textarea[name="body"]').fill('Do you have parking?');
   await secondCard.getByTestId('send-message').click();
   await expect(page).toHaveURL(/\/listings\/chat\/[a-f0-9]{64}$/);
@@ -477,7 +477,7 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
   // Staff can reply from the dedicated Guest Chats inbox, and the visitor sees it.
   await page.goto('/guest-chats');
   await expect(page.getByTestId('guest-chat-group')).toHaveCount(1);
-  await expect(page.getByTestId('guest-chat-group-email')).toHaveText('guest@example.com');
+  await expect(page.getByTestId('guest-chat-group-email')).toHaveText('guest@turtle-e2e.invalid');
   await expect(page.getByTestId('guest-chat-row')).toHaveCount(2);
   await expect(page.getByTestId('guest-chat-row-name')).toHaveCount(2);
   await expect(page.getByTestId('guest-chat-row-name').first()).toHaveText('Guest Visitor');
@@ -521,7 +521,7 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
   // A visitor who lost every browser trace can request a fresh hub link.
   await page.context().clearCookies();
   await page.goto('/listings');
-  await page.getByTestId('recovery-form').locator('input[name="email"]').fill('guest@example.com');
+  await page.getByTestId('recovery-form').locator('input[name="email"]').fill('guest@turtle-e2e.invalid');
   await page.getByTestId('recovery-form').getByRole('button', { name: 'Email me my link' }).click();
   await expect(page.getByText('If a conversation exists for that address', { exact: false })).toBeVisible();
 
@@ -604,7 +604,7 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
   const harbourfrontCard = attacker.getByTestId('listing-card').filter({ hasText: 'Harbourfront Condos' });
   await harbourfrontCard.getByTestId('message-button').click();
   await harbourfrontCard.locator('input[name="guest_name"]').fill('Impostor');
-  await harbourfrontCard.locator('input[name="guest_email"]').fill('guest@example.com');
+  await harbourfrontCard.locator('input[name="guest_email"]').fill('guest@turtle-e2e.invalid');
   await harbourfrontCard.locator('textarea[name="body"]').fill('Let me in');
   await harbourfrontCard.getByTestId('send-message').click();
   await expect(attacker).toHaveURL(/\/listings$/);
@@ -613,7 +613,7 @@ test('fresh install: setup, navigation, ticket, email and re-login', async ({ pa
   const mapleCard = attacker.getByTestId('listing-card').filter({ hasText: 'Maple Ridge Townhomes' });
   await mapleCard.getByTestId('message-button').click();
   await mapleCard.locator('input[name="guest_name"]').fill('Impostor');
-  await mapleCard.locator('input[name="guest_email"]').fill('guest@example.com');
+  await mapleCard.locator('input[name="guest_email"]').fill('guest@turtle-e2e.invalid');
   await mapleCard.locator('textarea[name="body"]').fill('Hello on another property');
   await mapleCard.getByTestId('send-message').click();
   await expect(attacker).toHaveURL(/\/listings\/chat\/[a-f0-9]{64}$/);

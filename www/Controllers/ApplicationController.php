@@ -1019,6 +1019,8 @@ class ApplicationController
                     status VARCHAR(20) DEFAULT 'new',
                     data LONGTEXT NOT NULL,
                     notes TEXT,
+                    archived_at TIMESTAMP NULL DEFAULT NULL,
+                    seen_at TIMESTAMP NULL DEFAULT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -1028,6 +1030,8 @@ class ApplicationController
                     status VARCHAR(20) DEFAULT 'new',
                     data LONGTEXT NOT NULL,
                     notes TEXT,
+                    archived_at TIMESTAMP NULL DEFAULT NULL,
+                    seen_at TIMESTAMP NULL DEFAULT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP
                 )",
@@ -1057,6 +1061,7 @@ class ApplicationController
             "ALTER TABLE tenant_applications ADD COLUMN status VARCHAR(20) DEFAULT 'new'",
             "ALTER TABLE tenant_applications ADD COLUMN notes TEXT",
             "ALTER TABLE tenant_applications ADD COLUMN archived_at TIMESTAMP NULL DEFAULT NULL",
+            "ALTER TABLE tenant_applications ADD COLUMN seen_at TIMESTAMP NULL DEFAULT NULL",
             "ALTER TABLE tenant_applications ADD COLUMN updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP",
             "ALTER TABLE tenant_applications MODIFY COLUMN data LONGTEXT NOT NULL",
         ];
@@ -1068,7 +1073,7 @@ class ApplicationController
             }
         }
         // Add indexes if missing
-        foreach (['idx_status (status)', 'idx_created (created_at)'] as $idx) {
+        foreach (['idx_status (status)', 'idx_created (created_at)', 'idx_seen (seen_at)'] as $idx) {
             try {
                 Database::query("ALTER TABLE tenant_applications ADD INDEX {$idx}");
             } catch (\Throwable $e) {
