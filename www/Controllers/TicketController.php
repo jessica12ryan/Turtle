@@ -525,7 +525,7 @@ class TicketController
             Mailer::sendTemplate(
                 (string)$recipient['email'],
                 'Ticket Update: ' . $ticket['subject'],
-                'Hello ' . h((string)($recipient['name'] ?? '')) . ',',
+                'Hello ' . h((string)$recipient['name']) . ',',
                 'A ticket status has been updated.<br><br><strong>Subject:</strong> ' . h($ticket['subject']) . '<br><strong>New Status:</strong> ' . h($statusLabel),
                 $ticketUrl,
                 'View Ticket'
