@@ -885,10 +885,42 @@ class PropertyController
         }
         Access::require(Access::staffProperty($id));
 
+        $photoFiles = Database::fetchAll("SELECT file_path FROM property_photos WHERE property_id = ?", [$id]);
+        $leaseIds = array_map(static fn($row) => (int)$row['id'], Database::fetchAll("SELECT id FROM leases WHERE property_id = ?", [$id]));
+        $ticketIds = array_map(static fn($row) => (int)$row['id'], Database::fetchAll("SELECT id FROM tickets WHERE property_id = ?", [$id]));
+
+        $documentFiles = Database::fetchAll(
+            "SELECT file_path FROM documents WHERE documentable_type = 'property' AND documentable_id = ?",
+            [$id]
+        );
+        if ($leaseIds !== []) {
+            $leasePlaceholders = implode(',', array_fill(0, count($leaseIds), '?'));
+            $leaseDocs = Database::fetchAll(
+                "SELECT file_path FROM documents WHERE documentable_type = 'lease' AND documentable_id IN ($leasePlaceholders)",
+                $leaseIds
+            );
+            $documentFiles = array_merge($documentFiles, $leaseDocs);
+        }
+
+        $ticketFiles = [];
+        if ($ticketIds !== []) {
+            $ticketPlaceholders = implode(',', array_fill(0, count($ticketIds), '?'));
+            $ticketFiles = Database::fetchAll(
+                "SELECT file_path FROM ticket_files WHERE ticket_id IN ($ticketPlaceholders)",
+                $ticketIds
+            );
+        }
+
+        $uploadsBase = realpath(base_path('storage/uploads'));
+
         try {
             Database::beginTransaction();
             // Related leases, tickets, property_tenant rows and their children
             // are removed by ON DELETE CASCADE.
+            if ($leaseIds !== []) {
+                $leasePlaceholders = implode(',', array_fill(0, count($leaseIds), '?'));
+                Database::execute("DELETE FROM documents WHERE documentable_type = 'lease' AND documentable_id IN ($leasePlaceholders)", $leaseIds);
+            }
             Database::execute("DELETE FROM property_photos WHERE property_id = ?", [$id]);
             Database::execute("DELETE FROM documents WHERE documentable_type = 'property' AND documentable_id = ?", [$id]);
             Database::execute("DELETE FROM properties WHERE id = ?", [$id]);
@@ -898,6 +930,24 @@ class PropertyController
             \App\Core\Logger::error('property hardDelete failed: ' . $e->getMessage());
             flash('error', __('Could not permanently delete this property. No changes were made.'));
             redirect('/properties?show_archived=1');
+        }
+
+        foreach (array_merge($photoFiles, $documentFiles, $ticketFiles) as $file) {
+            $path = (string)($file['file_path'] ?? '');
+            if ($path === '') {
+                continue;
+            }
+            $full = resolve_secure_path($path, base_path('storage/uploads'));
+            if ($full === null && $uploadsBase !== false) {
+                $candidate = base_path(ltrim($path, '/'));
+                $real = realpath($candidate);
+                if ($real !== false && str_starts_with($real, rtrim($uploadsBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                    $full = $real;
+                }
+            }
+            if ($full !== null && is_file($full)) {
+                @unlink($full);
+            }
         }
 
         log_activity('property.deleted', "Property '{$property['name']}' permanently deleted");

@@ -224,7 +224,7 @@ class MessageController
         }
 
         $notifications = Database::fetch(
-            "SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND read_at IS NULL AND (type IS NULL OR type != 'message')",
+            "SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND read_at IS NULL",
             [$me]
         )['count'] ?? 0;
 

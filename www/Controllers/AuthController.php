@@ -137,7 +137,7 @@ class AuthController
             );
 
             $resetUrl = \site_url() . '/reset-password/' . $token;
-            Mailer::sendTemplate(
+            $sent = Mailer::sendTemplate(
                 $_POST['email'],
                 'Reset Your Password',
                 'Hello,',
@@ -145,7 +145,11 @@ class AuthController
                 $resetUrl,
                 'Reset Password'
             );
-            notifyInApp((int)$user['id'], 'password_reset', 'A password reset link has been sent to your email.');
+            if ($sent) {
+                notifyInApp((int)$user['id'], 'password_reset', 'A password reset link has been sent to your email.');
+            } else {
+                \App\Core\Logger::warning('Password reset email failed for user #' . (int)$user['id']);
+            }
         }
 
         flash('success', __('If that email exists, a reset link has been sent.'));

@@ -137,10 +137,9 @@ class DocumentController
         }
         Access::require(Access::staffDocument($id));
 
-        $this->deleteDocumentFile($document);
         Database::execute("UPDATE documents SET archived_at = NOW() WHERE id = ?", [$id]);
 
-        log_activity('document.deleted', "Document #{$id} '" . $document['original_name'] . "' archived");
+        log_activity('document.archived', "Document #{$id} '" . $document['original_name'] . "' archived");
         flash('success', __('Document archived successfully.'));
         redirect('/documents/' . $id);
     }

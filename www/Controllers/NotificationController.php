@@ -20,7 +20,7 @@ class NotificationController
         $readClause = $showRead ? '' : ' AND read_at IS NULL';
         $rows = Database::fetchAll(
             "SELECT * FROM notifications
-             WHERE user_id = ? AND (type IS NULL OR type != 'message'){$readClause}
+             WHERE user_id = ?{$readClause}
              ORDER BY created_at DESC
              LIMIT 100",
             [Auth::instance()->id()]
@@ -46,7 +46,7 @@ class NotificationController
         header('Content-Type: application/json');
         $count = Database::fetch(
             "SELECT COUNT(*) as count FROM notifications
-             WHERE user_id = ? AND read_at IS NULL AND (type IS NULL OR type != 'message')",
+             WHERE user_id = ? AND read_at IS NULL",
             [Auth::instance()->id()]
         )['count'] ?? 0;
         echo json_encode(['count' => (int)$count]);
@@ -58,7 +58,7 @@ class NotificationController
         $readClause = $showArchived ? '' : ' AND read_at IS NULL';
         $notifications = Database::fetchAll(
             "SELECT * FROM notifications
-             WHERE user_id = ? AND (type IS NULL OR type != 'message'){$readClause}
+             WHERE user_id = ?{$readClause}
              ORDER BY created_at DESC",
             [Auth::instance()->id()]
         );

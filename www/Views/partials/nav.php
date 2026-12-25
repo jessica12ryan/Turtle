@@ -4,7 +4,7 @@ $user = $auth->user();
 $isImpersonating = $auth->isImpersonating();
 $impersonator = $isImpersonating ? $auth->impersonator() : null;
 $canViewAs = !$isImpersonating && $user !== null && is_admin_user($user);
-$unread = \App\Core\Database::fetch("SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND read_at IS NULL AND (type IS NULL OR type != 'message')", [$user['id']])['count'] ?? 0;
+$unread = \App\Core\Database::fetch("SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND read_at IS NULL", [$user['id']])['count'] ?? 0;
 $listedPropertyCount = (int) (\App\Core\Database::fetch("SELECT COUNT(*) as count FROM properties WHERE listed = 1 AND archived_at IS NULL")['count'] ?? 0);
 $logoUrl = site_logo();
 $isDefaultLogo = $logoUrl === '/assets/logo.svg';

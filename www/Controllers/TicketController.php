@@ -510,36 +510,30 @@ class TicketController
             [$id, $user['id'], $user['name'] . ' changed ticket status from ' . $oldStatus . ' to ' . $newStatus]
         );
 
-        $tenant = Database::fetch(
-            "SELECT id, name, email, role, secondary_roles, archived_at FROM users WHERE id = ?",
-            [$ticket['tenant_id']]
-        );
-        if ($tenant && empty($tenant['archived_at']) && Access::ticket($id, $tenant)) {
-            $tenantRole = highest_role($tenant) ?? (string)($tenant['role'] ?? 'tenant');
-            $tenantNotifyEmail = !empty($tenant['email']) && shouldNotifyEmail('ticket_status_updated', $tenantRole);
-            if (!$tenantNotifyEmail && !empty($tenant['email'])) {
-                foreach (effective_roles($tenant) as $tenantRoleCandidate) {
-                    if (shouldNotifyEmail('ticket_status_updated', $tenantRoleCandidate)) {
-                        $tenantNotifyEmail = true;
-                        break;
-                    }
-                }
+        $statusLabel = ucfirst($newStatus);
+        $statusMessage = 'Ticket status updated: ' . $ticket['subject'] . ' — ' . $statusLabel;
+        $ticketUrl = \site_url() . '/tickets/' . $id;
+        $context = [
+            'ticket_id' => $id,
+            'exclude_user_ids' => [(int)($user['id'] ?? 0)],
+        ];
+
+        foreach (notificationRecipients('ticket_status_updated', 'email', $context) as $recipient) {
+            if (empty($recipient['email'])) {
+                continue;
             }
-            if ($tenantNotifyEmail) {
-                Mailer::sendTemplate(
-                    $tenant['email'],
-                    'Ticket Update: ' . $ticket['subject'],
-                    'Hello ' . h($tenant['name']) . ',',
-                    'Your ticket status has been updated.<br><br><strong>Subject:</strong> ' . h($ticket['subject']) . '<br><strong>New Status:</strong> ' . ucfirst($newStatus),
-                    \site_url() . '/tickets/' . $id,
-                    'View Ticket'
-                );
-            }
-            notifyInApp(
-                (int)$tenant['id'],
-                'ticket_status_updated',
-                'Ticket status updated: ' . $ticket['subject'] . ' — ' . ucfirst($newStatus)
+            Mailer::sendTemplate(
+                (string)$recipient['email'],
+                'Ticket Update: ' . $ticket['subject'],
+                'Hello ' . h((string)($recipient['name'] ?? '')) . ',',
+                'A ticket status has been updated.<br><br><strong>Subject:</strong> ' . h($ticket['subject']) . '<br><strong>New Status:</strong> ' . h($statusLabel),
+                $ticketUrl,
+                'View Ticket'
             );
+        }
+
+        foreach (notificationRecipients('ticket_status_updated', 'inapp', $context) as $recipient) {
+            notifyInAppResolved($recipient, 'ticket_status_updated', $statusMessage);
         }
 
         log_activity('ticket.status_updated', "Ticket #{$id} status updated");
@@ -862,9 +856,24 @@ class TicketController
         }
         Access::require(Access::staffTicket($id));
 
+        $files = Database::fetchAll("SELECT file_path FROM ticket_files WHERE ticket_id = ?", [$id]);
+        $uploadsBase = realpath(base_path('storage/uploads'));
         Database::execute("DELETE FROM ticket_files WHERE ticket_id = ?", [$id]);
         Database::execute("DELETE FROM ticket_comments WHERE ticket_id = ?", [$id]);
         Database::execute("DELETE FROM tickets WHERE id = ?", [$id]);
+        foreach ($files as $file) {
+            $full = resolve_secure_path((string)($file['file_path'] ?? ''), base_path('storage/uploads/ticket_files'));
+            if ($full === null && $uploadsBase !== false) {
+                $candidate = base_path(ltrim((string)($file['file_path'] ?? ''), '/'));
+                $real = realpath($candidate);
+                if ($real !== false && str_starts_with($real, rtrim($uploadsBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                    $full = $real;
+                }
+            }
+            if ($full !== null && is_file($full)) {
+                @unlink($full);
+            }
+        }
         log_activity('ticket.deleted', "Ticket #{$ticket['subject']} permanently deleted");
         flash('success', __('Ticket permanently deleted.'));
         redirect('/tickets');
