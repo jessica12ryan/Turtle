@@ -53,7 +53,8 @@ final class AiProvidersValidationTest extends TestCase
         AiProviders::attributionHeaders('openai');
         $auth = AiProviders::basicHeader('secret', 'user');
         self::assertStringContainsString('Basic', $auth);
-        AiProviders::fallbackAuthHeaders([], 'secret');
+        $fallback = AiProviders::fallbackAuthHeaders([], 'secret');
+        self::assertNotContains('__bogus__', $fallback);
         self::assertNotEmpty(AiProviders::fallbackModels('openai'));
     }
 }
