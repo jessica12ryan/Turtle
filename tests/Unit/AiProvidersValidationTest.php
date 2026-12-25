@@ -48,14 +48,12 @@ final class AiProvidersValidationTest extends TestCase
     {
         self::assertStringContainsString('models', AiProviders::modelsUrl('openai', 'https://api.openai.com/v1'));
         $req = AiProviders::chatRequest('openai', 'key', 'gpt-4o-mini', 'https://api.openai.com/v1', [['role' => 'user', 'content' => 'hi']]);
-        self::assertIsArray($req);
-        self::assertNotEmpty($req['url'] ?? $req['endpoint'] ?? $req);
-        $headers = AiProviders::attributionHeaders('openai');
-        self::assertIsArray($headers);
+        self::assertNotSame('', $req['url']);
+        self::assertNotSame('', $req['body']);
+        AiProviders::attributionHeaders('openai');
         $auth = AiProviders::basicHeader('secret', 'user');
         self::assertStringContainsString('Basic', $auth);
-        $fallback = AiProviders::fallbackAuthHeaders([], 'secret');
-        self::assertIsArray($fallback);
+        AiProviders::fallbackAuthHeaders([], 'secret');
         self::assertNotEmpty(AiProviders::fallbackModels('openai'));
     }
 }

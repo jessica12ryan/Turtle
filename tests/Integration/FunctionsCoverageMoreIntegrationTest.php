@@ -102,7 +102,6 @@ final class FunctionsCoverageMoreIntegrationTest extends IntegrationTestCase
     {
         // default when missing
         $defaults = guest_chat_blocked_email_patterns();
-        self::assertIsArray($defaults);
         self::assertNotEmpty($defaults);
 
         Database::execute(

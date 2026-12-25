@@ -52,7 +52,7 @@ final class ScheduledJobsRetentionPmTest extends IntegrationTestCase
 
         // forced runs even when recently claimed
         ScheduledJobs::runRetention(true);
-        self::assertTrue(true);
+        self::addToAssertionCount(1);
     }
 
     public function testRunPreventiveMaintenanceRemindersDateBranches(): void
@@ -92,6 +92,6 @@ final class ScheduledJobsRetentionPmTest extends IntegrationTestCase
         ScheduledJobs::runPreventiveMaintenanceReminders(false);
         if ($prev !== false) { putenv('TURTLE_E2E_NO_RATE_LIMIT=' . $prev); $_ENV['TURTLE_E2E_NO_RATE_LIMIT'] = $prev; }
 
-        self::assertTrue(true);
+        self::addToAssertionCount(1);
     }
 }

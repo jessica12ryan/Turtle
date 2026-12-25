@@ -45,6 +45,6 @@ final class AccessCoverageMoreIntegrationTest extends IntegrationTestCase
     public function testRequireAllowsTrue(): void
     {
         Access::require(true);
-        self::assertTrue(true); // no exception/exit
+        self::addToAssertionCount(1); // no exception/exit
     }
 }

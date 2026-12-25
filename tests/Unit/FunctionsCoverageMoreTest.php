@@ -37,7 +37,7 @@ final class FunctionsCoverageMoreTest extends TestCase
     {
         $_GET['page'] = '2';
         $_GET['per_page'] = '100';
-        $p = pagination_input('nope');
+        $p = pagination_input(null);
         self::assertSame(2, $p['page']);
         self::assertSame(100, $p['per_page']);
         unset($_GET['page'], $_GET['per_page']);

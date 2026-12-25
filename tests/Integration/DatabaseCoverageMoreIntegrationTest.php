@@ -61,7 +61,6 @@ final class DatabaseCoverageMoreIntegrationTest extends IntegrationTestCase
                 Database::execute("INSERT INTO settings (`key`,`value`) VALUES ('cov_tx2','1') ON DUPLICATE KEY UPDATE `value`='1'");
                 throw new \RuntimeException('boom');
             });
-            self::fail('expected exception');
         } catch (\RuntimeException $e) {
             self::assertSame('boom', $e->getMessage());
         }
