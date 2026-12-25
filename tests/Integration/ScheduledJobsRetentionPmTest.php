@@ -88,9 +88,15 @@ final class ScheduledJobsRetentionPmTest extends IntegrationTestCase
         // throttle path: recent check, not forced, no env bypass
         Database::execute("INSERT INTO settings (`key`,`value`) VALUES ('last_pm_reminder_check', ?) ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)", [date('Y-m-d H:i:s')]);
         $prev = getenv('TURTLE_E2E_NO_RATE_LIMIT');
-        if ($prev !== false) { putenv('TURTLE_E2E_NO_RATE_LIMIT'); unset($_ENV['TURTLE_E2E_NO_RATE_LIMIT']); }
+        if ($prev !== false) {
+            putenv('TURTLE_E2E_NO_RATE_LIMIT');
+            unset($_ENV['TURTLE_E2E_NO_RATE_LIMIT']);
+        }
         ScheduledJobs::runPreventiveMaintenanceReminders(false);
-        if ($prev !== false) { putenv('TURTLE_E2E_NO_RATE_LIMIT=' . $prev); $_ENV['TURTLE_E2E_NO_RATE_LIMIT'] = $prev; }
+        if ($prev !== false) {
+            putenv('TURTLE_E2E_NO_RATE_LIMIT=' . $prev);
+            $_ENV['TURTLE_E2E_NO_RATE_LIMIT'] = $prev;
+        }
 
         self::addToAssertionCount(1);
     }
