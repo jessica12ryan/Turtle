@@ -21,6 +21,11 @@
     document.addEventListener('change', function (event) {
         var element = event.target.closest('[data-auto-submit]');
         if (element && element.form) {
+            var intent = element.form.querySelector('input[name="intent"]');
+            if (intent) {
+                var name = element.getAttribute('name') || '';
+                intent.value = (name === 'permissions_mode' || name === 'notification_mode' || name === 'inapp_mode') ? 'mode' : 'matrix';
+            }
             element.form.submit();
         }
         runAction(event);

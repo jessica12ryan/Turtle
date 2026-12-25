@@ -1244,26 +1244,56 @@ class SettingsController
             \App\Core\Logger::warning('savePermissions: rejected unknown permissions_mode');
             $mode = 'default';
         }
+        $intent = isset($_POST['intent']) && is_string($_POST['intent']) ? $_POST['intent'] : 'matrix';
         $roles = ['landlord', 'property_manager', 'maintenance', 'tenant'];
         $blockedByRole = \App\Core\Permissions::blockedForRole();
         // Treat missing role entries as an intentional empty selection.
         // (Browsers omit unchecked checkbox groups entirely.)
         $postedPerms = is_array($_POST['perms'] ?? null) ? $_POST['perms'] : [];
         $tenantAlways = array_fill_keys(\App\Core\Permissions::tenantAlways(), true);
+        $implicit = array_fill_keys(\App\Core\Permissions::implicit(), true);
         $rejected = 0;
 
         try {
-            Database::transaction(static function () use ($mode, $roles, $blockedByRole, $postedPerms, $tenantAlways, &$rejected): void {
+            Database::transaction(static function () use ($mode, $intent, $roles, $blockedByRole, $postedPerms, $tenantAlways, $implicit, &$rejected): void {
                 Database::execute(
                     "INSERT INTO settings (`key`, `value`) VALUES ('permissions_mode', ?) ON DUPLICATE KEY UPDATE `value` = ?",
                     [$mode, $mode]
                 );
 
-                Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
+                // Mode switches only change the active mode. Preserve custom rows so
+                // switching back to custom keeps the previous configuration.
+                if ($intent === 'mode') {
+                    if ($mode === 'custom') {
+                        $existing = Database::fetch("SELECT 1 FROM role_permissions LIMIT 1");
+                        if (!$existing) {
+                            $defaults = \App\Core\Permissions::defaults();
+                            foreach ($roles as $role) {
+                                foreach (($defaults[$role] ?? []) as $perm) {
+                                    if (!\App\Core\Permissions::isValid($perm) || isset($implicit[$perm])) {
+                                        continue;
+                                    }
+                                    if ($role === 'tenant' && isset($tenantAlways[$perm])) {
+                                        continue;
+                                    }
+                                    if (in_array($perm, $blockedByRole[$role] ?? [], true)) {
+                                        continue;
+                                    }
+                                    Database::execute("INSERT INTO role_permissions (role, permission) VALUES (?, ?)", [$role, $perm]);
+                                }
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                // Matrix saves apply only in custom mode. In default mode, disabled
+                // checkboxes are not posted and must not wipe stored custom rows.
                 if ($mode !== 'custom') {
                     return;
                 }
 
+                Database::execute("DELETE FROM role_permissions WHERE 1=1", []);
                 foreach ($roles as $role) {
                     $granted = $postedPerms[$role] ?? [];
                     if (!is_array($granted)) {
@@ -1272,6 +1302,9 @@ class SettingsController
                     foreach ($granted as $perm) {
                         if (!is_string($perm) || !\App\Core\Permissions::isValid($perm)) {
                             $rejected++;
+                            continue;
+                        }
+                        if (isset($implicit[$perm])) {
                             continue;
                         }
                         // Tenant capabilities that are always granted are implicit and never stored.
@@ -1314,6 +1347,7 @@ class SettingsController
             \App\Core\Logger::warning('saveNotifications: rejected unknown notification_mode');
             $mode = 'default';
         }
+        $intent = isset($_POST['intent']) && is_string($_POST['intent']) ? $_POST['intent'] : 'matrix';
         $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
         $allowedEvents = array_keys(notificationEventLabels());
         $postedEvents = isset($_POST['events']) && is_array($_POST['events']) ? $_POST['events'] : [];
@@ -1325,7 +1359,8 @@ class SettingsController
                 'notification_events',
                 $roles,
                 $allowedEvents,
-                $postedEvents
+                $postedEvents,
+                $intent
             );
         } catch (\Throwable $e) {
             \App\Core\Logger::error('saveNotifications failed: ' . $e->getMessage());
@@ -1352,6 +1387,7 @@ class SettingsController
             \App\Core\Logger::warning('saveInAppNotifications: rejected unknown inapp_mode');
             $mode = 'default';
         }
+        $intent = isset($_POST['intent']) && is_string($_POST['intent']) ? $_POST['intent'] : 'matrix';
         $roles = ['admin', 'landlord', 'property_manager', 'maintenance', 'tenant'];
         $allowedEvents = array_keys(notificationEventLabels());
         $postedEvents = isset($_POST['inapp_events']) && is_array($_POST['inapp_events']) ? $_POST['inapp_events'] : [];
@@ -1363,7 +1399,8 @@ class SettingsController
                 'inapp_notification_events',
                 $roles,
                 $allowedEvents,
-                $postedEvents
+                $postedEvents,
+                $intent
             );
         } catch (\Throwable $e) {
             \App\Core\Logger::error('saveInAppNotifications failed: ' . $e->getMessage());
@@ -1389,17 +1426,51 @@ class SettingsController
         string $table,
         array $roles,
         array $allowedEvents,
-        array $postedEvents
+        array $postedEvents,
+        string $intent = 'matrix'
     ): void {
-        Database::transaction(static function () use ($modeKey, $mode, $table, $roles, $allowedEvents, $postedEvents): void {
+        Database::transaction(static function () use ($modeKey, $mode, $table, $roles, $allowedEvents, $postedEvents, $intent): void {
             Database::execute(
                 "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
                 [$modeKey, $mode, $mode]
             );
-            Database::execute("DELETE FROM {$table} WHERE 1=1", []);
+
+            // Mode switches only change the active mode. Preserve custom rows so
+            // switching back to custom keeps the previous configuration.
+            if ($intent === 'mode') {
+                if ($mode === 'custom') {
+                    $existing = Database::fetch("SELECT 1 FROM {$table} LIMIT 1");
+                    if (!$existing) {
+                        $defaults = defaultNotifications();
+                        foreach ($defaults as $event => $grantedRoles) {
+                            if (!is_string($event) || !in_array($event, $allowedEvents, true) || !is_array($grantedRoles)) {
+                                continue;
+                            }
+                            foreach ($grantedRoles as $role) {
+                                if (!is_string($role) || !in_array($role, $roles, true)) {
+                                    continue;
+                                }
+                                if (notification_setting_hidden($event, $role)) {
+                                    continue;
+                                }
+                                Database::execute(
+                                    "INSERT IGNORE INTO {$table} (event, role) VALUES (?, ?)",
+                                    [$event, $role]
+                                );
+                            }
+                        }
+                    }
+                }
+                return;
+            }
+
+            // Matrix saves apply only in custom mode. In default mode, disabled
+            // checkboxes are not posted and must not wipe stored custom rows.
             if ($mode !== 'custom') {
                 return;
             }
+
+            Database::execute("DELETE FROM {$table} WHERE 1=1", []);
 
             foreach ($postedEvents as $event => $grantedRoles) {
                 if (!is_string($event) || !in_array($event, $allowedEvents, true) || !is_array($grantedRoles)) {

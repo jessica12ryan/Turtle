@@ -4,6 +4,7 @@
 
     <form method="POST" action="/settings/permissions">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+        <input type="hidden" name="intent" value="matrix">
 
         <div class="mb-6 p-4 bg-gray-50 rounded-lg border">
             <label class="flex items-center space-x-3">

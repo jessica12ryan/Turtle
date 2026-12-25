@@ -1307,6 +1307,14 @@ function user_can(array $user, string $permission): bool
             return true;
         }
 
+        // Implicit permissions (e.g. home.access) are not stored in the matrix.
+        if (in_array($permission, \App\Core\Permissions::implicit(), true)) {
+            $defaults = defaultPermissions();
+            if (in_array($permission, $defaults[$role] ?? [], true)) {
+                return true;
+            }
+        }
+
         if (permissionsMode() === 'custom') {
             try {
                 $row = \App\Core\Database::fetch(

@@ -30,6 +30,7 @@ $eventGroupNote = static function (string $event) use ($recipientNotes): string 
 
     <form method="POST" action="/settings/notifications">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+        <input type="hidden" name="intent" value="matrix">
 
         <div class="mb-6 p-4 bg-gray-50 rounded-lg border">
             <label class="flex items-center space-x-3">
@@ -193,6 +194,7 @@ $eventGroupNote = static function (string $event) use ($recipientNotes): string 
 
     <form method="POST" action="/settings/inapp-notifications">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+        <input type="hidden" name="intent" value="matrix">
 
         <div class="mb-6 p-4 bg-gray-50 rounded-lg border">
             <label class="flex items-center space-x-3">
