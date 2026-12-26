@@ -310,13 +310,17 @@ class TenantController
             $emergencyPhone = $_POST['emergency_contact_phone'] ?: null;
 
             $dateErrors = [];
-            if ($leaseStart !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseStart)) {
+            $isValidDate = static function (string $value): bool {
+                $dt = \DateTime::createFromFormat('Y-m-d', $value);
+                return $dt !== false && $dt->format('Y-m-d') === $value;
+            };
+            if ($leaseStart !== '' && !$isValidDate($leaseStart)) {
                 $dateErrors['lease_start'] = [__('Lease start must be a valid date.')];
             }
-            if ($leaseEnd !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseEnd)) {
+            if ($leaseEnd !== '' && !$isValidDate($leaseEnd)) {
                 $dateErrors['lease_end'] = [__('Lease end must be a valid date.')];
             }
-            if ($moveOutDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $moveOutDate)) {
+            if ($moveOutDate !== '' && !$isValidDate($moveOutDate)) {
                 $dateErrors['move_out_date'] = [__('Scheduled move out must be a valid date.')];
             }
             if (empty($dateErrors['lease_start']) && empty($dateErrors['lease_end']) && $leaseStart !== '' && $leaseEnd !== '' && $leaseEnd < $leaseStart) {
@@ -584,13 +588,17 @@ class TenantController
             $emergencyPhone = $_POST['emergency_contact_phone'] ?: null;
 
             $dateErrors = [];
-            if ($leaseStart === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseStart)) {
+            $isValidDate = static function (string $value): bool {
+                $dt = \DateTime::createFromFormat('Y-m-d', $value);
+                return $dt !== false && $dt->format('Y-m-d') === $value;
+            };
+            if ($leaseStart === '' || !$isValidDate($leaseStart)) {
                 $dateErrors['lease_start'] = [__('Lease start is required and must be a valid date.')];
             }
-            if ($leaseEnd !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseEnd)) {
+            if ($leaseEnd !== '' && !$isValidDate($leaseEnd)) {
                 $dateErrors['lease_end'] = [__('Lease end must be a valid date.')];
             }
-            if ($moveOutDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $moveOutDate)) {
+            if ($moveOutDate !== '' && !$isValidDate($moveOutDate)) {
                 $dateErrors['move_out_date'] = [__('Scheduled move out must be a valid date.')];
             }
             if (empty($dateErrors['lease_start']) && empty($dateErrors['lease_end']) && $leaseStart !== '' && $leaseEnd !== '' && $leaseEnd < $leaseStart) {
