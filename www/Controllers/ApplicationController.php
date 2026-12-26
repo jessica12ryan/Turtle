@@ -410,6 +410,14 @@ class ApplicationController
             return;
         }
         Access::require(Access::application($id));
+        if (!empty($application['archived_at'])) {
+            flash('error', __('This application is archived. Restore it before converting.'));
+            redirect('/applications/' . $id);
+        }
+        if (($application['status'] ?? '') === 'accepted') {
+            flash('error', __('This application has already been converted.'));
+            redirect('/applications/' . $id);
+        }
 
         $data = json_decode($application['data'], true);
 
@@ -437,6 +445,14 @@ class ApplicationController
                 return;
             }
             Access::require(Access::application($id));
+            if (!empty($application['archived_at'])) {
+                flash('error', __('This application is archived. Restore it before converting.'));
+                redirect('/applications/' . $id);
+            }
+            if (($application['status'] ?? '') === 'accepted') {
+                flash('error', __('This application has already been converted.'));
+                redirect('/applications/' . $id);
+            }
 
             $appData = json_decode($application['data'], true);
             $mainApplicant = $appData['primary_applicant'] ?? [];
@@ -631,7 +647,7 @@ class ApplicationController
             }
 
             Database::execute(
-                "UPDATE tenant_applications SET status = 'accepted', updated_at = NOW() WHERE id = ?",
+                "UPDATE tenant_applications SET status = 'accepted', archived_at = NOW(), updated_at = NOW() WHERE id = ?",
                 [$id]
             );
 
@@ -693,8 +709,10 @@ class ApplicationController
         $this->ensureTable();
         Access::require(Access::application($id));
 
+        $application = Database::fetch("SELECT status FROM tenant_applications WHERE id = ?", [$id]);
+
         Database::execute(
-            "UPDATE tenant_applications SET archived_at = NULL, updated_at = NOW() WHERE id = ?",
+            "UPDATE tenant_applications SET archived_at = NULL, status = CASE WHEN status = 'accepted' THEN 'new' ELSE status END, updated_at = NOW() WHERE id = ?",
             [$id]
         );
 

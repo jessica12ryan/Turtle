@@ -568,6 +568,8 @@
     'Application archived.' => 'Application archived.',
     'Application permanently deleted.' => 'Application permanently deleted.',
     'Application restored.' => 'Application restored.',
+    'This application has already been converted.' => 'This application has already been converted.',
+    'This application is archived. Restore it before converting.' => 'This application is archived. Restore it before converting.',
     'Application settings saved.' => 'Application settings saved.',
     'Application settings updated' => 'Application settings updated',
     'Apply Update' => 'Apply Update',

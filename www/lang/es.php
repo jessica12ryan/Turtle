@@ -921,6 +921,8 @@ return [
     'Application archived.' => 'Solicitud archivada.',
     'Application permanently deleted.' => 'Solicitud eliminada permanentemente.',
     'Application restored.' => 'Solicitud restaurada.',
+    'This application has already been converted.' => 'Esta solicitud ya ha sido convertida.',
+    'This application is archived. Restore it before converting.' => 'Esta solicitud está archivada. Restáurela antes de convertirla.',
     'Application settings saved.' => 'Ajustes de solicitudes guardados.',
     'Application settings updated' => 'Ajustes de solicitudes actualizados',
     'Archive this staff member? They will no longer be able to log in.' => '¿Archivar este empleado? Ya no podrá iniciar sesión.',

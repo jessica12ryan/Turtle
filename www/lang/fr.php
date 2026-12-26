@@ -916,6 +916,8 @@ return [
     'Application archived.' => 'Candidature archivée.',
     'Application permanently deleted.' => 'Candidature supprimée définitivement.',
     'Application restored.' => 'Candidature restaurée.',
+    'This application has already been converted.' => 'Cette demande a déjà été convertie.',
+    'This application is archived. Restore it before converting.' => 'Cette demande est archivée. Restaurez-la avant de la convertir.',
     'Application settings saved.' => 'Paramètres des candidatures enregistrés.',
     'Application settings updated' => 'Paramètres des candidatures mis à jour',
     'Archive this staff member? They will no longer be able to log in.' => 'Archiver cet employé ? Il ne pourra plus se connecter.',
