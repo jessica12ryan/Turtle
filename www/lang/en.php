@@ -425,6 +425,7 @@
     'Selected property is not available.' => 'Selected property is not available.',
     'Invalid form token. Please try again.' => 'Invalid form token. Please try again.',
     'Use the default permissions designed for Turtle.' => 'Use the default permissions designed for Turtle.',
+    'For tenant accounts, rent and tenant details are shown on Home and Property pages. The Tenants and Rent menu pages are staff pages.' => 'For tenant accounts, rent and tenant details are shown on Home and Property pages. The Tenants and Rent menu pages are staff pages.',
     'Use a custom set of permissions. This is for advanced users and could have adverse effects.' => 'Use a custom set of permissions. This is for advanced users and could have adverse effects.',
     '1 year' => '1 year',
     '180 days' => '180 days',

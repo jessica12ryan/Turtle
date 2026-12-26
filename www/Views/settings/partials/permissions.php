@@ -1,6 +1,7 @@
 <div class="bg-white rounded-lg shadow p-6">
     <h2 class="text-lg font-semibold mb-4">Permissions</h2>
-    <p class="text-sm text-gray-600 mb-6">Grant or revoke individual permissions for each role. The admin role always has full access.</p>
+    <p class="text-sm text-gray-600 mb-2">Grant or revoke individual permissions for each role. The admin role always has full access.</p>
+    <p class="text-xs text-gray-500 mb-6"><?= __('For tenant accounts, rent and tenant details are shown on Home and Property pages. The Tenants and Rent menu pages are staff pages.') ?></p>
 
     <form method="POST" action="/settings/permissions">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">

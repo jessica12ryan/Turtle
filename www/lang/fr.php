@@ -884,6 +884,7 @@ return [
     'Selected property is not available.' => 'La propriété sélectionnée n\'est pas disponible.',
     'Invalid form token. Please try again.' => 'Jeton de formulaire invalide. Veuillez réessayer.',
     'Use the default permissions designed for Turtle.' => 'Utilisez les autorisations par défaut conçues pour Turtle.',
+    'For tenant accounts, rent and tenant details are shown on Home and Property pages. The Tenants and Rent menu pages are staff pages.' => 'Pour les comptes locataires, les détails du loyer et des locataires s’affichent sur les pages Accueil et Propriété. Les pages de menu Locataires et Loyer sont réservées au personnel.',
     'Use a custom set of permissions. This is for advanced users and could have adverse effects.' => 'Utilisez un ensemble personnalisé d\'autorisations. Ceci est destiné aux utilisateurs avancés et pourrait avoir des effets indésirables.',
     '1 year' => '1 an',
     '180 days' => '180 jours',
