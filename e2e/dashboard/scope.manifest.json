@@ -7611,8 +7611,8 @@
       {
         "label": "tenants.access",
         "area": "tenant/tenants.access",
-        "canAccess": "Default: granted by default. Tenants can view their own account and co-tenants on the same property (scoped).",
-        "cannotAccess": "Cannot access /tenants directly and cannot view tenants outside their own property.",
+        "canAccess": "Default: granted by default. Always granted to tenants so they can view co-tenants on their own property pages; not configurable.",
+        "cannotAccess": "Never blocked for the tenant role (needed for co-tenant visibility). Direct /tenants page remains blocked for tenant-only users by the controller.",
         "verifications": [
           {
             "type": "playwright",
@@ -7622,17 +7622,7 @@
           {
             "type": "playwright",
             "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.access: opposite of default permission"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.access: custom permission checked allows"
-          },
-          {
-            "type": "playwright",
-            "file": "permissions/custom.spec.ts",
-            "title": "permissions tenant tenants.access: custom permission unchecked denies"
+            "title": "permissions tenant tenants.access: tenant always keeps access"
           }
         ]
       },
