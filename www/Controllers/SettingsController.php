@@ -2197,11 +2197,17 @@ class SettingsController
             $guestChatRetention = 90;
         }
 
+        $ticketRetention = (int)($_POST['ticket_retention_days'] ?? 30);
+        if (!in_array($ticketRetention, [0, 30, 90, 180, 365, 730], true)) {
+            $ticketRetention = 30;
+        }
+
         try {
-            Database::transaction(function () use ($level, $retention, $guestChatRetention): void {
+            Database::transaction(function () use ($level, $retention, $guestChatRetention, $ticketRetention): void {
                 $this->putSetting('log_level', $level);
                 $this->putSetting('activity_log_retention_days', (string)$retention);
                 $this->putSetting('guest_chat_retention_days', (string)$guestChatRetention);
+                $this->putSetting('ticket_retention_days', (string)$ticketRetention);
             });
         } catch (\Throwable $e) {
             \App\Core\Logger::error('saveLogging failed: ' . $e->getMessage());
@@ -2209,7 +2215,7 @@ class SettingsController
             redirect('/settings?tab=logging');
         }
 
-        log_activity('settings.logging_saved', "Log level changed to {$level}; activity retention {$retention} days; guest chat retention {$guestChatRetention} days");
+        log_activity('settings.logging_saved', "Log level changed to {$level}; activity retention {$retention} days; guest chat retention {$guestChatRetention} days; ticket retention {$ticketRetention} days");
         flash('success', __('Logging settings saved successfully.'));
         redirect('/settings?tab=logging');
     }

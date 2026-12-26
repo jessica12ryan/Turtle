@@ -511,8 +511,9 @@ class TicketController
         $oldStatus = str_replace('_', ' ', $ticket['status']);
         $newStatus = str_replace('_', ' ', $submittedStatus);
 
+        $closedAtExpr = $submittedStatus === 'closed' ? 'NOW()' : 'NULL';
         Database::execute(
-            "UPDATE tickets SET status = ?, updated_at = NOW() WHERE id = ?",
+            "UPDATE tickets SET status = ?, closed_at = {$closedAtExpr}, updated_at = NOW() WHERE id = ?",
             [$submittedStatus, $id]
         );
 
@@ -848,7 +849,7 @@ class TicketController
         }
         Access::require(Access::staffTicket($id));
 
-        Database::execute("UPDATE tickets SET archived_at = NOW(), status = 'closed' WHERE id = ?", [$id]);
+        Database::execute("UPDATE tickets SET archived_at = NOW(), status = 'closed', closed_at = COALESCE(closed_at, NOW()), updated_at = NOW() WHERE id = ?", [$id]);
         log_activity('ticket.archived', "Ticket #{$id} archived");
         flash('success', __('Ticket archived successfully.'));
         redirect('/tickets');
@@ -972,7 +973,7 @@ class TicketController
         try {
             Database::beginTransaction();
             Database::execute(
-                "UPDATE tickets SET property_id = ?, assigned_to = ?, archived_at = NULL, updated_at = NOW() WHERE id = ?",
+                "UPDATE tickets SET property_id = ?, assigned_to = ?, archived_at = NULL, closed_at = CASE WHEN status = 'closed' THEN NOW() ELSE NULL END, updated_at = NOW() WHERE id = ?",
                 [$propertyId, $assigneeId, $id]
             );
             if ($assignmentChanged) {

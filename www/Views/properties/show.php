@@ -268,9 +268,23 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             <?php else: ?>
                 <ul class="divide-y dark:divide-gray-700">
                     <?php foreach ($tickets as $t): ?>
+                        <?php
+                            $viewer = $user ?? (\App\Core\Auth::instance()->user() ?? []);
+                            $canOpenTicket = !(is_tenant_only_user($viewer) && ($t['status'] ?? '') === 'closed');
+                            $ticketStatus = (string)($t['status'] ?? 'open');
+                        ?>
                         <li class="py-3">
-                            <a href="/tickets/<?= $t['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline text-sm"><?= h($t['subject']) ?></a>
-                            <span class="text-xs text-gray-500 dark:text-gray-400 block"><?= h($t['tenant_name']) ?></span>
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <?php if ($canOpenTicket): ?>
+                                        <a href="/tickets/<?= $t['id'] ?>" class="text-blue-600 dark:text-blue-400 hover:underline text-sm"><?= h($t['subject']) ?></a>
+                                    <?php else: ?>
+                                        <span class="text-sm text-gray-700 dark:text-gray-300"><?= h($t['subject']) ?></span>
+                                    <?php endif; ?>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400 block"><?= h($t['tenant_name']) ?></span>
+                                </div>
+                                <span class="shrink-0 px-2 py-1 text-xs rounded-full <?= $ticketStatus === 'open' ? 'bg-yellow-100 text-yellow-800' : ($ticketStatus === 'in_progress' ? 'bg-blue-100 text-blue-800' : ($ticketStatus === 'awaiting_parts' ? 'bg-purple-100 text-purple-800' : ($ticketStatus === 'awaiting_contractor' ? 'bg-indigo-100 text-indigo-800' : ($ticketStatus === 'awaiting_tenant' ? 'bg-amber-100 text-amber-800' : ($ticketStatus === 'closed' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'))))) ?>"><?= ucfirst(str_replace('_', ' ', $ticketStatus)) ?></span>
+                            </div>
                         </li>
                     <?php endforeach; ?>
                 </ul>

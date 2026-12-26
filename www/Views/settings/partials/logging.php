@@ -47,6 +47,20 @@
                 <p class="text-xs text-gray-500 mt-1"><?= __('Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.') ?></p>
             </div>
 
+            <div class="mb-4">
+                <label for="ticket_retention_days" class="block text-sm font-medium text-gray-700 mb-2"><?= __('Ticket retention') ?></label>
+                <select id="ticket_retention_days" name="ticket_retention_days" class="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <?php $ticketRetention = (string)($ticketRetentionDays ?? '30'); ?>
+                    <option value="30" <?= $ticketRetention === '30' ? 'selected' : '' ?>><?= __('30 days') ?></option>
+                    <option value="90" <?= $ticketRetention === '90' ? 'selected' : '' ?>><?= __('90 days') ?></option>
+                    <option value="180" <?= $ticketRetention === '180' ? 'selected' : '' ?>><?= __('180 days') ?></option>
+                    <option value="365" <?= $ticketRetention === '365' ? 'selected' : '' ?>><?= __('1 year') ?></option>
+                    <option value="730" <?= $ticketRetention === '730' ? 'selected' : '' ?>><?= __('2 years') ?></option>
+                    <option value="0" <?= $ticketRetention === '0' ? 'selected' : '' ?>><?= __('Keep forever') ?></option>
+                </select>
+                <p class="text-xs text-gray-500 mt-1"><?= __('Closed tickets older than this are archived automatically. Only tickets with Closed status are affected. Reopening and closing a ticket, or restoring a closed ticket, resets the timer.') ?></p>
+            </div>
+
             <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 font-medium"><?= __('Save') ?></button>
         </form>
     </div>

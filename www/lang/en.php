@@ -1426,6 +1426,8 @@
     'Restore Guest Chats' => 'Restore Guest Chats',
     'Delete Guest Chats' => 'Delete Guest Chats',
     'Guest chat retention' => 'Guest chat retention',
+    'Ticket retention' => 'Ticket retention',
+    'Closed tickets older than this are archived automatically. Only tickets with Closed status are affected. Reopening and closing a ticket, or restoring a closed ticket, resets the timer.' => 'Closed tickets older than this are archived automatically. Only tickets with Closed status are affected. Reopening and closing a ticket, or restoring a closed ticket, resets the timer.',
     'Activity log entries older than this are archived automatically. Archived entries are hidden by default but can still be included for review. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.' => 'Activity log entries older than this are archived automatically. Archived entries are hidden by default but can still be included for review. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.',
     'Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.' => 'Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.',
     'Include archived' => 'Include archived',

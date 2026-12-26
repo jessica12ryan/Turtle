@@ -220,6 +220,8 @@
                     if (all) {
                         all.addEventListener('change', function() {
                             if (all.checked) {
+                                items.forEach(function(cb) { cb.checked = true; });
+                            } else {
                                 items.forEach(function(cb) { cb.checked = false; });
                             }
                             syncEverythingState();

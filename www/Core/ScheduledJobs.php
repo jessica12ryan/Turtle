@@ -266,6 +266,23 @@ final class ScheduledJobs
             Logger::error('Guest chat retention archive failed: ' . $e->getMessage());
         }
 
+        // Tickets: archive only, and only after they have been closed for the configured duration.
+        try {
+            $days = self::retentionDays('ticket_retention_days', 30);
+            if ($days > 0) {
+                Database::execute(
+                    "UPDATE tickets
+                     SET archived_at = COALESCE(archived_at, NOW()), updated_at = NOW()
+                     WHERE archived_at IS NULL
+                       AND status = 'closed'
+                       AND closed_at IS NOT NULL
+                       AND closed_at < DATE_SUB(NOW(), INTERVAL {$days} DAY)"
+                );
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Ticket retention archive failed: ' . $e->getMessage());
+        }
+
         // Notifications: automatic retention may delete (only automatic exception).
         try {
             $readDays = self::NOTIFICATION_READ_DAYS;

@@ -210,6 +210,8 @@ run_sql "ALTER TABLE property_tenant ADD COLUMN archived_batch VARCHAR(32) DEFAU
 run_sql "ALTER TABLE payments ADD COLUMN archived_batch VARCHAR(32) DEFAULT NULL AFTER archived_at;"
 run_sql "ALTER TABLE leases ADD COLUMN archived_batch VARCHAR(32) DEFAULT NULL AFTER archived_at;"
 run_sql "ALTER TABLE tickets ADD COLUMN archived_batch VARCHAR(32) DEFAULT NULL AFTER archived_at;"
+run_sql "ALTER TABLE tickets ADD COLUMN closed_at TIMESTAMP NULL DEFAULT NULL AFTER archived_batch;"
+run_sql "UPDATE tickets SET closed_at = COALESCE(updated_at, created_at, NOW()) WHERE status = 'closed' AND closed_at IS NULL;"
 # Only re-seed permissions if not in custom mode (preserves user customizations on updates)
 PERM_MODE=$($MYSQL_CMD -N -e "SELECT \`value\` FROM settings WHERE \`key\` = 'permissions_mode';" 2>/dev/null || $MYSQL_ROOT -N -e "SELECT \`value\` FROM settings WHERE \`key\` = 'permissions_mode';" 2>/dev/null || echo "")
 if [ "$PERM_MODE" != "custom" ]; then

@@ -1464,6 +1464,8 @@ return [
     'Restore Guest Chats' => 'Restaurar chats de invitados',
     'Delete Guest Chats' => 'Eliminar chats de invitados',
     'Guest chat retention' => 'Retención de chats de invitados',
+    'Ticket retention' => 'Retención de tickets',
+    'Closed tickets older than this are archived automatically. Only tickets with Closed status are affected. Reopening and closing a ticket, or restoring a closed ticket, resets the timer.' => 'Los tickets cerrados anteriores a este período se archivan automáticamente. Solo se afectan los tickets con estado Cerrado. Reabrir y cerrar un ticket, o restaurar un ticket cerrado, reinicia el temporizador.',
     'Activity log entries older than this are archived automatically. Archived entries are hidden by default but can still be included for review. These entries can contain user names, email addresses and IP addresses. Server logs are managed by your hosting environment.' => 'Las entradas del registro de actividad anteriores a esto se archivan automáticamente. Las entradas archivadas se ocultan por defecto, pero aún se pueden incluir para su revisión. Estas entradas pueden contener nombres de usuario, direcciones de correo electrónico y direcciones IP. Los registros del servidor los gestiona tu entorno de alojamiento.',
     'Guest chats older than this are archived automatically. Archived chats are hidden from normal views but are not deleted. Restored chats are not re-archived automatically.' => 'Los chats de invitados anteriores a esto se archivan automáticamente. Los chats archivados se ocultan de las vistas normales, pero no se eliminan. Los chats restaurados no se vuelven a archivar automáticamente.',
     'Include archived' => 'Incluir archivados',

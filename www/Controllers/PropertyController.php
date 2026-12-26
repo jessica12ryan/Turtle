@@ -299,7 +299,7 @@ class PropertyController
         $canViewDocuments = can('leases.access');
         $roles = effective_roles($user);
         $isMaintenanceOnly = in_array('maintenance', $roles, true) && count($roles) === 1;
-        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant', 'canManageProperty', 'canViewDocuments', 'isMaintenanceOnly'));
+        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant', 'canManageProperty', 'canViewDocuments', 'isMaintenanceOnly', 'user'));
     }
 
     public function edit(int $id): void
