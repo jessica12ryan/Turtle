@@ -431,6 +431,7 @@ $router->post('/oauth/google/disconnect', 'OAuthController@googleDisconnect', ['
 $router->post('/setup/google/connect', 'OAuthController@googleConnectFromSetup');
 $router->post('/setup/google/disconnect', 'OAuthController@googleDisconnectFromSetup');
 $router->post('/settings/update-channel', 'SettingsController@setUpdateChannel', ['auth', 'role:admin']);
+$router->post('/settings/auto-updates', 'SettingsController@saveAutoUpdates', ['auth', 'role:admin']);
 $router->post('/settings/telemetry', 'SettingsController@saveTelemetry', ['auth', 'role:admin']);
 $router->post('/settings/permissions', 'SettingsController@savePermissions', ['auth', 'role:admin']);
 $router->post('/settings/notifications', 'SettingsController@saveNotifications', ['auth', 'role:admin']);

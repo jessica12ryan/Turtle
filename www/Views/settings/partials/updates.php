@@ -3,6 +3,59 @@
     <p class="text-sm text-gray-500 mt-1"><?= __('Manage application updates and version information.') ?></p>
 </div>
 
+<!-- Automatic Updates -->
+<div class="bg-white rounded-lg shadow p-6 mb-6">
+    <div class="flex items-start justify-between gap-4 mb-4">
+        <div>
+            <h3 class="text-sm font-medium text-gray-700"><?= __('Automatic Updates') ?></h3>
+            <p class="text-xs text-gray-500 mt-1"><?= __('Automatically install updates in the background using the selected update channel.') ?></p>
+        </div>
+    </div>
+    <form method="POST" action="/settings/auto-updates" id="auto-updates-form" class="space-y-4">
+        <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
+        <label class="flex items-center space-x-3">
+            <input type="checkbox" name="auto_update_enabled" value="1" id="auto_update_enabled" <?= !empty($autoUpdateEnabled) ? 'checked' : '' ?> class="h-4 w-4 rounded border-gray-300 text-blue-600">
+            <span class="text-sm text-gray-700"><?= __('Enable automatic updates') ?></span>
+        </label>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="auto_update_frequency" class="block text-sm font-medium text-gray-700 mb-1"><?= __('Update schedule') ?></label>
+                <select name="auto_update_frequency" id="auto_update_frequency" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                    <option value="immediately" <?= ($autoUpdateFrequency ?? 'weekly') === 'immediately' ? 'selected' : '' ?>><?= __('Immediately') ?></option>
+                    <option value="weekly" <?= ($autoUpdateFrequency ?? 'weekly') === 'weekly' ? 'selected' : '' ?>><?= __('Weekly') ?></option>
+                    <option value="biweekly" <?= ($autoUpdateFrequency ?? 'weekly') === 'biweekly' ? 'selected' : '' ?>><?= __('Every 2 weeks') ?></option>
+                    <option value="monthly" <?= ($autoUpdateFrequency ?? 'weekly') === 'monthly' ? 'selected' : '' ?>><?= __('Monthly') ?></option>
+                </select>
+            </div>
+            <div id="auto-update-day-wrap">
+                <label for="auto_update_day" class="block text-sm font-medium text-gray-700 mb-1"><?= __('Day of week') ?></label>
+                <select name="auto_update_day" id="auto_update_day" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                    <?php $days = ['monday' => __('Monday'), 'tuesday' => __('Tuesday'), 'wednesday' => __('Wednesday'), 'thursday' => __('Thursday'), 'friday' => __('Friday'), 'saturday' => __('Saturday'), 'sunday' => __('Sunday')]; ?>
+                    <?php foreach ($days as $value => $label): ?>
+                        <option value="<?= $value ?>" <?= ($autoUpdateDay ?? 'sunday') === $value ? 'selected' : '' ?>><?= $label ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+
+        <p class="text-xs text-gray-500"><?= __('Scheduled updates run on the selected day in the app timezone. “Immediately” installs an available update on the next automatic check.') ?></p>
+
+        <div class="text-xs text-gray-500">
+            <span class="font-medium text-gray-600"><?= __('Last automatic update attempt:') ?></span>
+            <?= !empty($autoUpdateLastAttemptAt ?? '') ? h(display_time((string)$autoUpdateLastAttemptAt)) : __('Never') ?>
+            <?php if (!empty($autoUpdateLastResult ?? '')): ?>
+                <span class="text-gray-400">&bull;</span>
+                <span><?= h((string)$autoUpdateLastResult) ?></span>
+            <?php endif; ?>
+        </div>
+
+        <div>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium"><?= __('Save Automatic Updates') ?></button>
+        </div>
+    </form>
+</div>
+
 <!-- Channel Toggle -->
 <div class="bg-white rounded-lg shadow p-6 mb-6">
     <div class="flex items-center justify-between">
@@ -410,6 +463,22 @@ function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
+}
+
+function syncAutoUpdateDay() {
+    const freq = document.getElementById('auto_update_frequency');
+    const day = document.getElementById('auto_update_day');
+    const wrap = document.getElementById('auto-update-day-wrap');
+    if (!freq || !day || !wrap) return;
+    const immediate = freq.value === 'immediately';
+    day.disabled = immediate;
+    wrap.classList.toggle('opacity-60', immediate);
+}
+
+const autoUpdateFreq = document.getElementById('auto_update_frequency');
+if (autoUpdateFreq) {
+    autoUpdateFreq.addEventListener('change', syncAutoUpdateDay);
+    syncAutoUpdateDay();
 }
 
 checkForUpdates();

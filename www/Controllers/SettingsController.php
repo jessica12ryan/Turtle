@@ -85,6 +85,18 @@ class SettingsController
             $data['telemetryEnabled'] = ($telemetryEnabled['value'] ?? '1') !== '0';
             $data['telemetryInstallId'] = $telemetryInstallId['value'] ?? '';
             $data['telemetryLastSent'] = $telemetryLastSent['value'] ?? '';
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_enabled'");
+            $data['autoUpdateEnabled'] = ($row['value'] ?? '0') === '1';
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_frequency'");
+            $freq = (string)($row['value'] ?? 'weekly');
+            $data['autoUpdateFrequency'] = in_array($freq, ['immediately', 'weekly', 'biweekly', 'monthly'], true) ? $freq : 'weekly';
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_day'");
+            $day = strtolower((string)($row['value'] ?? 'sunday'));
+            $data['autoUpdateDay'] = in_array($day, ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'], true) ? $day : 'sunday';
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_last_attempt_at'");
+            $data['autoUpdateLastAttemptAt'] = (string)($row['value'] ?? '');
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_last_result'");
+            $data['autoUpdateLastResult'] = (string)($row['value'] ?? '');
         } elseif ($tab === 'permissions') {
             $rows = Database::fetchAll("SELECT role, permission FROM role_permissions ORDER BY role, permission", []);
             $data['overrides'] = [];
@@ -1227,6 +1239,40 @@ class SettingsController
             \App\Core\Logger::error('saveTelemetry failed: ' . $e->getMessage());
             flash('error', __('Could not save telemetry preference.'));
         }
+        redirect('/settings?tab=updates');
+    }
+
+    public function saveAutoUpdates(): void
+    {
+        if (!isset($_POST['_csrf']) || !verify_csrf($_POST['_csrf'])) {
+            flash('error', __('Invalid form token. Please try again.'));
+            redirect('/settings?tab=updates');
+        }
+
+        $enabled = !empty($_POST['auto_update_enabled']) ? '1' : '0';
+        $frequency = (string)($_POST['auto_update_frequency'] ?? 'weekly');
+        if (!in_array($frequency, ['immediately', 'weekly', 'biweekly', 'monthly'], true)) {
+            $frequency = 'weekly';
+        }
+        $day = strtolower((string)($_POST['auto_update_day'] ?? 'sunday'));
+        if (!in_array($day, ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], true)) {
+            $day = 'sunday';
+        }
+
+        try {
+            Database::transaction(function () use ($enabled, $frequency, $day): void {
+                $this->putSetting('auto_update_enabled', $enabled);
+                $this->putSetting('auto_update_frequency', $frequency);
+                $this->putSetting('auto_update_day', $day);
+            });
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('saveAutoUpdates failed: ' . $e->getMessage());
+            flash('error', __('Could not save automatic update settings. Please try again.'));
+            redirect('/settings?tab=updates');
+        }
+
+        log_activity('settings.auto_updates_saved', 'Automatic updates ' . ($enabled === '1' ? 'enabled' : 'disabled') . " ({$frequency}, {$day})");
+        flash('success', __('Automatic update settings saved.'));
         redirect('/settings?tab=updates');
     }
 

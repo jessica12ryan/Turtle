@@ -19,6 +19,7 @@ final class ScheduledJobs
         self::runLeaseMoveOuts($force);
         self::runPreventiveMaintenanceReminders($force);
         self::runRetention($force);
+        self::runAutoUpdates($force);
     }
 
     public static function runLeaseMoveOuts(bool $force = false): void
@@ -226,6 +227,111 @@ final class ScheduledJobs
             }
         } catch (\Throwable $e) {
             Logger::error('Preventive maintenance reminder check failed: ' . $e->getMessage());
+        }
+    }
+
+    public static function runAutoUpdates(bool $force = false): void
+    {
+        try {
+            \App\Controllers\UpdateController::finalizeActiveUpdateIfComplete();
+
+            $enabledRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_enabled'");
+            if (($enabledRow['value'] ?? '0') !== '1') {
+                return;
+            }
+
+            if (\App\Controllers\UpdateController::isUpdateRunning()) {
+                return;
+            }
+
+            if (!$force && !self::claimHourlyJob('last_auto_update_check', 900)) {
+                return;
+            }
+
+            $freqRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_frequency'");
+            $frequency = (string)($freqRow['value'] ?? 'weekly');
+            if (!in_array($frequency, ['immediately', 'weekly', 'biweekly', 'monthly'], true)) {
+                $frequency = 'weekly';
+            }
+
+            $dayRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_day'");
+            $day = strtolower((string)($dayRow['value'] ?? 'sunday'));
+            $allowedDays = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+            if (!in_array($day, $allowedDays, true)) {
+                $day = 'sunday';
+            }
+
+            $tzName = 'UTC';
+            try {
+                $tzRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'timezone'");
+                $tzCandidate = (string)($tzRow['value'] ?? '');
+                if ($tzCandidate !== '' && in_array($tzCandidate, \DateTimeZone::listIdentifiers(), true)) {
+                    $tzName = $tzCandidate;
+                }
+            } catch (\Throwable $e) {
+                $tzName = 'UTC';
+            }
+            $tz = new \DateTimeZone($tzName);
+            $now = new \DateTimeImmutable('now', $tz);
+
+            $lastRunRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_last_scheduled_at'");
+            $lastRunAt = (string)($lastRunRow['value'] ?? '');
+            $lastRunTs = $lastRunAt !== '' ? strtotime($lastRunAt . ' UTC') : false;
+
+            $due = false;
+            if ($frequency === 'immediately') {
+                $due = true;
+            } else {
+                $today = strtolower($now->format('l'));
+                $sameLocalDay = false;
+                if ($lastRunTs !== false) {
+                    $lastRunLocal = (new \DateTimeImmutable('@' . $lastRunTs))->setTimezone($tz)->format('Y-m-d');
+                    $sameLocalDay = $lastRunLocal === $now->format('Y-m-d');
+                }
+                if ($today === $day && !$sameLocalDay) {
+                    if ($frequency === 'weekly') {
+                        $due = true;
+                    } elseif ($frequency === 'biweekly') {
+                        $due = $lastRunTs === false || ($now->getTimestamp() - $lastRunTs) >= (14 * 86400);
+                    } elseif ($frequency === 'monthly') {
+                        $due = $lastRunTs === false || ($now->getTimestamp() - $lastRunTs) >= (28 * 86400);
+                    }
+                }
+            }
+
+            if (!$due) {
+                return;
+            }
+
+            // Check for updates (persists result). Uses existing channel-aware logic.
+            $checker = new \App\Controllers\UpdateController();
+            $result = $checker->refresh();
+            if (!empty($result['error'])) {
+                \App\Controllers\UpdateController::recordAutoUpdateAttempt('Check failed: ' . (string)$result['error']);
+                return;
+            }
+
+            $available = !empty($result['update_available']);
+            if (!$available) {
+                Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('auto_update_last_scheduled_at', ?) ON DUPLICATE KEY UPDATE `value` = ?", [gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]);
+                \App\Controllers\UpdateController::recordAutoUpdateAttempt('No update available');
+                return;
+            }
+
+            $started = \App\Controllers\UpdateController::startBackgroundUpdate('auto');
+            Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('auto_update_last_scheduled_at', ?) ON DUPLICATE KEY UPDATE `value` = ?", [gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]);
+            if (!empty($started['error'])) {
+                \App\Controllers\UpdateController::recordAutoUpdateAttempt('Start failed: ' . (string)$started['error']);
+                return;
+            }
+
+            \App\Controllers\UpdateController::recordAutoUpdateAttempt('Update started (id ' . (string)($started['update_id'] ?? '') . ')');
+        } catch (\Throwable $e) {
+            Logger::error('Automatic update check failed: ' . $e->getMessage());
+            try {
+                \App\Controllers\UpdateController::recordAutoUpdateAttempt('Error: ' . $e->getMessage());
+            } catch (\Throwable $ignored) {
+            }
         }
     }
 

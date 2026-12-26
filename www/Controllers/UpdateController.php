@@ -320,15 +320,76 @@ class UpdateController
         ];
     }
 
-    public function apply(): void
+    public static function activeUpdateMeta(): array
     {
-        header('Content-Type: application/json');
+        $keys = ['active_update_id', 'active_update_pid', 'active_update_started_at', 'active_update_source'];
+        $meta = [];
+        foreach ($keys as $key) {
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = ?", [$key]);
+            $meta[$key] = (string)($row['value'] ?? '');
+        }
+        return $meta;
+    }
 
-        $csrf = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-        if (!verify_csrf($csrf)) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Invalid security token. Refresh the page and try again.']);
+    public static function isUpdateRunning(?array $meta = null): bool
+    {
+        $meta = $meta ?? self::activeUpdateMeta();
+        $id = (string)($meta['active_update_id'] ?? '');
+        if ($id === '' || !preg_match('/^[a-f0-9]{16}$/', $id)) {
+            return false;
+        }
+        $logFile = sys_get_temp_dir() . "/turtle_update_{$id}.log";
+        $pidFile = $logFile . '.pid';
+        if (!file_exists($pidFile)) {
+            // If no pid file but log exists and not marked complete, be conservative only when recent? treat as not running.
+            return false;
+        }
+        $pid = (int)@file_get_contents($pidFile);
+        if ($pid <= 0) {
+            return false;
+        }
+        if (function_exists('posix_kill')) {
+            return @posix_kill($pid, 0);
+        }
+        return file_exists("/proc/{$pid}");
+    }
+
+    private static function setSetting(string $key, string $value): void
+    {
+        Database::execute(
+            "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?",
+            [$key, $value, $value]
+        );
+    }
+
+    private static function clearActiveUpdate(string $updateId = ''): void
+    {
+        $meta = self::activeUpdateMeta();
+        $activeId = (string)($meta['active_update_id'] ?? '');
+        if ($updateId !== '' && $activeId !== '' && $activeId !== $updateId) {
             return;
+        }
+        foreach (['active_update_id', 'active_update_pid', 'active_update_started_at', 'active_update_source'] as $key) {
+            self::setSetting($key, '');
+        }
+    }
+
+    public static function recordAutoUpdateAttempt(string $result): void
+    {
+        self::setSetting('auto_update_last_attempt_at', gmdate('Y-m-d H:i:s'));
+        self::setSetting('auto_update_last_result', $result);
+    }
+
+    public static function startBackgroundUpdate(string $source = 'manual'): array
+    {
+        $meta = self::activeUpdateMeta();
+        $activeId = (string)($meta['active_update_id'] ?? '');
+        if (self::isUpdateRunning($meta)) {
+            return ['error' => 'An update is already in progress.', 'update_id' => $activeId];
+        }
+        if ($activeId !== '') {
+            // Finalize stale previous update before starting a new one.
+            self::progressForUpdateId($activeId);
         }
 
         $updateId = bin2hex(random_bytes(8));
@@ -396,7 +457,7 @@ class UpdateController
         file_put_contents($logFile . '.pid', (string)$pid);
 
         $latestRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'latest_version'");
-        $targetVersion = trim($latestRow['value'] ?? '');
+        $targetVersion = trim((string)($latestRow['value'] ?? ''));
         if ($targetVersion === '') {
             $targetVersion = 'unknown';
         }
@@ -405,23 +466,44 @@ class UpdateController
         // that result stale regardless of whether the update succeeds.
         Database::execute("UPDATE settings SET `value` = '0' WHERE `key` = 'update_available'");
 
-        log_activity('update.applied', "Update started on {$branch} branch to {$targetVersion} (PID: {$pid})");
+        self::setSetting('active_update_id', $updateId);
+        self::setSetting('active_update_pid', (string)$pid);
+        self::setSetting('active_update_started_at', gmdate('Y-m-d H:i:s'));
+        self::setSetting('active_update_source', $source);
 
-        echo json_encode([
+        log_activity('update.applied', "Update started ({$source}) on {$branch} branch to {$targetVersion} (PID: {$pid})");
+
+        return [
             'update_id' => $updateId,
             'pid' => $pid,
-        ]);
+        ];
     }
 
-    public function progress(): void
+    public function apply(): void
     {
         header('Content-Type: application/json');
 
-        $updateId = $_GET['update_id'] ?? '';
-        if (!$updateId || !preg_match('/^[a-f0-9]{16}$/', $updateId)) {
+        $csrf = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        if (!verify_csrf($csrf)) {
             http_response_code(400);
-            echo json_encode(['error' => 'Invalid update ID.']);
+            echo json_encode(['error' => 'Invalid security token. Refresh the page and try again.']);
             return;
+        }
+
+        $result = self::startBackgroundUpdate('manual');
+        if (isset($result['error'])) {
+            http_response_code(409);
+            echo json_encode($result);
+            return;
+        }
+
+        echo json_encode($result);
+    }
+
+    public static function progressForUpdateId(string $updateId): array
+    {
+        if (!$updateId || !preg_match('/^[a-f0-9]{16}$/', $updateId)) {
+            return ['error' => 'Invalid update ID.', '_status' => 400];
         }
 
         $logFile = sys_get_temp_dir() . "/turtle_update_{$updateId}.log";
@@ -444,11 +526,13 @@ class UpdateController
         }
 
         if (!file_exists($logFile)) {
-            echo json_encode(['steps' => [], 'done' => $done, 'current_step' => '', 'error' => 'No log file found.']);
-            return;
+            if ($done) {
+                self::clearActiveUpdate($updateId);
+            }
+            return ['steps' => [], 'done' => $done, 'current_step' => '', 'error' => 'No log file found.'];
         }
 
-        $log = file_get_contents($logFile);
+        $log = (string)file_get_contents($logFile);
         $lines = explode("\n", trim($log));
 
         $steps = [];
@@ -478,9 +562,9 @@ class UpdateController
             }
         }
 
-        if ($done && file_exists($scriptFile)) {
-            $version = trim(shell_exec('git -c safe.directory=' . self::repoPath() . ' -C ' . self::repoPath() . ' describe --tags 2>/dev/null') ?? '');
-            if ($version) {
+        if ($done) {
+            $version = trim((string)(shell_exec('git -c safe.directory=' . self::repoPath() . ' -C ' . self::repoPath() . ' describe --tags 2>/dev/null') ?? ''));
+            if ($version !== '') {
                 $version = ltrim($version, 'v');
                 Database::execute("UPDATE settings SET `value` = ? WHERE `key` = 'app_version'", [$version]);
             }
@@ -488,8 +572,8 @@ class UpdateController
             // Clean update completed: resend telemetry once so the new version/
             // commit is reported immediately (bypasses the 24h gate, still
             // respects opt-out; fail-silent). Files are unlinked below, so a
-            // later poll can never resend.
-            if (trim($error) === '') {
+            // later poll/finalizer can never resend.
+            if (trim($error) === '' && (file_exists($scriptFile) || file_exists($pidFile))) {
                 try {
                     \App\Core\Telemetry::maybeSend(true);
                 } catch (\Throwable $e) {
@@ -500,14 +584,40 @@ class UpdateController
             @unlink($logFile);
             @unlink($pidFile);
             @unlink($scriptFile);
+            self::clearActiveUpdate($updateId);
         }
 
-        echo json_encode([
+        return [
             'steps' => $steps,
             'done' => $done,
             'current_step' => $currentStep,
             'error' => trim($error),
-        ]);
+        ];
+    }
+
+    public static function finalizeActiveUpdateIfComplete(): void
+    {
+        $meta = self::activeUpdateMeta();
+        $id = (string)($meta['active_update_id'] ?? '');
+        if ($id === '' || !preg_match('/^[a-f0-9]{16}$/', $id)) {
+            return;
+        }
+        // progressForUpdateId() performs finalization/cleanup when the process is done.
+        self::progressForUpdateId($id);
+    }
+
+    public function progress(): void
+    {
+        header('Content-Type: application/json');
+
+        $updateId = $_GET['update_id'] ?? '';
+        $result = self::progressForUpdateId((string)$updateId);
+        $status = (int)($result['_status'] ?? 0);
+        unset($result['_status']);
+        if ($status > 0) {
+            http_response_code($status);
+        }
+        echo json_encode($result);
     }
 
     public static function getLatestVersion(?string $channel = null): ?string
