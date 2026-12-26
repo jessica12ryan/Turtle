@@ -36,12 +36,12 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Lease End') ?></label>
-                <input type="date" name="lease_end" id="lease-end" value="<?= old('lease_end') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                <input type="date" name="lease_end" id="lease-end" value="<?= old('lease_end') ?>" min="<?= h(old('lease_start')) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                 <p class="text-xs text-gray-400 mt-1"><?= __('Optional — leave blank for month-to-month') ?></p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Scheduled Move Out') ?></label>
-                <input type="date" name="move_out_date" id="move-out-date" value="<?= old('move_out_date') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                <input type="date" name="move_out_date" id="move-out-date" value="<?= old('move_out_date') ?>" min="<?= h(old('lease_start')) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                 <p class="text-xs text-gray-400 mt-1"><?= __('Optional — tenant auto-archives on this date.') ?></p>
             </div>
         </div>
@@ -171,9 +171,21 @@ function syncLeaseDates() {
         emergencyRow.style.display = 'none';
     }
     filterProperties();
+    syncDateMins();
+}
+
+function syncDateMins() {
+    const start = document.getElementById('lease-start');
+    const end = document.getElementById('lease-end');
+    const moveOut = document.getElementById('move-out-date');
+    const min = start ? start.value : '';
+    if (end) end.min = min;
+    if (moveOut) moveOut.min = min;
 }
 
 document.getElementById('is-main-tenant').addEventListener('change', syncLeaseDates);
 document.getElementById('property-select').addEventListener('change', syncLeaseDates);
+document.getElementById('lease-start').addEventListener('change', syncDateMins);
+document.getElementById('lease-start').addEventListener('input', syncDateMins);
 syncLeaseDates();
 </script>

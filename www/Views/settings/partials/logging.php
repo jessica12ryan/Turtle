@@ -36,7 +36,7 @@
             <div class="mb-4">
                 <label for="guest_chat_retention_days" class="block text-sm font-medium text-gray-700 mb-2"><?= __('Guest chat retention') ?></label>
                 <select id="guest_chat_retention_days" name="guest_chat_retention_days" class="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
-                    <?php $guestRetention = (string)($guestChatRetentionDays ?? '365'); ?>
+                    <?php $guestRetention = (string)($guestChatRetentionDays ?? '90'); ?>
                     <option value="30" <?= $guestRetention === '30' ? 'selected' : '' ?>><?= __('30 days') ?></option>
                     <option value="90" <?= $guestRetention === '90' ? 'selected' : '' ?>><?= __('90 days') ?></option>
                     <option value="180" <?= $guestRetention === '180' ? 'selected' : '' ?>><?= __('180 days') ?></option>

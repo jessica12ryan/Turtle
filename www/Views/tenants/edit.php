@@ -35,7 +35,7 @@ $canEditEmail = $editor !== null && (is_admin_user($editor) || has_role($editor,
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Lease Start') ?> <span class="text-red-500">*</span></label>
                 <?php if ($tenant['is_main_tenant']): ?>
-                    <input type="date" name="lease_start" value="<?= h($tenant['lease_start']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
+                    <input type="date" name="lease_start" id="lease-start" value="<?= h($tenant['lease_start']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" required>
                 <?php else: ?>
                     <input type="date" value="<?= h($mainTenant['lease_start'] ?? '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-100" disabled>
                     <p class="text-xs text-gray-400 mt-1"><?= __('Lease dates must be changed on main tenant.') ?></p>
@@ -44,7 +44,7 @@ $canEditEmail = $editor !== null && (is_admin_user($editor) || has_role($editor,
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Lease End') ?></label>
                 <?php if ($tenant['is_main_tenant']): ?>
-                    <input type="date" name="lease_end" value="<?= h($tenant['lease_end']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <input type="date" name="lease_end" id="lease-end" value="<?= h($tenant['lease_end']) ?>" min="<?= h($tenant['lease_start']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                 <?php else: ?>
                     <input type="date" value="<?= h($mainTenant['lease_end'] ?? '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-100" disabled>
                 <?php endif; ?>
@@ -52,7 +52,7 @@ $canEditEmail = $editor !== null && (is_admin_user($editor) || has_role($editor,
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Scheduled Move Out') ?></label>
                 <?php if ($tenant['is_main_tenant']): ?>
-                    <input type="date" name="move_out_date" value="<?= h($tenant['move_out_date']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <input type="date" name="move_out_date" id="move-out-date" value="<?= h($tenant['move_out_date']) ?>" min="<?= h($tenant['lease_start']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
                 <?php else: ?>
                     <input type="date" value="<?= h($mainTenant['move_out_date'] ?? '') ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-100" disabled>
                 <?php endif; ?>
@@ -145,3 +145,21 @@ $canEditEmail = $editor !== null && (is_admin_user($editor) || has_role($editor,
         </div>
     <?php endif; ?>
 </div>
+<?php if ($tenant['is_main_tenant']): ?>
+<script nonce="<?= h(csp_nonce()) ?>">
+(function () {
+    const start = document.getElementById('lease-start');
+    const end = document.getElementById('lease-end');
+    const moveOut = document.getElementById('move-out-date');
+    if (!start) return;
+    function sync() {
+        const min = start.value || '';
+        if (end) end.min = min;
+        if (moveOut) moveOut.min = min;
+    }
+    start.addEventListener('change', sync);
+    start.addEventListener('input', sync);
+    sync();
+})();
+</script>
+<?php endif; ?>

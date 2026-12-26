@@ -298,31 +298,57 @@ class TenantController
         $secondaryRoles = $this->canAssignSecondaryRoles() ? $this->parseSecondaryRoles() : [];
         $secondaryRolesStr = $secondaryRoles !== [] ? implode(',', $secondaryRoles) : null;
 
+        $isMain = !$existingMain ? 1 : 0;
+
+        // Secondary tenants do not store their own dates — always fetched from main tenant
+        if ($isMain) {
+            $leaseStart = trim((string)($_POST['lease_start'] ?? ''));
+            $leaseEnd = trim((string)($_POST['lease_end'] ?? ''));
+            $moveOutDate = trim((string)($_POST['move_out_date'] ?? ''));
+            $leaseType = $_POST['lease_type'] ?: null;
+            $emergencyName = $_POST['emergency_contact_name'] ?: null;
+            $emergencyPhone = $_POST['emergency_contact_phone'] ?: null;
+
+            $dateErrors = [];
+            if ($leaseStart !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseStart)) {
+                $dateErrors['lease_start'] = [__('Lease start must be a valid date.')];
+            }
+            if ($leaseEnd !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseEnd)) {
+                $dateErrors['lease_end'] = [__('Lease end must be a valid date.')];
+            }
+            if ($moveOutDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $moveOutDate)) {
+                $dateErrors['move_out_date'] = [__('Scheduled move out must be a valid date.')];
+            }
+            if (empty($dateErrors['lease_start']) && empty($dateErrors['lease_end']) && $leaseStart !== '' && $leaseEnd !== '' && $leaseEnd < $leaseStart) {
+                $dateErrors['lease_end'] = [__('Lease end cannot be before lease start.')];
+            }
+            if (empty($dateErrors['lease_start']) && empty($dateErrors['move_out_date']) && $leaseStart !== '' && $moveOutDate !== '' && $moveOutDate < $leaseStart) {
+                $dateErrors['move_out_date'] = [__('Scheduled move out cannot be before lease start.')];
+            }
+            if (!empty($dateErrors)) {
+                $_SESSION['_errors'] = $dateErrors;
+                $_SESSION['_old'] = safe_old_input($_POST);
+                redirect('/tenants/create');
+            }
+
+            $leaseStart = $leaseStart !== '' ? $leaseStart : null;
+            $leaseEnd = $leaseEnd !== '' ? $leaseEnd : null;
+            $moveOutDate = $moveOutDate !== '' ? $moveOutDate : null;
+        } else {
+            $leaseStart = null;
+            $leaseEnd = null;
+            $moveOutDate = null;
+            $leaseType = null;
+            $emergencyName = null;
+            $emergencyPhone = null;
+        }
+
         try {
             Database::beginTransaction();
             $tenantId = Database::insert(
                 "INSERT INTO users (name, email, phone, password, role, theme, timezone, language, secondary_roles, must_change_password, created_at, updated_at) VALUES (?, ?, ?, ?, 'tenant', 'system', ?, ?, ?, 1, NOW(), NOW())",
                 [$_POST['name'], $_POST['email'], $phone, password_hash($password, PASSWORD_DEFAULT), $timezone, $language, $secondaryRolesStr]
             );
-
-            $isMain = !$existingMain ? 1 : 0;
-
-            // Secondary tenants do not store their own dates — always fetched from main tenant
-            if ($isMain) {
-                $leaseStart = $_POST['lease_start'] ?? null;
-                $leaseEnd = $_POST['lease_end'] ?: null;
-                $moveOutDate = $_POST['move_out_date'] ?: null;
-                $leaseType = $_POST['lease_type'] ?: null;
-                $emergencyName = $_POST['emergency_contact_name'] ?: null;
-                $emergencyPhone = $_POST['emergency_contact_phone'] ?: null;
-            } else {
-                $leaseStart = null;
-                $leaseEnd = null;
-                $moveOutDate = null;
-                $leaseType = null;
-                $emergencyName = null;
-                $emergencyPhone = null;
-            }
 
             Database::insert(
                 "INSERT INTO property_tenant (property_id, tenant_id, is_main_tenant, assigned_at, lease_start, lease_end, move_out_date, lease_type, emergency_contact_name, emergency_contact_phone, created_at, updated_at) VALUES (?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, NOW(), NOW())",
@@ -541,6 +567,48 @@ class TenantController
 
         $sql .= " WHERE id = ?";
         $params[] = $id;
+
+        $pt = $this->getPropertyTenant($id);
+        $leaseStart = null;
+        $leaseEnd = null;
+        $moveOutDate = null;
+        $leaseType = null;
+        $emergencyName = null;
+        $emergencyPhone = null;
+        if ($pt && !empty($pt['is_main_tenant'])) {
+            $leaseStart = trim((string)($_POST['lease_start'] ?? ''));
+            $leaseEnd = trim((string)($_POST['lease_end'] ?? ''));
+            $moveOutDate = trim((string)($_POST['move_out_date'] ?? ''));
+            $leaseType = $_POST['lease_type'] ?? null;
+            $emergencyName = $_POST['emergency_contact_name'] ?: null;
+            $emergencyPhone = $_POST['emergency_contact_phone'] ?: null;
+
+            $dateErrors = [];
+            if ($leaseStart === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseStart)) {
+                $dateErrors['lease_start'] = [__('Lease start is required and must be a valid date.')];
+            }
+            if ($leaseEnd !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $leaseEnd)) {
+                $dateErrors['lease_end'] = [__('Lease end must be a valid date.')];
+            }
+            if ($moveOutDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $moveOutDate)) {
+                $dateErrors['move_out_date'] = [__('Scheduled move out must be a valid date.')];
+            }
+            if (empty($dateErrors['lease_start']) && empty($dateErrors['lease_end']) && $leaseStart !== '' && $leaseEnd !== '' && $leaseEnd < $leaseStart) {
+                $dateErrors['lease_end'] = [__('Lease end cannot be before lease start.')];
+            }
+            if (empty($dateErrors['lease_start']) && empty($dateErrors['move_out_date']) && $leaseStart !== '' && $moveOutDate !== '' && $moveOutDate < $leaseStart) {
+                $dateErrors['move_out_date'] = [__('Scheduled move out cannot be before lease start.')];
+            }
+            if (!empty($dateErrors)) {
+                $_SESSION['_errors'] = $dateErrors;
+                redirect('/tenants/' . $id . '/edit');
+            }
+
+            $leaseStart = $leaseStart !== '' ? $leaseStart : null;
+            $leaseEnd = $leaseEnd !== '' ? $leaseEnd : null;
+            $moveOutDate = $moveOutDate !== '' ? $moveOutDate : null;
+        }
+
         Database::execute($sql, $params);
 
         if ($passwordChanged) {
@@ -567,15 +635,7 @@ class TenantController
             }
         }
 
-        $pt = $this->getPropertyTenant($id);
         if ($pt && !empty($pt['is_main_tenant'])) {
-            $leaseStart = $_POST['lease_start'] ?? null;
-            $leaseEnd = $_POST['lease_end'] ?: null;
-            $moveOutDate = $_POST['move_out_date'] ?: null;
-            $leaseType = $_POST['lease_type'] ?? null;
-            $emergencyName = $_POST['emergency_contact_name'] ?: null;
-            $emergencyPhone = $_POST['emergency_contact_phone'] ?: null;
-
             Database::execute(
                 "UPDATE property_tenant SET lease_start = ?, lease_end = ?, move_out_date = ?, lease_type = ?, emergency_contact_name = ?, emergency_contact_phone = ?, updated_at = NOW() WHERE tenant_id = ?",
                 [$leaseStart, $leaseEnd, $moveOutDate, $leaseType, $emergencyName, $emergencyPhone, $id]

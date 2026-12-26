@@ -147,7 +147,7 @@ class SettingsController
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'activity_log_retention_days'");
             $data['logRetentionDays'] = $row['value'] ?? '365';
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'guest_chat_retention_days'");
-            $data['guestChatRetentionDays'] = $row['value'] ?? '365';
+            $data['guestChatRetentionDays'] = $row['value'] ?? '90';
 
             // Activity logs from DB with pagination and filters
             $conditions = [];
@@ -2192,9 +2192,9 @@ class SettingsController
             $retention = 365;
         }
 
-        $guestChatRetention = (int)($_POST['guest_chat_retention_days'] ?? 365);
+        $guestChatRetention = (int)($_POST['guest_chat_retention_days'] ?? 90);
         if (!in_array($guestChatRetention, [0, 30, 90, 180, 365, 730], true)) {
-            $guestChatRetention = 365;
+            $guestChatRetention = 90;
         }
 
         try {
