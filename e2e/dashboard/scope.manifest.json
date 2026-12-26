@@ -7611,7 +7611,7 @@
       {
         "label": "tenants.access",
         "area": "tenant/tenants.access",
-        "canAccess": "Default: granted by default. Always granted to tenants so they can view co-tenants on their own property pages; not configurable.",
+        "canAccess": "Default: granted by default. Always granted to tenants so they can view co-tenants on the same property; not configurable.",
         "cannotAccess": "Never blocked for the tenant role (needed for co-tenant visibility). Direct /tenants page remains blocked for tenant-only users by the controller.",
         "verifications": [
           {
