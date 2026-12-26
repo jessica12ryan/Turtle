@@ -140,6 +140,16 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     return probe;
   }
 
+  if (perm === 'rents.access' && roleKey === 'tenant') {
+    // /rent index is intentionally blocked for tenant-only users; probe a tenant-scoped rent page instead.
+    const list = await adminPage.request.get('/properties');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
+    const pid = ids.length ? Math.min(...ids) : null;
+    if (pid) return { ...probe, path: `/properties/${pid}/rent` };
+    return probe;
+  }
+
   if (perm === 'rents.payments.create') {
     const list = await adminPage.request.get('/properties');
     const body = await list.text();

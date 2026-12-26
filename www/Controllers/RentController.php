@@ -17,6 +17,11 @@ class RentController
     {
         $auth = Auth::instance();
         $user = $auth->user();
+        if ($user !== null && is_tenant_only_user($user)) {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
+            return;
+        }
 
         $propertyIdList = implode(',', accessible_property_ids($user)) ?: '0';
 

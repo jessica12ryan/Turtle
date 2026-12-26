@@ -8,7 +8,7 @@ test.describe('Tenant access matrix (good = allowed or safely blocked)', () => {
 
   test('tenant can access allowed areas', async ({ page }) => {
     const allowed = [
-      '/home', '/tickets', '/profile', '/notifications', '/rent', '/leases', '/resources', '/properties'
+      '/home', '/tickets', '/profile', '/notifications', '/leases', '/resources', '/properties'
     ];
     for (const path of allowed) {
       const res = await page.goto(path);
@@ -24,7 +24,7 @@ test.describe('Tenant access matrix (good = allowed or safely blocked)', () => {
 
   test('tenant is safely blocked from restricted areas', async ({ page }) => {
     const blocked = [
-      '/staff', '/settings', '/settings?tab=updates', '/guest-chats', '/calendar', '/preventive-maintenance', '/do-not-rent', '/applications', '/setup', '/tenants'
+      '/staff', '/settings', '/settings?tab=updates', '/guest-chats', '/calendar', '/preventive-maintenance', '/do-not-rent', '/applications', '/setup', '/tenants', '/rent'
     ];
     for (const path of blocked) {
       const res = await page.goto(path);
@@ -34,6 +34,14 @@ test.describe('Tenant access matrix (good = allowed or safely blocked)', () => {
       const isBlocked = /\/(home|login)$/.test(url) || status === 403 || body.includes('403') || body.includes('Forbidden') || body.toLowerCase().includes('not found');
       expect(isBlocked, `tenant should be blocked from ${path} (status ${status}, url ${url})`).toBeTruthy();
     }
+  });
+
+  test('tenant sees Documents link but not Tenants or Rent links', async ({ page }) => {
+    await page.goto('/home');
+    const sidebar = page.locator('#sidebar');
+    await expect(sidebar.getByRole('link', { name: 'Documents', exact: true })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Tenants', exact: true })).toHaveCount(0);
+    await expect(sidebar.getByRole('link', { name: 'Rent', exact: true })).toHaveCount(0);
   });
 
   test('tenant can use messaging/notification endpoints', async ({ page }) => {

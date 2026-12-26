@@ -255,7 +255,7 @@ final class Permissions
      */
     public static function tenantAlways(): array
     {
-        return ['properties.access'];
+        return ['properties.access', 'tenants.access'];
     }
 
     /** @return array<string, list<string>> role => permissions blocked in custom mode */

@@ -51,13 +51,17 @@ final class TenantNeverPermissionIntegrationTest extends IntegrationTestCase
     public function testTenantAlwaysKeepsPropertiesAccessInCustomModeWithoutStoredRow(): void
     {
         $this->setCustomMode();
-        self::assertSame(['properties.access'], tenantAlwaysPermissions());
+        self::assertSame(['properties.access', 'tenants.access'], tenantAlwaysPermissions());
         self::assertNull(Database::fetch(
             "SELECT 1 FROM role_permissions WHERE role = 'tenant' AND permission = 'properties.access'"
+        ));
+        self::assertNull(Database::fetch(
+            "SELECT 1 FROM role_permissions WHERE role = 'tenant' AND permission = 'tenants.access'"
         ));
 
         $tenantOnly = ['id' => 1, 'role' => 'tenant', 'secondary_roles' => null];
         self::assertTrue(user_can($tenantOnly, 'properties.access'));
+        self::assertTrue(user_can($tenantOnly, 'tenants.access'));
         self::assertFalse(user_can($tenantOnly, 'properties.edit'));
     }
 }

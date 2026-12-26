@@ -60,7 +60,10 @@ final class DashboardManifestTest extends TestCase
         sort($tenantNever);
         $hiddenTenant = $hidden['tenant'];
         sort($hiddenTenant);
-        self::assertSame($tenantNever, array_values(array_diff($hiddenTenant, ['properties.access'])), 'hiddenTenantPerms should be tenantNeverPermissions plus properties.access');
+        $tenantAlways = tenantAlwaysPermissions();
+        $expectedHiddenTenant = array_values(array_unique(array_merge($tenantNever, $tenantAlways)));
+        sort($expectedHiddenTenant);
+        self::assertSame($expectedHiddenTenant, $hiddenTenant, 'hiddenTenantPerms should be tenantNeverPermissions plus tenantAlwaysPermissions');
         self::assertSame([
             'staff.create', 'staff.edit', 'staff.archive', 'staff.restore', 'staff.delete',
             'properties.delete', 'tenants.delete', 'leases.delete',

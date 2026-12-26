@@ -113,6 +113,7 @@ const TENANT_NEVER_PERMS = new Set([
 const ALWAYS_ALLOWED_BY_ROLE: Record<string, Set<string>> = {
   tenant: new Set([
     'properties.access', // tenants must always see their own properties
+    'tenants.access', // tenants need tenant access to view co-tenants on property pages
   ]),
 };
 
@@ -239,6 +240,16 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
       if (perm === 'properties.restore') return { ...probe, path: `/properties/${pid}/restore` };
       if (perm === 'properties.delete') return { ...probe, path: `/properties/${pid}/hard-delete` };
     }
+    return probe;
+  }
+
+  if (perm === 'rents.access' && roleKey === 'tenant') {
+    // /rent index is intentionally blocked for tenant-only users; probe a tenant-scoped rent page instead.
+    const list = await adminPage.request.get('/properties');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
+    const pid = ids.length ? Math.min(...ids) : null;
+    if (pid) return { ...probe, path: `/properties/${pid}/rent` };
     return probe;
   }
 
