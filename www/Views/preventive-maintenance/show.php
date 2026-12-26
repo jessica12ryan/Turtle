@@ -114,7 +114,7 @@ $isOverdue = !$isArchived && $next !== '' && $next < date('Y-m-d');
                         </div>
 
                         <div x-show="mode === 'date'">
-                            <input type="date" name="next_service_date" id="pm-next-service-date" value="<?= old('next_service_date') ?>" min="<?= h(old('service_date', date('Y-m-d'))) ?>" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" :required="mode === 'date'">
+                            <input type="date" name="next_service_date" value="<?= old('next_service_date') ?>" min="<?= h($item['initial_service_date'] ?? '') ?>" class="w-full border border-gray-300 dark:border-slate-600 dark:bg-slate-800 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" :required="mode === 'date'">
                         </div>
 
                         <div x-show="mode === 'interval'" x-cloak>
@@ -170,16 +170,3 @@ $isOverdue = !$isArchived && $next !== '' && $next < date('Y-m-d');
         </div>
     </div>
 </div>
-<script nonce="<?= h(csp_nonce()) ?>">
-(function () {
-    const serviceDate = document.getElementById('pm-service-date');
-    const nextDate = document.getElementById('pm-next-service-date');
-    if (!serviceDate || !nextDate) return;
-    function sync() {
-        nextDate.min = serviceDate.value || '';
-    }
-    serviceDate.addEventListener('change', sync);
-    serviceDate.addEventListener('input', sync);
-    sync();
-})();
-</script>

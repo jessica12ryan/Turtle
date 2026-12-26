@@ -232,7 +232,8 @@ class PreventiveMaintenanceController
             'service_date' => 'required|date',
         ]);
         $errors = $ok ? [] : $validator->errors();
-        $nextErrors = $this->validateNextServiceInput($input, $serviceDate);
+        $initialServiceDate = (string)($item['initial_service_date'] ?? '');
+        $nextErrors = $this->validateNextServiceInput($input, $initialServiceDate);
         foreach ($nextErrors as $k => $msgs) {
             $errors[$k] = array_merge($errors[$k] ?? [], $msgs);
         }
@@ -242,7 +243,7 @@ class PreventiveMaintenanceController
             redirect('/preventive-maintenance/' . $id);
         }
 
-        $next = $this->resolveNextServiceDate($input, $serviceDate);
+        $next = $this->resolveNextServiceDate($input, $initialServiceDate);
         if ($next === null) {
             $_SESSION['_errors'] = ['next_service_date' => [__('Please provide a valid next scheduled service date or interval.')]];
             $_SESSION['_old'] = safe_old_input($_POST);
