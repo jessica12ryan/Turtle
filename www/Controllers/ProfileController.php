@@ -66,15 +66,30 @@ class ProfileController
             $params[] = $avatarPath;
         }
 
-        if (!empty($_POST['password'])) {
+        $passwordChanged = !empty($_POST['password']);
+        if ($passwordChanged) {
             $sql .= ", password = ?";
             $params[] = password_hash($_POST['password'], PASSWORD_DEFAULT);
         }
 
         $sql .= " WHERE id = ?";
-        $params[] = Auth::instance()->id();
+        $params[] = $userId;
 
         Database::execute($sql, $params);
+
+        if ($passwordChanged) {
+            try {
+                Database::execute("UPDATE users SET session_version = COALESCE(session_version, 0) + 1 WHERE id = ?", [$userId]);
+                $row = Database::fetch("SELECT session_version FROM users WHERE id = ?", [$userId]);
+                if ($row) {
+                    $_SESSION['session_version'] = (int)($row['session_version'] ?? 0);
+                }
+                Auth::regenerateSessionId();
+                Auth::rotateCsrfToken();
+            } catch (\Throwable $e) {
+                // Older schema without session_version.
+            }
+        }
 
         if ($language) {
             $_SESSION['_language'] = $language;
