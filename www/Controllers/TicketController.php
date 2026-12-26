@@ -370,7 +370,8 @@ class TicketController
             redirect('/tickets/' . $id . '/restore-conflict');
         }
 
-        $this->performRestore($id, (int)$ticket['property_id'], null, null);
+        $assigneeId = !empty($ticket['assigned_to']) ? (int)$ticket['assigned_to'] : null;
+        $this->performRestore($id, (int)$ticket['property_id'], $assigneeId, null, false);
     }
 
     public function restoreConflict(int $id): void
@@ -452,16 +453,21 @@ class TicketController
         $assignmentChanged = $conflicts['assignee_invalid'];
         $assigneeId = $conflicts['assignee_invalid'] ? null : (!empty($ticket['assigned_to']) ? (int)$ticket['assigned_to'] : null);
         $assigneeName = $conflicts['assignee_invalid'] ? null : ($conflicts['assignee_name'] ?? null);
+        $property = Database::fetch(
+            "SELECT id, name, company_id, landlord_id, property_manager_id FROM properties WHERE id = ? AND archived_at IS NULL",
+            [$propertyId]
+        );
+        if (!$property) {
+            flash('error', __('Selected property is invalid.'));
+            redirect($errorRedirect);
+        }
+
         if ($conflicts['assignee_invalid']) {
             $value = (string)($_POST['assigned_to'] ?? '');
             if ($value === '' || $value === 'unassign') {
                 $assigneeId = null;
                 $assigneeName = null;
             } else {
-                $property = Database::fetch(
-                    "SELECT id, name, company_id, property_manager_id FROM properties WHERE id = ? AND archived_at IS NULL",
-                    [$propertyId]
-                );
                 $allowed = array_map(fn($u) => (string)$u['id'], $this->assignableStaffForProperty($property));
                 if (!ctype_digit($value) || !in_array($value, $allowed, true)) {
                     flash('error', __('Selected assignee does not have access to this property.'));
@@ -470,6 +476,12 @@ class TicketController
                 $assigneeId = (int)$value;
                 $row = Database::fetch("SELECT name FROM users WHERE id = ?", [$assigneeId]);
                 $assigneeName = $row['name'] ?? 'Unknown';
+            }
+        } elseif ($assigneeId !== null) {
+            $assignee = Database::fetch("SELECT * FROM users WHERE id = ? AND archived_at IS NULL", [$assigneeId]);
+            if (!$assignee || !$this->canBeTicketAssignee($assignee, $property)) {
+                flash('error', __('Selected assignee does not have access to this property.'));
+                redirect($errorRedirect);
             }
         }
 
@@ -927,16 +939,23 @@ class TicketController
         );
 
         $assignee = null;
+        $assigneeInvalid = false;
         if (!empty($ticket['assigned_to'])) {
             $assignee = Database::fetch(
-                "SELECT id, name FROM users WHERE id = ? AND archived_at IS NULL",
+                "SELECT * FROM users WHERE id = ? AND archived_at IS NULL",
                 [$ticket['assigned_to']]
             );
+            if ($assignee === null) {
+                $assigneeInvalid = true;
+            } elseif ($property === null || !$this->canBeTicketAssignee($assignee, $property)) {
+                // Property will be re-selected, or assignee is no longer eligible.
+                $assigneeInvalid = true;
+            }
         }
 
         return [
             'property_missing' => $property === null,
-            'assignee_invalid' => !empty($ticket['assigned_to']) && $assignee === null,
+            'assignee_invalid' => $assigneeInvalid,
             'assignee_name' => $assignee['name'] ?? null,
         ];
     }
