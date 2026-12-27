@@ -124,6 +124,53 @@ class UpdateController
         }
     }
 
+    private static function updateRequiresRebuild(string $channel, string $devBranch = 'master', string $stableTag = ''): bool
+    {
+        $repo = self::repoPath();
+        $git = 'git -c safe.directory=' . $repo . ' -C ' . $repo;
+        $cmd = '';
+        if ($channel === 'development') {
+            $branch = self::resolveDevBranch($devBranch);
+            $cmd = "{$git} diff --name-only HEAD.." . escapeshellarg('origin/' . $branch) . " 2>&1";
+        } else {
+            $tag = ltrim(trim($stableTag), "v \t\n\r\0\x0B");
+            if ($tag === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $tag)) {
+                return false;
+            }
+            // Make sure the target tag is available locally.
+            exec("{$git} fetch --tags origin 2>&1", $fetchOut, $fetchCode);
+            $tagArg = escapeshellarg('v' . $tag);
+            exec("{$git} rev-parse --verify --quiet {$tagArg} 2>&1", $outV, $codeV);
+            $ref = $codeV === 0 ? ('v' . $tag) : $tag;
+            exec("{$git} rev-parse --verify --quiet " . escapeshellarg($ref) . " 2>&1", $outPlain, $codePlain);
+            if ($codePlain !== 0) {
+                return false;
+            }
+            $cmd = "{$git} diff --name-only HEAD.." . escapeshellarg($ref) . " 2>&1";
+        }
+        exec($cmd, $out, $code);
+        if ($code !== 0) {
+            return false;
+        }
+        foreach ($out as $line) {
+            $path = trim((string)$line);
+            if ($path === '') {
+                continue;
+            }
+            if (
+                $path === 'Dockerfile'
+                || $path === 'docker-compose.yml'
+                || preg_match('/^docker-compose\..+\.yml$/', $path)
+                || str_starts_with($path, 'docker/php/')
+                || str_starts_with($path, 'turtle-ha/')
+                || str_starts_with($path, 'turtle-ha-dev/')
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Perform the actual channel check and persist the result. */
     public function refresh(): array
     {
@@ -136,6 +183,21 @@ class UpdateController
             : $this->checkStableChannel($currentVersion);
 
         self::persistCheckResult($result);
+
+        $requiresRebuild = false;
+        if (!empty($result['update_available'])) {
+            $repo = self::repoPath();
+            $git = 'git -c safe.directory=' . $repo . ' -C ' . $repo;
+            if ($channel === 'development') {
+                $devBranch = self::resolveDevBranch(trim((string)shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+                $requiresRebuild = self::updateRequiresRebuild('development', $devBranch, '');
+            } else {
+                $tag = (string)($result['latest_version'] ?? '');
+                $requiresRebuild = self::updateRequiresRebuild('stable', 'master', $tag);
+            }
+        }
+        self::setSetting('update_requires_rebuild', $requiresRebuild ? '1' : '0');
+
         return $result;
     }
 
@@ -544,6 +606,58 @@ class UpdateController
         echo json_encode($result);
     }
 
+    private static function maybeWriteRebuildTrigger(string $updateId): void
+    {
+        try {
+            if (is_home_assistant_addon()) {
+                return;
+            }
+            if ((string)getenv('TURTLE_E2E_NO_RATE_LIMIT') === '1') {
+                return;
+            }
+            $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_requires_rebuild'");
+            if (($row['value'] ?? '0') !== '1') {
+                return;
+            }
+
+            $channelRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
+            $channel = (string)($channelRow['value'] ?? 'stable');
+            $payload = [
+                'requested_at' => gmdate('c'),
+                'update_id' => $updateId,
+                'channel' => $channel,
+                'reason' => 'update_requires_rebuild',
+            ];
+
+            $storageDir = dirname(__DIR__, 2) . '/storage';
+            if (!is_dir($storageDir)) {
+                @mkdir($storageDir, 0775, true);
+            }
+            $target = $storageDir . '/rebuild.request';
+            $tmp = $target . '.tmp';
+            $json = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+            if ($json === false) {
+                return;
+            }
+            if (@file_put_contents($tmp, $json . "\n", LOCK_EX) === false) {
+                \App\Core\Logger::warning('Could not write rebuild trigger file: ' . $tmp);
+                return;
+            }
+            @chmod($tmp, 0666);
+            if (!@rename($tmp, $target)) {
+                @unlink($tmp);
+                \App\Core\Logger::warning('Could not move rebuild trigger file into place: ' . $target);
+                return;
+            }
+            @chmod($target, 0666);
+            @file_put_contents($storageDir . '/logs/update-rebuild.log', '[' . gmdate('c') . "] rebuild requested (update {$updateId}, channel {$channel})\n", FILE_APPEND | LOCK_EX);
+            @chmod($storageDir . '/logs/update-rebuild.log', 0666);
+            \App\Core\Logger::info('Docker rebuild trigger requested after successful update.');
+        } catch (\Throwable $e) {
+            \App\Core\Logger::warning('Failed to schedule rebuild trigger: ' . $e->getMessage());
+        }
+    }
+
     public static function progressForUpdateId(string $updateId): array
     {
         if (!$updateId || !preg_match('/^[a-f0-9]{16}$/', $updateId)) {
@@ -631,6 +745,9 @@ class UpdateController
                         \App\Core\Logger::error('Telemetry hook (post-update) failed: ' . $e->getMessage());
                     }
                 }
+
+                self::maybeWriteRebuildTrigger($updateId);
+                self::setSetting('update_requires_rebuild', '0');
             }
 
             @unlink($logFile);

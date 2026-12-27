@@ -17,6 +17,17 @@ class HomeController
         $role = highest_role($user) ?? $user['role'];
         $isAdmin = is_admin_user($user);
         $isTenantOnly = is_tenant_only_user($user);
+        $rebuildRequired = false;
+        $rebuildRequested = false;
+        if ($isAdmin && !is_home_assistant_addon()) {
+            try {
+                $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_requires_rebuild'");
+                $rebuildRequired = ($row['value'] ?? '0') === '1';
+            } catch (\Throwable $e) {
+                $rebuildRequired = false;
+            }
+            $rebuildRequested = is_file(base_path('storage/rebuild.request')) || is_file(base_path('storage/rebuild.request.running'));
+        }
 
         // Tenant widgets are populated for anyone with the tenant role. A
         // tenant who also has staff roles keeps both dashboards.
@@ -111,7 +122,7 @@ class HomeController
 
                 $view = new View();
                 $view->layout('layouts/main', ['title' => 'Home']);
-                $view->render('home/index', compact('alerts', 'stats', 'role', 'properties', 'openTickets', 'leases', 'recentTickets', 'rentInfo'));
+                $view->render('home/index', compact('alerts', 'stats', 'role', 'properties', 'openTickets', 'leases', 'recentTickets', 'rentInfo', 'rebuildRequired', 'rebuildRequested'));
                 return;
             }
         }

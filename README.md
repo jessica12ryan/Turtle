@@ -24,9 +24,66 @@ Non-interactive (skip confirmation):
 curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash -s -- --yes
 ```
 
+To skip the confirmation and also skip host rebuild-watcher setup:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash -s -- --yes --no-rebuild-watcher
+```
+
 Then open `http://localhost` in your browser (macOS: `open http://localhost`, Linux: `xdg-open http://localhost`).
 
+The installer can optionally install a small host-side rebuild watcher (recommended for Docker installs). The watcher lets Turtle automatically rebuild the Docker image after an in-app update that requires image changes, without giving the app container Docker socket access.
+
 The first boot presents a setup wizard. Choose **New Installation** to configure site information or **Restore Backup** to upload a `.turtle` backup.
+
+#### Existing Docker install (host-side watcher setup)
+
+If you already have Turtle installed and want automatic Docker image rebuilds after rebuild-required in-app updates, run this once on the host from your Turtle directory:
+
+```bash
+cd /path/to/Turtle
+git pull
+./scripts/install-rebuild-watcher.sh
+```
+
+This installs a host scheduler entry (macOS LaunchAgent or Linux cron) that checks every minute for a rebuild request written by Turtle and runs:
+
+```bash
+docker compose up -d --build app
+```
+
+To remove it:
+
+```bash
+./scripts/install-rebuild-watcher.sh --uninstall
+```
+
+#### Updating an existing production Docker environment
+
+Use the in-app updater (Settings > Updates) as normal for app code updates. After pulling this feature/update:
+
+1. On the host, pull the latest code in your Turtle directory:
+   ```bash
+   cd /path/to/Turtle
+   git pull
+   ```
+2. Install the rebuild watcher once (host-side):
+   ```bash
+   ./scripts/install-rebuild-watcher.sh
+   ```
+3. Rebuild the app container once so the running container picks up the latest image/startup scripts:
+   ```bash
+   docker compose up -d --build app
+   ```
+4. Confirm the app is up and the watcher is installed:
+   ```bash
+   docker compose ps
+   ./scripts/install-rebuild-watcher.sh
+   ```
+
+After this one-time host setup, when a future in-app update requires a Docker image rebuild, Turtle will write a rebuild request and the host watcher will run `docker compose up -d --build app` automatically. If the watcher is not installed, Turtle will show an admin-only warning on `/home` with the manual rebuild command.
+
+Home Assistant add-on installs are updated through Home Assistant (not the in-app Docker rebuild watcher).
 
 ### Home Assistant App
 
