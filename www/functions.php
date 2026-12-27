@@ -71,6 +71,15 @@ function setup_is_complete(): bool
     }
 }
 
+/** True when running as a Home Assistant add-on (updates are managed by HA). */
+function is_home_assistant_addon(): bool
+{
+    if (getenv('SUPERVISOR_TOKEN') !== false || getenv('HASSIO_TOKEN') !== false) {
+        return true;
+    }
+    return is_file('/data/options.json');
+}
+
 /** True only for a fresh install with no active accounts (safe for /setup/restore). */
 function setup_is_fresh(): bool
 {

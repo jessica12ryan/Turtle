@@ -437,6 +437,7 @@ return [
     'Update' => 'Actualizar',
     'Update Available' => 'Actualización Disponible',
     'Automatic Updates' => 'Actualizaciones automáticas',
+    'Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.' => 'Las actualizaciones las gestiona Home Assistant. Usa la interfaz de actualizaciones de complementos de Home Assistant para instalar actualizaciones.',
     'Automatically install updates in the background using the selected update channel.' => 'Instala actualizaciones automáticamente en segundo plano usando el canal de actualización seleccionado.',
     'Enable automatic updates' => 'Habilitar actualizaciones automáticas',
     'Update schedule' => 'Programación de actualizaciones',

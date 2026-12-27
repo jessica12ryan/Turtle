@@ -233,10 +233,17 @@ final class ScheduledJobs
     public static function runAutoUpdates(bool $force = false): void
     {
         try {
+            if (is_home_assistant_addon()) {
+                return;
+            }
+
             \App\Controllers\UpdateController::finalizeActiveUpdateIfComplete();
 
             $enabledRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_enabled'");
-            if (($enabledRow['value'] ?? '0') !== '1') {
+            $autoUpdateEnabled = is_array($enabledRow) && array_key_exists('value', $enabledRow)
+                ? ((string)$enabledRow['value'] === '1')
+                : setup_is_complete();
+            if (!$autoUpdateEnabled) {
                 return;
             }
 

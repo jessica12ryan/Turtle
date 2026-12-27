@@ -432,6 +432,7 @@ return [
     'Update' => 'Mettre à jour',
     'Update Available' => 'Mise à jour disponible',
     'Automatic Updates' => 'Mises à jour automatiques',
+    'Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.' => 'Les mises à jour sont gérées par Home Assistant. Utilisez l’interface de mise à jour des modules complémentaires de Home Assistant pour installer les mises à jour.',
     'Automatically install updates in the background using the selected update channel.' => 'Installe automatiquement les mises à jour en arrière-plan en utilisant le canal de mise à jour sélectionné.',
     'Enable automatic updates' => 'Activer les mises à jour automatiques',
     'Update schedule' => 'Planification des mises à jour',

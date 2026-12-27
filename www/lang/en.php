@@ -1020,6 +1020,7 @@
     'Update' => 'Update',
     'Update Available' => 'Update Available',
     'Automatic Updates' => 'Automatic Updates',
+    'Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.' => 'Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.',
     'Automatically install updates in the background using the selected update channel.' => 'Automatically install updates in the background using the selected update channel.',
     'Enable automatic updates' => 'Enable automatic updates',
     'Update schedule' => 'Update schedule',

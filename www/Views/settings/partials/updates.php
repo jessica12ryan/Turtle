@@ -11,6 +11,11 @@
             <p class="text-xs text-gray-500 mt-1"><?= __('Automatically install updates in the background using the selected update channel.') ?></p>
         </div>
     </div>
+    <?php if (!empty($isHomeAssistantAddon)): ?>
+        <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
+            <?= __('Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.') ?>
+        </div>
+    <?php else: ?>
     <form method="POST" action="/settings/auto-updates" id="auto-updates-form" class="space-y-4">
         <input type="hidden" name="_csrf" value="<?= csrf_token() ?>">
         <label class="flex items-center space-x-3">
@@ -54,6 +59,7 @@
             <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium"><?= __('Save Automatic Updates') ?></button>
         </div>
     </form>
+    <?php endif; ?>
 </div>
 
 <!-- Channel Toggle -->
@@ -111,9 +117,13 @@
                 <h2 class="text-lg font-semibold text-gray-800"><?= __('Update Available') ?></h2>
                 <p class="text-sm text-gray-600 mt-1"><?= __('Version') ?> <span id="update-latest-version"></span> <?= __('is available.') ?></p>
                 <div id="release-notes" class="mt-3 p-3 bg-gray-50 rounded-lg text-sm text-gray-700 max-h-64 overflow-y-auto prose prose-sm max-w-none"></div>
-                <button id="apply-btn" data-action="applyUpdate" class="mt-4 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 font-medium">
-                    <?= __('Apply Update') ?>
-                </button>
+                <?php if (!empty($isHomeAssistantAddon)): ?>
+                    <p class="mt-4 text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-lg p-3"><?= __('Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.') ?></p>
+                <?php else: ?>
+                    <button id="apply-btn" data-action="applyUpdate" class="mt-4 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 font-medium">
+                        <?= __('Apply Update') ?>
+                    </button>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -389,7 +399,8 @@ function checkForUpdates() {
 function applyUpdate() {
     document.getElementById('update-section').classList.add('hidden');
     document.getElementById('progress-section').classList.remove('hidden');
-    document.getElementById('apply-btn').disabled = true;
+    const applyBtn = document.getElementById('apply-btn');
+    if (applyBtn) applyBtn.disabled = true;
 
     fetch((window.baseUrl || '') + '/updates/apply', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: '_csrf=<?= csrf_token() ?>' })
         .then(r => r.json())

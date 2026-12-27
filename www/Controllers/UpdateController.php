@@ -382,6 +382,10 @@ class UpdateController
 
     public static function startBackgroundUpdate(string $source = 'manual'): array
     {
+        if (is_home_assistant_addon()) {
+            return ['error' => 'Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.'];
+        }
+
         $meta = self::activeUpdateMeta();
         $activeId = (string)($meta['active_update_id'] ?? '');
         if (self::isUpdateRunning($meta)) {

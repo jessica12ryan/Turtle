@@ -85,11 +85,13 @@ class SettingsController
             $data['telemetryEnabled'] = ($telemetryEnabled['value'] ?? '1') !== '0';
             $data['telemetryInstallId'] = $telemetryInstallId['value'] ?? '';
             $data['telemetryLastSent'] = $telemetryLastSent['value'] ?? '';
+            $data['isHomeAssistantAddon'] = is_home_assistant_addon();
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_enabled'");
-            $data['autoUpdateEnabled'] = ($row['value'] ?? '0') === '1';
+            $defaultAutoUpdateEnabled = !$data['isHomeAssistantAddon'] && setup_is_complete();
+            $data['autoUpdateEnabled'] = is_array($row) && array_key_exists('value', $row) ? ((string)$row['value'] === '1') : $defaultAutoUpdateEnabled;
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_frequency'");
-            $freq = (string)($row['value'] ?? 'weekly');
-            $data['autoUpdateFrequency'] = in_array($freq, ['immediately', 'weekly', 'biweekly', 'monthly'], true) ? $freq : 'weekly';
+            $freq = (string)($row['value'] ?? 'immediately');
+            $data['autoUpdateFrequency'] = in_array($freq, ['immediately', 'weekly', 'biweekly', 'monthly'], true) ? $freq : 'immediately';
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_day'");
             $day = strtolower((string)($row['value'] ?? 'sunday'));
             $data['autoUpdateDay'] = in_array($day, ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'], true) ? $day : 'sunday';

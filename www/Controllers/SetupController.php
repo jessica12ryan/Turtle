@@ -222,6 +222,19 @@ class SetupController
                 "INSERT INTO settings (`key`, `value`) VALUES ('applications_enabled', '1') ON DUPLICATE KEY UPDATE `value` = `value`"
             );
 
+            // Enable automatic updates by default on new installs (Docker/git only).
+            $autoUpdatesEnabled = is_home_assistant_addon() ? '0' : '1';
+            Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('auto_update_enabled', ?) ON DUPLICATE KEY UPDATE `value` = `value`",
+                [$autoUpdatesEnabled]
+            );
+            Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('auto_update_frequency', 'immediately') ON DUPLICATE KEY UPDATE `value` = `value`"
+            );
+            Database::execute(
+                "INSERT INTO settings (`key`, `value`) VALUES ('auto_update_day', 'sunday') ON DUPLICATE KEY UPDATE `value` = `value`"
+            );
+
             // Save telemetry preference (opt-out, default ON: checkbox absent => disabled)
             \App\Core\Telemetry::setEnabled(isset($_POST['telemetry_enabled']) && $_POST['telemetry_enabled'] === '1');
 
