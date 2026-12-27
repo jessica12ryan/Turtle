@@ -62,12 +62,17 @@
         <hr class="my-6">
         <h3 class="text-lg font-medium text-gray-800 mb-4"><?= __('Change Password (optional)') ?></h3>
         <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Current Password') ?></label>
+            <input type="password" name="current_password" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="current-password">
+            <p class="text-xs text-gray-500 mt-1"><?= __('Enter your current password to set a new password.') ?></p>
+        </div>
+        <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('New Password') ?></label>
-            <input type="password" name="password" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" minlength="8">
+            <input type="password" name="password" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" minlength="8" autocomplete="new-password">
         </div>
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 mb-1"><?= __('Confirm Password') ?></label>
-            <input type="password" name="password_confirmation" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+            <input type="password" name="password_confirmation" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="new-password">
         </div>
         <div class="flex space-x-3">
             <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"><?= __('Update Profile') ?></button>

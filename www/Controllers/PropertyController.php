@@ -799,7 +799,7 @@ class PropertyController
             [$batch]
         );
         Database::execute(
-            "UPDATE tickets SET archived_at = NULL, archived_batch = NULL WHERE archived_batch = ?",
+            "UPDATE tickets SET archived_at = NULL, archived_batch = NULL, closed_at = CASE WHEN status = 'closed' THEN NOW() ELSE NULL END, updated_at = NOW() WHERE archived_batch = ?",
             [$batch]
         );
         Database::execute(
@@ -850,14 +850,17 @@ class PropertyController
                 "UPDATE property_tenant SET moved_out_at = NOW(), archived_batch = ?, updated_at = NOW() WHERE property_id = ? AND tenant_id = ? AND moved_out_at IS NULL",
                 [$batch, $id, $t['tenant_id']]
             );
-            Database::execute("UPDATE users SET archived_at = NOW() WHERE id = ?", [$t['tenant_id']]);
+            $tenantUser = Database::fetch("SELECT id, role, secondary_roles FROM users WHERE id = ?", [$t['tenant_id']]);
+            if ($tenantUser && is_tenant_only_user($tenantUser)) {
+                Database::execute("UPDATE users SET archived_at = NOW() WHERE id = ?", [$t['tenant_id']]);
+            }
         }
         Database::execute(
             "UPDATE leases SET archived_at = NOW(), archived_batch = ? WHERE property_id = ? AND archived_at IS NULL",
             [$batch, $id]
         );
         Database::execute(
-            "UPDATE tickets SET archived_at = NOW(), archived_batch = ?, status = 'closed' WHERE property_id = ? AND archived_at IS NULL",
+            "UPDATE tickets SET archived_at = NOW(), archived_batch = ?, status = 'closed', closed_at = COALESCE(closed_at, NOW()), updated_at = NOW() WHERE property_id = ? AND archived_at IS NULL",
             [$batch, $id]
         );
         Database::execute(
