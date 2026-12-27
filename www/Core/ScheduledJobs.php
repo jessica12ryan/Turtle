@@ -327,12 +327,12 @@ final class ScheduledJobs
             }
 
             $started = \App\Controllers\UpdateController::startBackgroundUpdate('auto');
-            Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('auto_update_last_scheduled_at', ?) ON DUPLICATE KEY UPDATE `value` = ?", [gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]);
             if (!empty($started['error'])) {
                 \App\Controllers\UpdateController::recordAutoUpdateAttempt('Start failed: ' . (string)$started['error']);
                 return;
             }
 
+            Database::execute("INSERT INTO settings (`key`, `value`) VALUES ('auto_update_last_scheduled_at', ?) ON DUPLICATE KEY UPDATE `value` = ?", [gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]);
             \App\Controllers\UpdateController::recordAutoUpdateAttempt('Update started (id ' . (string)($started['update_id'] ?? '') . ')');
         } catch (\Throwable $e) {
             Logger::error('Automatic update check failed: ' . $e->getMessage());

@@ -26,6 +26,15 @@ class UpdateController
         return $branch;
     }
 
+    private static function resolveDevBranch(string $branch): string
+    {
+        $branch = self::safeBranch($branch);
+        if ($branch === 'HEAD') {
+            return 'master';
+        }
+        return $branch;
+    }
+
     public static function quotedOriginRef(string $branch): string
     {
         return escapeshellarg('origin/' . self::safeBranch($branch));
@@ -225,7 +234,7 @@ class UpdateController
     {
         $repo = self::repoPath();
         $git = 'git -c safe.directory=' . $repo . ' -C ' . $repo;
-        $branch = self::safeBranch(trim((string)shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+        $branch = self::resolveDevBranch(trim((string)shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
         $originRef = self::quotedOriginRef($branch);
         $rangeRef = self::quotedRangeToOrigin($branch);
 
@@ -418,7 +427,7 @@ class UpdateController
         $pullCmd = "{$cd} && {$git} pull --ff-only origin " . escapeshellarg($currentBranch) . " 2>&1";
 
         if ($channel === 'development') {
-            $devBranch = $currentBranch !== '' ? $currentBranch : 'master';
+            $devBranch = self::resolveDevBranch($currentBranch);
             $targetLabel = 'origin/' . $devBranch;
             $targetVersion = $devBranch;
             $fetchCmd = "{$cd} && {$git} fetch origin " . escapeshellarg($devBranch) . " 2>&1";
@@ -673,7 +682,7 @@ class UpdateController
         if ($channel === 'development') {
             $repo = self::repoPath();
             $git = 'git -c safe.directory=' . $repo . ' -C ' . $repo;
-            $branch = self::safeBranch(trim((string)shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+            $branch = self::resolveDevBranch(trim((string)shell_exec("{$git} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
             $originRef = self::quotedOriginRef($branch);
             $rangeRef = self::quotedRangeToOrigin($branch);
             exec("{$git} fetch origin 2>&1", $fetchOutput, $fetchExitCode);

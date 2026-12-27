@@ -46,6 +46,21 @@ class ProfileController
         }
 
         $userId = (int)Auth::instance()->id();
+        $passwordChanged = !empty($_POST['password']);
+        if ($passwordChanged) {
+            $currentPassword = (string)($_POST['current_password'] ?? '');
+            if ($currentPassword === '') {
+                flash('error', __('Current password is required to change your password.'));
+                redirect('/profile');
+            }
+
+            $current = Database::fetch("SELECT password FROM users WHERE id = ?", [$userId]);
+            if (!$current || !password_verify($currentPassword, (string)($current['password'] ?? ''))) {
+                flash('error', __('Current password is incorrect.'));
+                redirect('/profile');
+            }
+        }
+
         $hasAvatarColumn = $this->avatarColumnExists();
         $avatarPath = null;
 
@@ -66,20 +81,7 @@ class ProfileController
             $params[] = $avatarPath;
         }
 
-        $passwordChanged = !empty($_POST['password']);
         if ($passwordChanged) {
-            $currentPassword = (string)($_POST['current_password'] ?? '');
-            if ($currentPassword === '') {
-                flash('error', __('Current password is required to change your password.'));
-                redirect('/profile');
-            }
-
-            $current = Database::fetch("SELECT password FROM users WHERE id = ?", [$userId]);
-            if (!$current || !password_verify($currentPassword, (string)($current['password'] ?? ''))) {
-                flash('error', __('Current password is incorrect.'));
-                redirect('/profile');
-            }
-
             $sql .= ", password = ?";
             $params[] = password_hash($_POST['password'], PASSWORD_DEFAULT);
         }
