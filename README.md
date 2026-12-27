@@ -24,15 +24,9 @@ Non-interactive (skip confirmation):
 curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash -s -- --yes
 ```
 
-To skip the confirmation and also skip host rebuild-watcher setup:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash -s -- --yes --no-rebuild-watcher
-```
-
 Then open `http://localhost` in your browser (macOS: `open http://localhost`, Linux: `xdg-open http://localhost`).
 
-The installer can optionally install a small host-side rebuild watcher (recommended for Docker installs). The watcher lets Turtle automatically rebuild the Docker image after an in-app update that requires image changes, without giving the app container Docker socket access.
+The installer also installs a small host-side rebuild watcher automatically. The watcher lets Turtle automatically rebuild the Docker image after an in-app update that requires image changes, without giving the app container Docker socket access.
 
 The first boot presents a setup wizard. Choose **New Installation** to configure site information or **Restore Backup** to upload a `.turtle` backup.
 
