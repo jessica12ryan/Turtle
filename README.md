@@ -12,12 +12,19 @@ A web application for managing rental properties, tenants, leases, maintenance t
 
 ### Docker
 
-This command should be run from the directory where you want to install `/Turtle`.
+Run this from the directory where you want to create a `Turtle/` directory.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash
-open http://localhost
 ```
+
+Non-interactive (skip confirmation):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash -s -- --yes
+```
+
+Then open `http://localhost` in your browser (macOS: `open http://localhost`, Linux: `xdg-open http://localhost`).
 
 The first boot presents a setup wizard. Choose **New Installation** to configure site information or **Restore Backup** to upload a `.turtle` backup.
 
