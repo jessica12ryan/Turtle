@@ -13,9 +13,7 @@ Una aplicación web para gestionar propiedades de alquiler, inquilinos, contrato
 ### Docker
 
 ```bash
-git clone --branch stable https://github.com/jessica12ryan/Turtle.git
-cd Turtle
-docker compose up -d --build
+curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash
 open http://localhost
 ```
 

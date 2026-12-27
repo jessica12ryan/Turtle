@@ -12,10 +12,10 @@ A web application for managing rental properties, tenants, leases, maintenance t
 
 ### Docker
 
+This command should be run from the directory where you want to install `/Turtle`.
+
 ```bash
-git clone --branch stable https://github.com/jessica12ryan/Turtle.git
-cd Turtle
-docker compose up -d --build
+curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash
 open http://localhost
 ```
 

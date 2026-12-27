@@ -13,9 +13,7 @@ Une application web pour gérer les propriétés locatives, les locataires, les 
 ### Docker
 
 ```bash
-git clone --branch stable https://github.com/jessica12ryan/Turtle.git
-cd Turtle
-docker compose up -d --build
+curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash
 open http://localhost
 ```
 
