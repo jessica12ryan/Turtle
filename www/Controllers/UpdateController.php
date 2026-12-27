@@ -457,132 +457,159 @@ class UpdateController
             return ['error' => 'Updates are managed by Home Assistant. Use the Home Assistant add-on update UI to install updates.'];
         }
 
-        $meta = self::activeUpdateMeta();
-        $activeId = (string)($meta['active_update_id'] ?? '');
-        if (self::isUpdateRunning($meta)) {
-            return ['error' => 'An update is already in progress.', 'update_id' => $activeId];
-        }
-        if ($activeId !== '') {
-            // Finalize stale previous update before starting a new one.
-            self::progressForUpdateId($activeId);
-        }
-
-        $updateId = bin2hex(random_bytes(8));
-        $logFile = sys_get_temp_dir() . "/turtle_update_{$updateId}.log";
-        $backupFile = sys_get_temp_dir() . "/turtle_update_{$updateId}_backup.tar.gz";
-
-        $repo = self::repoPath();
-        $git = 'git -c safe.directory=' . $repo;
-        $cd = 'cd ' . $repo;
-
-        $channelRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
-        $channel = (string)($channelRow['value'] ?? 'stable');
-        if (!in_array($channel, ['stable', 'development'], true)) {
-            $channel = 'stable';
-        }
-
-        $currentBranch = self::safeBranch(trim((string)shell_exec("{$git} -C {$repo} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
-        $targetLabel = $currentBranch;
-        $targetVersion = 'unknown';
-        $fetchCmd = "{$cd} && {$git} fetch origin 2>&1";
-        $checkCmd = "{$cd} && {$git} log " . self::quotedRangeToOrigin($currentBranch) . " --oneline 2>&1";
-        $pullCmd = "{$cd} && {$git} pull --ff-only origin " . escapeshellarg($currentBranch) . " 2>&1";
-
-        if ($channel === 'development') {
-            $devBranch = self::resolveDevBranch($currentBranch);
-            $targetLabel = 'origin/' . $devBranch;
-            $targetVersion = $devBranch;
-            $fetchCmd = "{$cd} && {$git} fetch origin " . escapeshellarg($devBranch) . " 2>&1";
-            $checkCmd = "{$cd} && {$git} log " . escapeshellarg('HEAD..origin/' . $devBranch) . " --oneline 2>&1";
-            $pullCmd = "{$cd} && {$git} pull --ff-only origin " . escapeshellarg($devBranch) . " 2>&1";
-        } else {
-            $latestRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'latest_version'");
-            $targetVersion = trim((string)($latestRow['value'] ?? ''));
-            if ($targetVersion === '' || $targetVersion === '0.0.0') {
-                $latest = self::getLatestVersion('stable');
-                if (is_string($latest) && trim($latest) !== '') {
-                    $targetVersion = trim($latest);
-                }
+        $lockHandle = @fopen(sys_get_temp_dir() . '/turtle_update_start.lock', 'c');
+        if ($lockHandle === false || !@flock($lockHandle, LOCK_EX)) {
+            if (is_resource($lockHandle)) {
+                @fclose($lockHandle);
             }
-            $targetVersion = ltrim($targetVersion, "v \t\n\r\0\x0B");
-            if ($targetVersion === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $targetVersion)) {
-                return ['error' => 'No stable update target was found. Check for updates and try again.'];
-            }
-            $targetLabel = 'v' . $targetVersion;
-            $tagArg = escapeshellarg('v' . $targetVersion);
-            $tagArgPlain = escapeshellarg($targetVersion);
-            $fetchCmd = "{$cd} && {$git} fetch --tags origin 2>&1";
-            $checkCmd = "{$cd} && ( {$git} log --oneline HEAD..{$tagArg} 2>&1 || {$git} log --oneline HEAD..{$tagArgPlain} 2>&1 )";
-            // Stable channel: move to the latest release tag (fails safely on local changes).
-            $pullCmd = "{$cd} && ( {$git} checkout {$tagArg} 2>&1 || {$git} checkout {$tagArgPlain} 2>&1 )";
+            return ['error' => 'Could not acquire update lock. Please try again.'];
         }
 
-        $steps = [
-            // Snapshot everything that is not managed by git before touching
-            // the working tree. Uploads are preserved separately and excluded
-            // from the archive to keep it small.
-            'Backing up current files...' => "tar -czf {$backupFile} -C {$repo} --exclude='./.git' --exclude='./storage/uploads' --exclude='./www/assets/uploads/logo' . 2>&1 && echo \"Backup: {$backupFile}\"",
-            'Fixing permissions...' => "chmod 755 {$repo} 2>&1 || echo 'WARNING: chmod repo failed (check ownership, continuing)' >&2; chmod -R 775 {$repo}/storage {$repo}/.git {$repo}/www/assets/uploads 2>&1 || echo 'WARNING: chmod storage/.git failed (check ownership, continuing)' >&2; if command -v sudo >/dev/null 2>&1; then sudo chmod -R 775 {$repo}/storage {$repo}/.git 2>&1 || echo 'sudo chmod failed, continuing without sudo' >&2; fi; true",
-            'Ensuring storage directories...' => "{$cd} && mkdir -p storage/uploads/property_photos storage/uploads/leases storage/uploads/application_photos storage/framework storage/logs www/assets/uploads/logo 2>&1",
-            'Fetching latest code...' => $fetchCmd,
-            'Checking for changes...' => $checkCmd,
-            // No reset/clean: untracked or locally modified files are never
-            // silently deleted. A fast-forward-only pull / checkout fails safely if the
-            // working tree has local changes, and the backup above can be used
-            // to recover.
-            'Pulling updates...' => $pullCmd,
-            'Running migrations...' => "{$cd} && bash database/migrate.sh 2>&1",
-            'Restarting services...' => "{$cd} && php -r 'opcache_reset();' 2>&1; apachectl graceful 2>&1 || httpd -k graceful 2>&1 || true",
-        ];
-
-        $script = '#!/bin/bash' . "\n";
-        $script .= "export HOME=/tmp\n";
-        foreach ($steps as $label => $cmd) {
-            $script .= "echo '[TURTLE_STEP] {$label}'\n";
-            $script .= "{$cmd}\n";
-            $script .= "EXITCODE=\$?\n";
-            $script .= "echo \"[TURTLE_EXIT: \${EXITCODE}]\"\n";
-            $script .= "echo '[TURTLE_DONE]'\n";
-        }
-        $script .= "echo '[TURTLE_COMPLETE]'\n";
-
-        $scriptFile = sys_get_temp_dir() . "/turtle_update_{$updateId}.sh";
-        file_put_contents($scriptFile, $script);
-        chmod($scriptFile, 0755);
-
-        $escapedLogFile = escapeshellarg($logFile);
-        $escapedScript = escapeshellarg($scriptFile);
-
-        // Durable post-update telemetry: the progress-poll resend below is a
-        // single-shot window, so flag the ping now. The next request after the
-        // update sends once with the new version even if the tab was closed.
-        // Fail-silent by contract — never blocks the update itself.
+        $updateId = '';
         try {
-            \App\Core\Telemetry::flagPostUpdatePing();
+            $meta = self::activeUpdateMeta();
+            $activeId = (string)($meta['active_update_id'] ?? '');
+            if (self::isUpdateRunning($meta)) {
+                return ['error' => 'An update is already in progress.', 'update_id' => $activeId];
+            }
+            if ($activeId !== '') {
+                // Finalize stale previous update before starting a new one.
+                self::progressForUpdateId($activeId);
+            }
+
+            $updateId = bin2hex(random_bytes(8));
+            $logFile = sys_get_temp_dir() . "/turtle_update_{$updateId}.log";
+            $backupFile = sys_get_temp_dir() . "/turtle_update_{$updateId}_backup.tar.gz";
+
+            $repo = self::repoPath();
+            $git = 'git -c safe.directory=' . $repo;
+            $cd = 'cd ' . $repo;
+
+            $channelRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
+            $channel = (string)($channelRow['value'] ?? 'stable');
+            if (!in_array($channel, ['stable', 'development'], true)) {
+                $channel = 'stable';
+            }
+
+            $currentBranch = self::safeBranch(trim((string)shell_exec("{$git} -C {$repo} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+            $targetLabel = $currentBranch;
+            $targetVersion = 'unknown';
+            $fetchCmd = "{$cd} && {$git} fetch origin 2>&1";
+            $checkCmd = "{$cd} && {$git} log " . self::quotedRangeToOrigin($currentBranch) . " --oneline 2>&1";
+            $pullCmd = "{$cd} && {$git} pull --ff-only origin " . escapeshellarg($currentBranch) . " 2>&1";
+
+            if ($channel === 'development') {
+                $devBranch = self::resolveDevBranch($currentBranch);
+                $targetLabel = 'origin/' . $devBranch;
+                $targetVersion = $devBranch;
+                $fetchCmd = "{$cd} && {$git} fetch origin " . escapeshellarg($devBranch) . " 2>&1";
+                $checkCmd = "{$cd} && {$git} log " . escapeshellarg('HEAD..origin/' . $devBranch) . " --oneline 2>&1";
+                $pullCmd = "{$cd} && {$git} pull --ff-only origin " . escapeshellarg($devBranch) . " 2>&1";
+            } else {
+                $latestRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'latest_version'");
+                $targetVersion = trim((string)($latestRow['value'] ?? ''));
+                if ($targetVersion === '' || $targetVersion === '0.0.0') {
+                    $latest = self::getLatestVersion('stable');
+                    if (is_string($latest) && trim($latest) !== '') {
+                        $targetVersion = trim($latest);
+                    }
+                }
+                $targetVersion = ltrim($targetVersion, "v \t\n\r\0\x0B");
+                if ($targetVersion === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $targetVersion)) {
+                    return ['error' => 'No stable update target was found. Check for updates and try again.'];
+                }
+                $targetLabel = 'v' . $targetVersion;
+                $tagArg = escapeshellarg('v' . $targetVersion);
+                $tagArgPlain = escapeshellarg($targetVersion);
+                $fetchCmd = "{$cd} && {$git} fetch --tags origin 2>&1";
+                $checkCmd = "{$cd} && ( {$git} log --oneline HEAD..{$tagArg} 2>&1 || {$git} log --oneline HEAD..{$tagArgPlain} 2>&1 )";
+                // Stable channel: move to the latest release tag (fails safely on local changes).
+                $pullCmd = "{$cd} && ( {$git} checkout {$tagArg} 2>&1 || {$git} checkout {$tagArgPlain} 2>&1 )";
+            }
+
+            $steps = [
+                // Snapshot everything that is not managed by git before touching
+                // the working tree. Uploads are preserved separately and excluded
+                // from the archive to keep it small.
+                'Backing up current files...' => "tar -czf {$backupFile} -C {$repo} --exclude='./.git' --exclude='./storage/uploads' --exclude='./www/assets/uploads/logo' . 2>&1 && echo \"Backup: {$backupFile}\"",
+                'Fixing permissions...' => "chmod 755 {$repo} 2>&1 || echo 'WARNING: chmod repo failed (check ownership, continuing)' >&2; chmod -R 775 {$repo}/storage {$repo}/.git {$repo}/www/assets/uploads 2>&1 || echo 'WARNING: chmod storage/.git failed (check ownership, continuing)' >&2; if command -v sudo >/dev/null 2>&1; then sudo chmod -R 775 {$repo}/storage {$repo}/.git 2>&1 || echo 'sudo chmod failed, continuing without sudo' >&2; fi; true",
+                'Ensuring storage directories...' => "{$cd} && mkdir -p storage/uploads/property_photos storage/uploads/leases storage/uploads/application_photos storage/framework storage/logs www/assets/uploads/logo 2>&1",
+                'Fetching latest code...' => $fetchCmd,
+                'Checking for changes...' => $checkCmd,
+                // No reset/clean: untracked or locally modified files are never
+                // silently deleted. A fast-forward-only pull / checkout fails safely if the
+                // working tree has local changes, and the backup above can be used
+                // to recover.
+                'Pulling updates...' => $pullCmd,
+                'Running migrations...' => "{$cd} && bash database/migrate.sh 2>&1",
+                'Restarting services...' => "{$cd} && php -r 'opcache_reset();' 2>&1; apachectl graceful 2>&1 || httpd -k graceful 2>&1 || true",
+            ];
+
+            $script = '#!/bin/bash' . "\n";
+            $script .= "export HOME=/tmp\n";
+            foreach ($steps as $label => $cmd) {
+                $script .= "echo '[TURTLE_STEP] {$label}'\n";
+                $script .= "{$cmd}\n";
+                $script .= "EXITCODE=\$?\n";
+                $script .= "echo \"[TURTLE_EXIT: \${EXITCODE}]\"\n";
+                $script .= "echo '[TURTLE_DONE]'\n";
+            }
+            $script .= "echo '[TURTLE_COMPLETE]'\n";
+
+            $scriptFile = sys_get_temp_dir() . "/turtle_update_{$updateId}.sh";
+            file_put_contents($scriptFile, $script);
+            chmod($scriptFile, 0755);
+
+            $escapedLogFile = escapeshellarg($logFile);
+            $escapedScript = escapeshellarg($scriptFile);
+
+            // Durable post-update telemetry: the progress-poll resend below is a
+            // single-shot window, so flag the ping now. The next request after the
+            // update sends once with the new version even if the tab was closed.
+            // Fail-silent by contract — never blocks the update itself.
+            try {
+                \App\Core\Telemetry::flagPostUpdatePing();
+            } catch (\Throwable $e) {
+                \App\Core\Logger::error('Telemetry flag (pre-update) failed: ' . $e->getMessage());
+            }
+
+            // Claim the update before launching so concurrent requests cannot start a second updater.
+            self::setSetting('active_update_id', $updateId);
+            self::setSetting('active_update_pid', '0');
+            self::setSetting('active_update_started_at', gmdate('Y-m-d H:i:s'));
+            self::setSetting('active_update_source', $source);
+            Database::execute("UPDATE settings SET `value` = '0' WHERE `key` = 'update_available'");
+
+            exec("nohup {$escapedScript} > {$escapedLogFile} 2>&1 & echo $!", $pidOutput);
+
+            $pid = (int)($pidOutput[0] ?? 0);
+            if ($pid <= 0) {
+                @unlink($logFile . '.pid');
+                @unlink($scriptFile);
+                @unlink($logFile);
+                self::clearActiveUpdate($updateId);
+                return ['error' => 'Failed to start the update process.'];
+            }
+
+            file_put_contents($logFile . '.pid', (string)$pid);
+            self::setSetting('active_update_pid', (string)$pid);
+
+            log_activity('update.applied', "Update started ({$source}, {$channel}) target {$targetLabel} (PID: {$pid})");
+
+            return [
+                'update_id' => $updateId,
+                'pid' => $pid,
+            ];
         } catch (\Throwable $e) {
-            \App\Core\Logger::error('Telemetry flag (pre-update) failed: ' . $e->getMessage());
+            if ($updateId !== '') {
+                self::clearActiveUpdate($updateId);
+            }
+            \App\Core\Logger::error('Update start failed: ' . $e->getMessage());
+            return ['error' => 'Failed to start update. Check server logs for details.'];
+        } finally {
+            @flock($lockHandle, LOCK_UN);
+            @fclose($lockHandle);
         }
-
-        exec("nohup {$escapedScript} > {$escapedLogFile} 2>&1 & echo $!", $pidOutput);
-
-        $pid = (int)($pidOutput[0] ?? 0);
-        file_put_contents($logFile . '.pid', (string)$pid);
-
-        // The pending-update banner is based on the last check; an apply makes
-        // that result stale regardless of whether the update succeeds.
-        Database::execute("UPDATE settings SET `value` = '0' WHERE `key` = 'update_available'");
-
-        self::setSetting('active_update_id', $updateId);
-        self::setSetting('active_update_pid', (string)$pid);
-        self::setSetting('active_update_started_at', gmdate('Y-m-d H:i:s'));
-        self::setSetting('active_update_source', $source);
-
-        log_activity('update.applied', "Update started ({$source}, {$channel}) target {$targetLabel} (PID: {$pid})");
-
-        return [
-            'update_id' => $updateId,
-            'pid' => $pid,
-        ];
     }
 
     public function apply(): void
