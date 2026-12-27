@@ -87,7 +87,8 @@ class SettingsController
             $data['telemetryLastSent'] = $telemetryLastSent['value'] ?? '';
             $data['isHomeAssistantAddon'] = is_home_assistant_addon();
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_enabled'");
-            $defaultAutoUpdateEnabled = !$data['isHomeAssistantAddon'] && setup_is_complete();
+            // Default off unless explicitly enabled/saved (setup writes explicit defaults for new installs).
+            $defaultAutoUpdateEnabled = false;
             $data['autoUpdateEnabled'] = is_array($row) && array_key_exists('value', $row) ? ((string)$row['value'] === '1') : $defaultAutoUpdateEnabled;
             $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_frequency'");
             $freq = (string)($row['value'] ?? 'immediately');

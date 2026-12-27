@@ -240,9 +240,10 @@ final class ScheduledJobs
             \App\Controllers\UpdateController::finalizeActiveUpdateIfComplete();
 
             $enabledRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_enabled'");
+            // Default off unless explicitly enabled/saved (setup writes explicit defaults for new installs).
             $autoUpdateEnabled = is_array($enabledRow) && array_key_exists('value', $enabledRow)
                 ? ((string)$enabledRow['value'] === '1')
-                : setup_is_complete();
+                : false;
             if (!$autoUpdateEnabled) {
                 return;
             }

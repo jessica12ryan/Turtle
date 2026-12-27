@@ -404,10 +404,47 @@ class UpdateController
         $git = 'git -c safe.directory=' . $repo;
         $cd = 'cd ' . $repo;
 
-        $branch = self::safeBranch(trim((string)shell_exec("{$git} -C {$repo} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
-        $originRef = self::quotedOriginRef($branch);
-        $rangeRef = self::quotedRangeToOrigin($branch);
-        $branchArg = escapeshellarg($branch);
+        $channelRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_channel'");
+        $channel = (string)($channelRow['value'] ?? 'stable');
+        if (!in_array($channel, ['stable', 'development'], true)) {
+            $channel = 'stable';
+        }
+
+        $currentBranch = self::safeBranch(trim((string)shell_exec("{$git} -C {$repo} rev-parse --abbrev-ref HEAD 2>&1")) ?: 'master');
+        $targetLabel = $currentBranch;
+        $targetVersion = 'unknown';
+        $fetchCmd = "{$cd} && {$git} fetch origin 2>&1";
+        $checkCmd = "{$cd} && {$git} log " . self::quotedRangeToOrigin($currentBranch) . " --oneline 2>&1";
+        $pullCmd = "{$cd} && {$git} pull --ff-only origin " . escapeshellarg($currentBranch) . " 2>&1";
+
+        if ($channel === 'development') {
+            $devBranch = $currentBranch !== '' ? $currentBranch : 'master';
+            $targetLabel = 'origin/' . $devBranch;
+            $targetVersion = $devBranch;
+            $fetchCmd = "{$cd} && {$git} fetch origin " . escapeshellarg($devBranch) . " 2>&1";
+            $checkCmd = "{$cd} && {$git} log " . escapeshellarg('HEAD..origin/' . $devBranch) . " --oneline 2>&1";
+            $pullCmd = "{$cd} && {$git} pull --ff-only origin " . escapeshellarg($devBranch) . " 2>&1";
+        } else {
+            $latestRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'latest_version'");
+            $targetVersion = trim((string)($latestRow['value'] ?? ''));
+            if ($targetVersion === '' || $targetVersion === '0.0.0') {
+                $latest = self::getLatestVersion('stable');
+                if (is_string($latest) && trim($latest) !== '') {
+                    $targetVersion = trim($latest);
+                }
+            }
+            $targetVersion = ltrim($targetVersion, "v \t\n\r\0\x0B");
+            if ($targetVersion === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $targetVersion)) {
+                return ['error' => 'No stable update target was found. Check for updates and try again.'];
+            }
+            $targetLabel = 'v' . $targetVersion;
+            $tagArg = escapeshellarg('v' . $targetVersion);
+            $tagArgPlain = escapeshellarg($targetVersion);
+            $fetchCmd = "{$cd} && {$git} fetch --tags origin 2>&1";
+            $checkCmd = "{$cd} && ( {$git} log --oneline HEAD..{$tagArg} 2>&1 || {$git} log --oneline HEAD..{$tagArgPlain} 2>&1 )";
+            // Stable channel: move to the latest release tag (fails safely on local changes).
+            $pullCmd = "{$cd} && ( {$git} checkout {$tagArg} 2>&1 || {$git} checkout {$tagArgPlain} 2>&1 )";
+        }
 
         $steps = [
             // Snapshot everything that is not managed by git before touching
@@ -416,13 +453,13 @@ class UpdateController
             'Backing up current files...' => "tar -czf {$backupFile} -C {$repo} --exclude='./.git' --exclude='./storage/uploads' --exclude='./www/assets/uploads/logo' . 2>&1 && echo \"Backup: {$backupFile}\"",
             'Fixing permissions...' => "chmod 755 {$repo} 2>&1 || echo 'WARNING: chmod repo failed (check ownership, continuing)' >&2; chmod -R 775 {$repo}/storage {$repo}/.git {$repo}/www/assets/uploads 2>&1 || echo 'WARNING: chmod storage/.git failed (check ownership, continuing)' >&2; if command -v sudo >/dev/null 2>&1; then sudo chmod -R 775 {$repo}/storage {$repo}/.git 2>&1 || echo 'sudo chmod failed, continuing without sudo' >&2; fi; true",
             'Ensuring storage directories...' => "{$cd} && mkdir -p storage/uploads/property_photos storage/uploads/leases storage/uploads/application_photos storage/framework storage/logs www/assets/uploads/logo 2>&1",
-            'Fetching latest code...' => "{$cd} && {$git} fetch origin 2>&1",
-            'Checking for changes...' => "{$cd} && {$git} log {$rangeRef} --oneline 2>&1",
+            'Fetching latest code...' => $fetchCmd,
+            'Checking for changes...' => $checkCmd,
             // No reset/clean: untracked or locally modified files are never
-            // silently deleted. A fast-forward-only pull fails safely if the
+            // silently deleted. A fast-forward-only pull / checkout fails safely if the
             // working tree has local changes, and the backup above can be used
             // to recover.
-            'Pulling updates...' => "{$cd} && {$git} pull --ff-only origin {$branchArg} 2>&1",
+            'Pulling updates...' => $pullCmd,
             'Running migrations...' => "{$cd} && bash database/migrate.sh 2>&1",
             'Restarting services...' => "{$cd} && php -r 'opcache_reset();' 2>&1; apachectl graceful 2>&1 || httpd -k graceful 2>&1 || true",
         ];
@@ -460,12 +497,6 @@ class UpdateController
         $pid = (int)($pidOutput[0] ?? 0);
         file_put_contents($logFile . '.pid', (string)$pid);
 
-        $latestRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'latest_version'");
-        $targetVersion = trim((string)($latestRow['value'] ?? ''));
-        if ($targetVersion === '') {
-            $targetVersion = 'unknown';
-        }
-
         // The pending-update banner is based on the last check; an apply makes
         // that result stale regardless of whether the update succeeds.
         Database::execute("UPDATE settings SET `value` = '0' WHERE `key` = 'update_available'");
@@ -475,7 +506,7 @@ class UpdateController
         self::setSetting('active_update_started_at', gmdate('Y-m-d H:i:s'));
         self::setSetting('active_update_source', $source);
 
-        log_activity('update.applied', "Update started ({$source}) on {$branch} branch to {$targetVersion} (PID: {$pid})");
+        log_activity('update.applied', "Update started ({$source}, {$channel}) target {$targetLabel} (PID: {$pid})");
 
         return [
             'update_id' => $updateId,
@@ -543,6 +574,8 @@ class UpdateController
         $currentStep = '';
         $currentOutput = '';
         $error = '';
+        $sawComplete = false;
+        $hadError = false;
 
         foreach ($lines as $line) {
             if (str_starts_with($line, '[TURTLE_STEP]')) {
@@ -552,6 +585,7 @@ class UpdateController
             } elseif (str_starts_with($line, '[TURTLE_EXIT:')) {
                 $exitCode = (int)trim(substr($line, strlen('[TURTLE_EXIT:'), -1));
                 if ($exitCode !== 0) {
+                    $hadError = true;
                     \App\Core\Logger::error("Update step failed: {$currentStep} (exit code {$exitCode})");
                     $error = __('An update step failed. Check server logs for details.');
                 }
@@ -560,6 +594,7 @@ class UpdateController
                     $steps[count($steps) - 1]['status'] = 'done';
                 }
             } elseif (str_starts_with($line, '[TURTLE_COMPLETE]')) {
+                $sawComplete = true;
                 $done = true;
             } else {
                 $currentOutput .= $line . "\n";
@@ -567,21 +602,25 @@ class UpdateController
         }
 
         if ($done) {
-            $version = trim((string)(shell_exec('git -c safe.directory=' . self::repoPath() . ' -C ' . self::repoPath() . ' describe --tags 2>/dev/null') ?? ''));
-            if ($version !== '') {
-                $version = ltrim($version, 'v');
-                Database::execute("UPDATE settings SET `value` = ? WHERE `key` = 'app_version'", [$version]);
-            }
+            // Only persist version on a clean, completed run. Failed/no-op runs must not
+            // make the UI look up-to-date.
+            if ($sawComplete && !$hadError && trim($error) === '') {
+                $version = trim((string)(shell_exec('git -c safe.directory=' . self::repoPath() . ' -C ' . self::repoPath() . ' describe --tags 2>/dev/null') ?? ''));
+                if ($version !== '') {
+                    $version = ltrim($version, 'v');
+                    Database::execute("UPDATE settings SET `value` = ? WHERE `key` = 'app_version'", [$version]);
+                }
 
-            // Clean update completed: resend telemetry once so the new version/
-            // commit is reported immediately (bypasses the 24h gate, still
-            // respects opt-out; fail-silent). Files are unlinked below, so a
-            // later poll/finalizer can never resend.
-            if (trim($error) === '' && (file_exists($scriptFile) || file_exists($pidFile))) {
-                try {
-                    \App\Core\Telemetry::maybeSend(true);
-                } catch (\Throwable $e) {
-                    \App\Core\Logger::error('Telemetry hook (post-update) failed: ' . $e->getMessage());
+                // Clean update completed: resend telemetry once so the new version/
+                // commit is reported immediately (bypasses the 24h gate, still
+                // respects opt-out; fail-silent). Files are unlinked below, so a
+                // later poll/finalizer can never resend.
+                if (file_exists($scriptFile) || file_exists($pidFile)) {
+                    try {
+                        \App\Core\Telemetry::maybeSend(true);
+                    } catch (\Throwable $e) {
+                        \App\Core\Logger::error('Telemetry hook (post-update) failed: ' . $e->getMessage());
+                    }
                 }
             }
 
