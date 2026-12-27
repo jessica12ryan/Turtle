@@ -97,3 +97,5 @@ echo ">>> Scheduled jobs worker started (PID: $JOBS_PID)"
 echo ">>> Turtle is ready!"
 
 exec apache2-foreground
+
+# no-op rebuild trigger test
