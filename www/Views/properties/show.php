@@ -77,7 +77,20 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
         <a href="/properties/<?= $property['id'] ?>/rent" class="text-sm text-blue-600 dark:text-blue-400 hover:underline"><?= __('View Details') ?></a>
     </div>
     <div class="p-6">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <?php
+        $lastPayment = $payments[0] ?? null;
+        $currentStart = (string)($status['start'] ?? \App\Core\RentPeriod::forDate(date('Y-m-d'), $dueDay));
+        $nextStart = \App\Core\RentPeriod::offset($currentStart, 1, $dueDay);
+        $nextPeriod = null;
+        foreach (($periods ?? []) as $period) {
+            if ((string)($period['start'] ?? '') === $nextStart) {
+                $nextPeriod = $period;
+                break;
+            }
+        }
+        $nextPeriodLabel = $nextPeriod['label'] ?? \App\Core\RentPeriod::label($nextStart, $dueDay);
+        ?>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
             <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Monthly Rent') ?></p>
                 <p class="text-xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format($property['rent_amount'], 2) ?></p>
@@ -85,6 +98,16 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Due Day') ?></p>
                 <p class="text-xl font-bold text-gray-800 dark:text-gray-100"><?= h($property['rent_due_day'] ?? '—') ?></p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Last Payment') ?></p>
+                <?php if ($lastPayment): ?>
+                    <p class="text-xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format((float)($lastPayment['amount'] ?? 0), 2) ?></p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= h($lastPayment['payment_date'] ?? '') ?></p>
+                <?php else: ?>
+                    <p class="text-xl font-bold text-gray-400">—</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= __('No payments') ?></p>
+                <?php endif; ?>
             </div>
             <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('This Period') ?></p>
@@ -107,6 +130,16 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                     <span class="text-xs bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 px-2 py-0.5 rounded"><?= __('Unpaid') ?></span>
                 <?php else: ?>
                     <p class="text-xl font-bold text-gray-400 dark:text-gray-500">—</p>
+                <?php endif; ?>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Next Payment') ?></p>
+                <?php if (($property['rent_amount'] ?? 0) > 0 && $hasActiveTenant): ?>
+                    <p class="text-xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format((float)($property['rent_amount'] ?? 0), 2) ?></p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= h($nextPeriodLabel) ?></p>
+                <?php else: ?>
+                    <p class="text-xl font-bold text-gray-400">—</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= __('No payments') ?></p>
                 <?php endif; ?>
             </div>
         </div>

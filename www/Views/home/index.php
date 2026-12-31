@@ -3,6 +3,16 @@
     <p class="text-gray-500 dark:text-gray-400 mt-1"><?= __('Welcome back') ?>, <?= h(\App\Core\Auth::instance()->user()['name']) ?></p>
 </div>
 
+<?php if (!empty($autoUpdatesDisabled)): ?>
+    <div class="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg mb-6 flex items-start space-x-3">
+        <svg class="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+        <div class="flex-1">
+            <p class="text-sm font-medium text-red-800 dark:text-red-200"><?= __('Automatic updates are disabled.') ?></p>
+            <a href="/settings?tab=updates" class="text-sm text-blue-600 dark:text-blue-400 hover:underline mt-1 inline-block" data-tooltip="<?= __('View this item') ?>"><?= __('Take action →') ?></a>
+        </div>
+    </div>
+<?php endif; ?>
+
 <?php if (!empty($rebuildRequired) || !empty($rebuildRequested)): ?>
     <div class="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg mb-6">
         <div class="flex items-start space-x-3">

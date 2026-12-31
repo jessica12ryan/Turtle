@@ -6,7 +6,20 @@
     <a href="<?= h($backUrl ?? '/rent') ?>" class="text-sm text-blue-600 hover:underline"><?= h($backLabel ?? __('← Back to Dashboard')) ?></a>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+<?php
+$lastPayment = $payments[0] ?? null;
+$currentStart = (string)($status['start'] ?? \App\Core\RentPeriod::forDate(date('Y-m-d'), $dueDay));
+$nextStart = \App\Core\RentPeriod::offset($currentStart, 1, $dueDay);
+$nextPeriod = null;
+foreach (($periods ?? []) as $period) {
+    if ((string)($period['start'] ?? '') === $nextStart) {
+        $nextPeriod = $period;
+        break;
+    }
+}
+$nextPeriodLabel = $nextPeriod['label'] ?? \App\Core\RentPeriod::label($nextStart, $dueDay);
+?>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
     <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Monthly Rent') ?></p>
         <p class="text-2xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format($property['rent_amount'] ?? 0, 2) ?></p>
@@ -14,6 +27,16 @@
     <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Due Day') ?></p>
         <p class="text-2xl font-bold text-gray-800 dark:text-gray-100"><?= h($property['rent_due_day'] ?? '—') ?></p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
+        <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Last Payment') ?></p>
+        <?php if ($lastPayment): ?>
+            <p class="text-2xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format((float)($lastPayment['amount'] ?? 0), 2) ?></p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= h($lastPayment['payment_date'] ?? '') ?></p>
+        <?php else: ?>
+            <p class="text-2xl font-bold text-gray-400">—</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= __('No payments') ?></p>
+        <?php endif; ?>
     </div>
     <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('This Period') ?></p>
@@ -37,6 +60,16 @@
         <?php else: ?>
             <p class="text-2xl font-bold text-gray-400">—</p>
             <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-0.5 rounded"><?= __('Not Set') ?></span>
+        <?php endif; ?>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
+        <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Next Payment') ?></p>
+        <?php if (($property['rent_amount'] ?? 0) > 0 && $hasActiveTenant): ?>
+            <p class="text-2xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format((float)($property['rent_amount'] ?? 0), 2) ?></p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= h($nextPeriodLabel) ?></p>
+        <?php else: ?>
+            <p class="text-2xl font-bold text-gray-400">—</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= __('No payments') ?></p>
         <?php endif; ?>
     </div>
     <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">

@@ -19,6 +19,7 @@ class HomeController
         $isTenantOnly = is_tenant_only_user($user);
         $rebuildRequired = false;
         $rebuildRequested = false;
+        $autoUpdatesDisabled = false;
         if ($isAdmin && !is_home_assistant_addon()) {
             try {
                 $row = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'update_requires_rebuild'");
@@ -27,6 +28,12 @@ class HomeController
                 $rebuildRequired = false;
             }
             $rebuildRequested = is_file(base_path('storage/rebuild.request')) || is_file(base_path('storage/rebuild.request.running'));
+            try {
+                $autoRow = Database::fetch("SELECT `value` FROM settings WHERE `key` = 'auto_update_enabled'");
+                $autoUpdatesDisabled = (($autoRow['value'] ?? '0') !== '1');
+            } catch (\Throwable $e) {
+                $autoUpdatesDisabled = false;
+            }
         }
 
         // Tenant widgets are populated for anyone with the tenant role. A
@@ -122,7 +129,7 @@ class HomeController
 
                 $view = new View();
                 $view->layout('layouts/main', ['title' => 'Home']);
-                $view->render('home/index', compact('alerts', 'stats', 'role', 'properties', 'openTickets', 'leases', 'recentTickets', 'rentInfo', 'rebuildRequired', 'rebuildRequested'));
+                $view->render('home/index', compact('alerts', 'stats', 'role', 'properties', 'openTickets', 'leases', 'recentTickets', 'rentInfo', 'rebuildRequired', 'rebuildRequested', 'autoUpdatesDisabled'));
                 return;
             }
         }
@@ -406,7 +413,7 @@ class HomeController
 
         $view = new View();
         $view->layout('layouts/main', ['title' => 'Home']);
-        $view->render('home/index', compact('alerts', 'stats', 'role', 'recentTickets', 'properties', 'openTickets', 'leases', 'rentInfo'));
+        $view->render('home/index', compact('alerts', 'stats', 'role', 'recentTickets', 'properties', 'openTickets', 'leases', 'rentInfo', 'rebuildRequired', 'rebuildRequested', 'autoUpdatesDisabled'));
     }
 
     private static function formatBytes(float $bytes): string
