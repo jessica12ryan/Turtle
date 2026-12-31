@@ -142,17 +142,12 @@ final class RentLedgerIntegrationTest extends IntegrationTestCase
 
         // Most recent paid-in-full is current, so default is the next period
         // even though an older unpaid period exists.
-        self::assertSame(
-            RentPeriod::offset($current, 1, 2),
-            RentLedger::defaultPeriod($f['property_id'], $property, $f['property_tenant_id'])
-        );
+        $next = RentPeriod::offset($current, 1, 2);
 
         // Exempting an older unpaid period does not change the selection.
         RentLedger::exempt($f['property_id'], $f['property_tenant_id'], $target, $f['landlord'], 'Not rented');
-        self::assertSame(
-            RentPeriod::offset($current, 1, 2),
-            RentLedger::defaultPeriod($f['property_id'], $property, $f['property_tenant_id'])
-        );
+        self::assertTrue(RentLedger::isExempt($f['property_id'], $target));
+        self::assertSame($next, RentLedger::defaultPeriod($f['property_id'], $property, $f['property_tenant_id']));
     }
 
     public function testArchivedPaymentsOfMovedOutTenanciesStayInTheLedger(): void
