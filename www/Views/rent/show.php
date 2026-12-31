@@ -84,7 +84,7 @@
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </select>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= __('Defaults to the last unpaid period.') ?></p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= __('Defaults to the period after the most recent paid-in-full period.') ?></p>
                 </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">

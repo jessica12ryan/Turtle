@@ -1275,7 +1275,7 @@ return [
     'Pay Periods' => 'Períodos de pago',
     'Exempt' => 'Exento',
     'Every rent period with recorded activity, plus the current and next period. Exempt periods do not expect a payment.' => 'Cada período de renta con actividad registrada, además del período actual y el siguiente. Los períodos exentos no requieren pago.',
-    'Defaults to the last unpaid period.' => 'Por defecto, el último período impago.',
+    'Por defecto, el período siguiente al período pagado en su totalidad más reciente.' => 'Por defecto, el último período impago.',
     'Remove Exemption' => 'Quitar exención',
     'Mark Exempt' => 'Marcar como exento',
     'Reason (optional)' => 'Motivo (opcional)',

@@ -51,7 +51,7 @@ class RentLedger
     private static function tenancyRows(int $propertyId): array
     {
         return Database::fetchAll(
-            "SELECT pt.id, pt.is_main_tenant, pt.moved_out_at, pt.lease_start, pt.assigned_at,
+            "SELECT pt.id, pt.is_main_tenant, pt.moved_out_at, pt.move_out_date, pt.lease_start, pt.assigned_at,
                     u.archived_at AS tenant_archived_at
              FROM property_tenant pt JOIN users u ON u.id = pt.tenant_id
              WHERE pt.property_id = ?
@@ -69,7 +69,7 @@ class RentLedger
     public static function activeTenancy(int $propertyId): ?array
     {
         return Database::fetch(
-            "SELECT pt.id, pt.tenant_id, pt.is_main_tenant,
+            "SELECT pt.id, pt.tenant_id, pt.is_main_tenant, pt.move_out_date,
                     COALESCE(DATE(pt.lease_start), DATE(pt.assigned_at)) AS starts_on
              FROM property_tenant pt JOIN users u ON u.id = pt.tenant_id
              WHERE pt.property_id = ? AND " . Tenancy::activeLinkCondition('pt', 'u') . "
@@ -109,11 +109,15 @@ class RentLedger
             $startsOn = !empty($tenancy['lease_start'])
                 ? substr((string) $tenancy['lease_start'], 0, 10)
                 : substr((string) $tenancy['assigned_at'], 0, 10);
-            $endsOn = !empty($tenancy['moved_out_at'])
-                ? substr((string) $tenancy['moved_out_at'], 0, 10)
-                : (!empty($tenancy['tenant_archived_at'])
-                    ? substr((string) $tenancy['tenant_archived_at'], 0, 10)
-                    : date('Y-m-d'));
+            if (!empty($tenancy['moved_out_at'])) {
+                $endsOn = substr((string) $tenancy['moved_out_at'], 0, 10);
+            } elseif (!empty($tenancy['tenant_archived_at'])) {
+                $endsOn = substr((string) $tenancy['tenant_archived_at'], 0, 10);
+            } elseif (!empty($tenancy['move_out_date'])) {
+                $endsOn = substr((string) $tenancy['move_out_date'], 0, 10);
+            } else {
+                $endsOn = (new \DateTimeImmutable('today'))->modify('+1 year')->format('Y-m-d');
+            }
             if ($end >= $startsOn && $start <= $endsOn) {
                 return true;
             }
@@ -185,6 +189,9 @@ class RentLedger
             if (!empty($tenancy['assigned_at'])) {
                 $dates[] = substr((string) $tenancy['assigned_at'], 0, 10);
             }
+            if (!empty($tenancy['move_out_date'])) {
+                $dates[] = substr((string) $tenancy['move_out_date'], 0, 10);
+            }
         }
         foreach ($payments as $payment) {
             $dates[] = substr((string) $payment['payment_date'], 0, 10);
@@ -195,6 +202,16 @@ class RentLedger
         foreach ($exemptions as $exemption) {
             $dates[] = (string) $exemption['period_start'];
         }
+
+        $horizonEndDate = (new \DateTimeImmutable('today'))->modify('+1 year')->format('Y-m-d');
+        $activeMoveOutDate = !empty($active['move_out_date']) ? substr((string) $active['move_out_date'], 0, 10) : '';
+        if ($activeMoveOutDate !== '' && $activeMoveOutDate <= $horizonEndDate) {
+            $horizonEndDate = $activeMoveOutDate;
+        }
+        if ($active !== null) {
+            $dates[] = $horizonEndDate;
+        }
+
         sort($dates);
 
         $first = RentPeriod::forDate($dates[0], $dueDay);
@@ -291,8 +308,8 @@ class RentLedger
     }
 
     /**
-     * Most recent unpaid period of the active tenancy, or the current period
-     * when everything is paid. Partial periods still count as unpaid.
+     * Default to the period after the most recent paid-in-full period.
+     * If no paid-in-full period is found, default to the current period.
      *
      * @param array<string, mixed> $property
      */
@@ -302,9 +319,13 @@ class RentLedger
         $rent = (float) ($property['rent_amount'] ?? 0);
         $today = date('Y-m-d');
         $current = RentPeriod::forDate($today, $dueDay);
+        if ($rent <= 0) {
+            return $current;
+        }
 
         $tenancyStart = null;
-        foreach (self::tenancyRows($propertyId) as $tenancy) {
+        $tenancies = self::tenancyRows($propertyId);
+        foreach ($tenancies as $tenancy) {
             if ((int) $tenancy['id'] === $propertyTenantId) {
                 $tenancyStart = !empty($tenancy['lease_start'])
                     ? substr((string) $tenancy['lease_start'], 0, 10)
@@ -315,13 +336,15 @@ class RentLedger
 
         $payments = self::paymentRows($propertyId);
         $exemptions = self::exemptionRows($propertyId);
-        for ($i = 0; $i < self::LOOKBACK_PERIODS; $i++) {
+        $mostRecentPaid = null;
+
+        for ($i = self::LOOKBACK_PERIODS; $i >= 0; $i--) {
             $start = RentPeriod::offset($current, -$i, $dueDay);
             if ($start > $today) {
                 continue;
             }
             if ($tenancyStart !== null && RentPeriod::end($start, $dueDay) < $tenancyStart) {
-                break;
+                continue;
             }
             $isExempt = false;
             foreach ($exemptions as $exemption) {
@@ -345,10 +368,26 @@ class RentLedger
                     $paid += (float) $payment['amount'];
                 }
             }
-            if ($paid < $rent) {
-                return $start;
+            if ($paid >= $rent) {
+                $mostRecentPaid = $start;
             }
         }
+
+        if ($mostRecentPaid !== null) {
+            $candidate = RentPeriod::offset($mostRecentPaid, 1, $dueDay);
+            $active = self::activeTenancy($propertyId);
+            $horizonEndDate = (new \DateTimeImmutable('today'))->modify('+1 year')->format('Y-m-d');
+            $activeMoveOutDate = !empty($active['move_out_date']) ? substr((string) $active['move_out_date'], 0, 10) : '';
+            if ($activeMoveOutDate !== '' && $activeMoveOutDate <= $horizonEndDate) {
+                $horizonEndDate = $activeMoveOutDate;
+            }
+            $maxPeriod = RentPeriod::forDate($horizonEndDate, $dueDay);
+            if ($candidate > $maxPeriod) {
+                return $maxPeriod;
+            }
+            return $candidate;
+        }
+
         return $current;
     }
 }
