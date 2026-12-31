@@ -87,19 +87,10 @@ foreach ($files ?? [] as $f) {
                                                 'role' => (string)($comment['user_role'] ?? ''),
                                                 'secondary_roles' => $comment['secondary_roles'] ?? '',
                                             ];
-                                            $viewer = \App\Core\Auth::instance()->user();
-                                            $tenantViewer = $viewer && is_tenant_user($viewer);
                                             $displayRoles = [];
                                             $highest = highest_role($commentUser);
                                             if ($highest !== null) {
                                                 $displayRoles[] = $highest;
-                                            }
-                                            if (!$tenantViewer) {
-                                                foreach (effective_roles($commentUser) as $r) {
-                                                    if (!in_array($r, $displayRoles, true)) {
-                                                        $displayRoles[] = $r;
-                                                    }
-                                                }
                                             }
                                             echo h(implode(', ', array_map(
                                                 static fn($r) => ucwords(str_replace('_', ' ', $r)),
