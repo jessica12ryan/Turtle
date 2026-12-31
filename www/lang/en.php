@@ -1190,6 +1190,7 @@
     'Exempt' => 'Exempt',
     'Every rent period with recorded activity, plus the current and next period. Exempt periods do not expect a payment.' => 'Every rent period with recorded activity, plus the current and next period. Exempt periods do not expect a payment.',
     'Defaults to the period after the most recent paid-in-full period.' => 'Defaults to the period after the most recent paid-in-full period.',
+    'Still owing: :amount' => 'Still owing: :amount',
     'Remove Exemption' => 'Remove Exemption',
     'Mark Exempt' => 'Mark Exempt',
     'Reason (optional)' => 'Reason (optional)',
