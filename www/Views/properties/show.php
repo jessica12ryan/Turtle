@@ -94,7 +94,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
                     <span class="text-xs bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-2 py-0.5 rounded"><?= __('Paid') ?></span>
                 <?php elseif ($status['status'] === 'partial'): ?>
                     <p class="text-xl font-bold text-yellow-600">$<?= number_format($status['paid_amount'], 2) ?></p>
-                    <p class="text-xs text-yellow-700 dark:text-yellow-400 mt-1"><?= __('Still owing: :amount', [':amount' => '$' . number_format(max(0.0, (float)($property['rent_amount'] ?? 0) - (float)($status['paid_amount'] ?? 0)), 2)]) ?></p>
+                    <p class="text-xs text-red-600 dark:text-red-400 mt-1"><?= __('Still owing: :amount', [':amount' => '$' . number_format(max(0.0, (float)($property['rent_amount'] ?? 0) - (float)($status['paid_amount'] ?? 0)), 2)]) ?></p>
                     <span class="text-xs bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-2 py-0.5 rounded"><?= __('Partial') ?></span>
                 <?php elseif ($status['status'] === 'exempt'): ?>
                     <p class="text-xl font-bold text-gray-500">—</p>
