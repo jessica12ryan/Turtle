@@ -78,7 +78,8 @@ $nextDueLabel = $nextDuePeriod['label'] ?? '';
     <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Next Payment') ?></p>
         <?php if (($property['rent_amount'] ?? 0) > 0 && $hasActiveTenant && $nextDuePeriod !== null): ?>
-            <p class="text-2xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format($nextDueAmount, 2) ?></p>
+            <?php $isOverdueNext = (string)($nextDuePeriod['start'] ?? '') <= $currentStart; ?>
+            <p class="text-2xl font-bold <?= $isOverdueNext ? 'text-red-600 dark:text-red-400' : 'text-gray-800 dark:text-gray-100' ?>">$<?= number_format($nextDueAmount, 2) ?></p>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= h($nextDueLabel) ?></p>
         <?php else: ?>
             <p class="text-2xl font-bold text-gray-400">—</p>
