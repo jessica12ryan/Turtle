@@ -15,7 +15,6 @@ foreach (($periods ?? []) as $period) {
     $start = (string)($period['start'] ?? '');
     if ($start === $currentStart) {
         $foundCurrent = true;
-        continue;
     }
     if (!$foundCurrent) {
         continue;

@@ -86,7 +86,6 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             $start = (string)($period['start'] ?? '');
             if ($start === $currentStart) {
                 $foundCurrent = true;
-                continue;
             }
             if (!$foundCurrent) {
                 continue;
