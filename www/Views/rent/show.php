@@ -19,7 +19,7 @@ foreach (($periods ?? []) as $period) {
 }
 $nextPeriodLabel = $nextPeriod['label'] ?? \App\Core\RentPeriod::label($nextStart, $dueDay);
 ?>
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+<div class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
     <div class="bg-white dark:bg-slate-800 rounded-lg shadow p-4 text-center">
         <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Monthly Rent') ?></p>
         <p class="text-2xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format($property['rent_amount'] ?? 0, 2) ?></p>

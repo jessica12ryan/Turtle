@@ -90,7 +90,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
         }
         $nextPeriodLabel = $nextPeriod['label'] ?? \App\Core\RentPeriod::label($nextStart, $dueDay);
         ?>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-5 gap-4 mb-4">
             <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Monthly Rent') ?></p>
                 <p class="text-xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format($property['rent_amount'], 2) ?></p>
