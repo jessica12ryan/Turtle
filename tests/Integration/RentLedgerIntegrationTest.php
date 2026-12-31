@@ -111,11 +111,18 @@ final class RentLedgerIntegrationTest extends IntegrationTestCase
         self::assertFalse(RentLedger::isExempt($f['property_id'], '2026-01-02'));
     }
 
-    public function testDefaultPeriodSkipsPaidAndExemptPeriods(): void
+    public function testDefaultPeriodUsesPeriodAfterMostRecentPaidInFull(): void
     {
         $f = $this->fixture('default-period@test.local');
         $property = $f['property'];
         $current = RentPeriod::forDate(date('Y-m-d'), 2);
+
+        // No paid-in-full periods yet: default to current period.
+        Database::execute(
+            'UPDATE property_tenant SET lease_start = ? WHERE id = ?',
+            [RentPeriod::offset($current, -4, 2), $f['property_tenant_id']]
+        );
+        self::assertSame($current, RentLedger::defaultPeriod($f['property_id'], $property, $f['property_tenant_id']));
 
         // The tenancy spans four periods; the oldest is deliberately unpaid.
         $target = RentPeriod::offset($current, -3, 2);
@@ -133,11 +140,17 @@ final class RentLedgerIntegrationTest extends IntegrationTestCase
             );
         }
 
-        self::assertSame($target, RentLedger::defaultPeriod($f['property_id'], $property, $f['property_tenant_id']));
+        // Most recent paid-in-full is current, so default is the next period
+        // even though an older unpaid period exists.
+        self::assertSame(
+            RentPeriod::offset($current, 1, 2),
+            RentLedger::defaultPeriod($f['property_id'], $property, $f['property_tenant_id'])
+        );
 
+        // Exempting an older unpaid period does not change the selection.
         RentLedger::exempt($f['property_id'], $f['property_tenant_id'], $target, $f['landlord'], 'Not rented');
         self::assertSame(
-            RentPeriod::offset($target, -1, 2),
+            RentPeriod::offset($current, 1, 2),
             RentLedger::defaultPeriod($f['property_id'], $property, $f['property_tenant_id'])
         );
     }
