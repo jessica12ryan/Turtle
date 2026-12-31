@@ -80,15 +80,29 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
         <?php
         $lastPayment = $payments[0] ?? null;
         $currentStart = (string)($status['start'] ?? \App\Core\RentPeriod::forDate(date('Y-m-d'), $dueDay));
-        $nextStart = \App\Core\RentPeriod::offset($currentStart, 1, $dueDay);
-        $nextPeriod = null;
+        $nextDuePeriod = null;
+        $foundCurrent = false;
         foreach (($periods ?? []) as $period) {
-            if ((string)($period['start'] ?? '') === $nextStart) {
-                $nextPeriod = $period;
+            $start = (string)($period['start'] ?? '');
+            if ($start === $currentStart) {
+                $foundCurrent = true;
+                continue;
+            }
+            if (!$foundCurrent) {
+                continue;
+            }
+            if (empty($period['expected']) || !empty($period['exempt'])) {
+                continue;
+            }
+            if (in_array(($period['status'] ?? ''), ['unpaid', 'partial'], true)) {
+                $nextDuePeriod = $period;
                 break;
             }
         }
-        $nextPeriodLabel = $nextPeriod['label'] ?? \App\Core\RentPeriod::label($nextStart, $dueDay);
+        $nextDueAmount = $nextDuePeriod !== null
+            ? max(0.0, (float)($property['rent_amount'] ?? 0) - (float)($nextDuePeriod['paid_amount'] ?? 0))
+            : 0.0;
+        $nextDueLabel = $nextDuePeriod['label'] ?? '';
         ?>
         <div class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-5 gap-4 mb-4">
             <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
@@ -134,9 +148,9 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
             </div>
             <div class="text-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase"><?= __('Next Payment') ?></p>
-                <?php if (($property['rent_amount'] ?? 0) > 0 && $hasActiveTenant): ?>
-                    <p class="text-xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format((float)($property['rent_amount'] ?? 0), 2) ?></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= h($nextPeriodLabel) ?></p>
+                <?php if (($property['rent_amount'] ?? 0) > 0 && $hasActiveTenant && $nextDuePeriod !== null): ?>
+                    <p class="text-xl font-bold text-gray-800 dark:text-gray-100">$<?= number_format($nextDueAmount, 2) ?></p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= h($nextDueLabel) ?></p>
                 <?php else: ?>
                     <p class="text-xl font-bold text-gray-400">—</p>
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><?= __('No payments') ?></p>
