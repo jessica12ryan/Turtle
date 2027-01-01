@@ -857,6 +857,10 @@ class PropertyController
             [$batch]
         );
         Database::execute(
+            "UPDATE preventive_maintenance_items SET archived_at = NULL, archived_batch = NULL WHERE archived_batch = ?",
+            [$batch]
+        );
+        Database::execute(
             "UPDATE properties SET archived_at = NULL, archived_batch = NULL WHERE id = ?",
             [$id]
         );
@@ -916,6 +920,10 @@ class PropertyController
         Database::execute(
             "UPDATE payments SET archived_at = NOW(), archived_batch = ?
              WHERE property_id = ? AND archived_at IS NULL",
+            [$batch, $id]
+        );
+        Database::execute(
+            "UPDATE preventive_maintenance_items SET archived_at = NOW(), archived_batch = ? WHERE property_id = ? AND archived_at IS NULL",
             [$batch, $id]
         );
 

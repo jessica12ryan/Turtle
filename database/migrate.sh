@@ -272,6 +272,10 @@ run_sql "CREATE INDEX idx_activity_archived ON activity_logs (archived_at);"
 run_sql "ALTER TABLE guest_chats ADD COLUMN retention_archived_at TIMESTAMP NULL DEFAULT NULL;"
 run_sql "CREATE INDEX idx_guest_chat_retention_archived ON guest_chats (retention_archived_at);"
 
+# Preventive maintenance archive batch (property archive/restore cascade)
+run_sql "ALTER TABLE preventive_maintenance_items ADD COLUMN archived_batch VARCHAR(32) DEFAULT NULL AFTER archived_at;"
+run_sql "UPDATE preventive_maintenance_items pm JOIN properties p ON p.id = pm.property_id SET pm.archived_at = COALESCE(p.archived_at, NOW()), pm.archived_batch = p.archived_batch WHERE p.archived_at IS NOT NULL AND pm.archived_at IS NULL;"
+
 # Update version
 APP_VER=$( (git -c safe.directory="$REPO_DIR" -C "$REPO_DIR" describe --tags 2>/dev/null || git -c safe.directory="$REPO_DIR" -C "$REPO_DIR" log --oneline -1 --format=%h 2>/dev/null || echo "0.0.0") | sed 's/^v//' )
 run_sql "INSERT INTO settings (\`key\`, \`value\`) VALUES ('app_version', '${APP_VER}') ON DUPLICATE KEY UPDATE \`value\` = '${APP_VER}';"

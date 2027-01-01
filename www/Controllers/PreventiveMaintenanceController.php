@@ -71,7 +71,7 @@ class PreventiveMaintenanceController
         $this->denyIfTenantOnly($user);
 
         $propertyId = (int)($_POST['property_id'] ?? 0);
-        $this->requirePropertyAccess($user, $propertyId);
+        $this->requirePropertyAccess($user, $propertyId, false);
 
         $errors = $this->validateItemInput($_POST, (string)($_POST['initial_service_date'] ?? ''));
         if (!empty($errors)) {
@@ -168,10 +168,10 @@ class PreventiveMaintenanceController
             require base_path('www/Views/errors/404.php');
             exit;
         }
-        $this->requirePropertyAccess($user, (int)$item['property_id']);
+        $this->requirePropertyAccess($user, (int)$item['property_id'], false);
 
         $propertyId = (int)($_POST['property_id'] ?? 0);
-        $this->requirePropertyAccess($user, $propertyId);
+        $this->requirePropertyAccess($user, $propertyId, false);
 
         $errors = $this->validateItemInput($_POST, (string)($_POST['initial_service_date'] ?? ''));
         if (!empty($errors)) {
@@ -372,13 +372,18 @@ class PreventiveMaintenanceController
         );
     }
 
-    private function requirePropertyAccess(array $user, int $propertyId): void
+    private function requirePropertyAccess(array $user, int $propertyId, bool $allowArchivedProperty = true): void
     {
         $property = Database::fetch(
-            "SELECT id, company_id, property_manager_id, landlord_id FROM properties WHERE id = ? AND archived_at IS NULL",
+            "SELECT id, company_id, property_manager_id, landlord_id, archived_at FROM properties WHERE id = ?",
             [$propertyId]
         );
         if (!$property) {
+            http_response_code(404);
+            require base_path('www/Views/errors/404.php');
+            exit;
+        }
+        if (!$allowArchivedProperty && !empty($property['archived_at'])) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             exit;
