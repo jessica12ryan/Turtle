@@ -686,12 +686,18 @@ class TicketController
         $user = $auth->user();
 
         $ticket = Database::fetch("SELECT * FROM tickets WHERE id = ?", [$ticketId]);
-        if (!$ticket) {
+        $canSeeArchived = can('tickets.archive') || can('tickets.restore');
+        if (!$ticket || (!empty($ticket['archived_at']) && !$canSeeArchived)) {
             http_response_code(404);
             require base_path('www/Views/errors/404.php');
             return;
         }
         Access::require(Access::ticket($ticketId));
+        if (is_tenant_only_user($user) && ($ticket['status'] ?? '') === 'closed') {
+            http_response_code(403);
+            require base_path('www/Views/errors/403.php');
+            return;
+        }
 
 
         $file = Database::fetch("SELECT * FROM ticket_files WHERE id = ? AND ticket_id = ?", [$fileId, $ticketId]);

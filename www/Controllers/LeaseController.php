@@ -199,7 +199,8 @@ class LeaseController
             "SELECT u.id, u.name, u.email, u.role, u.secondary_roles, u.archived_at
              FROM users u
              JOIN property_tenant pt ON pt.tenant_id = u.id
-             WHERE u.id = ? AND pt.property_id = ?",
+             WHERE u.id = ? AND pt.property_id = ? AND pt.moved_out_at IS NULL AND u.archived_at IS NULL
+             LIMIT 1",
             [(int)$_POST['tenant_id'], (int)$_POST['property_id']]
         );
         if (!$tenant) {
