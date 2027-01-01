@@ -179,7 +179,7 @@ async function probeAs(rolePage: Page, roleCsrf: string, probe: Probe, perm: str
 }
 
 async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm: string, adminCsrf?: string, intendedPerms?: Record<string, string[]>): Promise<Probe> {
-  if (perm === 'tickets.comment' || perm === 'tickets.internal_comment' || perm === 'tickets.upload_photos') {
+  if (perm === 'tickets.comment' || perm === 'tickets.internal_comment' || perm === 'tickets.upload_photos' || perm === 'tickets.download_photos') {
     // Use a fresh open ticket so tenant closed-ticket/assignment guard doesn't mask permission checks.
     const csrf = await getAdminCsrf(adminPage);
     const propsRes = await adminPage.request.get('/properties');
@@ -196,147 +196,30 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     const loc = res.headers()['location'] || '';
     const m = loc.match(/\/tickets\/(\d+)/);
     if (m) {
-      const suffix = (perm === 'tickets.upload_photos') ? '/photos' : '/comment';
-      return { ...probe, path: `/tickets/${m[1]}${suffix}` };
-    }
-    return probe;
-  }
-
-  if (perm === 'properties.edit' || perm === 'properties.archive' || perm === 'properties.restore' || perm === 'properties.delete') {
-    const csrf = await getAdminCsrf(adminPage);
-    if (perm === 'properties.edit') {
-      const list = await adminPage.request.get('/properties');
-      const body = await list.text();
-      const ids = [...body.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
-      const pid = ids.length ? Math.min(...ids) : null;
-      if (pid) return { ...probe, path: `/properties/${pid}/edit` };
-      return probe;
-    }
-    // Use a disposable property so destructive probes never mutate seeded property 1.
-    const createRes = await adminPage.request.post('/properties', {
-      form: {
-        _csrf: csrf,
-        landlord_id: '6',
-        property_manager_id: '2',
-        name: `Perm Probe ${roleKey} ${Date.now()}`,
-        address: '1 Probe St',
-        city: 'Toronto',
-        province: 'ON',
-        postal_code: 'M5V 1A1',
-        country: 'CA',
-      },
-      maxRedirects: 0,
-    });
-    const loc = createRes.headers()['location'] || '';
-    const m = loc.match(/\/properties\/(\d+)/);
-    const pid = m ? m[1] : null;
-    if (pid) {
-      if (perm === 'properties.restore' || perm === 'properties.delete') {
-        // archive first so restore/hard-delete have a valid target
-        const csrf2 = await getAdminCsrf(adminPage);
-        await adminPage.request.post(`/properties/${pid}/delete`, { form: { _csrf: csrf2 }, maxRedirects: 0 });
-      }
-      if (perm === 'properties.archive') return { ...probe, path: `/properties/${pid}/delete` };
-      if (perm === 'properties.restore') return { ...probe, path: `/properties/${pid}/restore` };
-      if (perm === 'properties.delete') return { ...probe, path: `/properties/${pid}/hard-delete` };
-    }
-    return probe;
-  }
-
-  if (perm === 'rents.access' && roleKey === 'tenant') {
-    // /rent index is intentionally blocked for tenant-only users; probe a tenant-scoped rent page instead.
-    const list = await adminPage.request.get('/properties');
-    const body = await list.text();
-    const ids = [...body.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
-    const pid = ids.length ? Math.min(...ids) : null;
-    if (pid) return { ...probe, path: `/properties/${pid}/rent` };
-    return probe;
-  }
-
-  if (perm === 'rents.payments.create') {
-    const list = await adminPage.request.get('/properties');
-    const body = await list.text();
-    const ids = [...body.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
-    const pid = ids.length ? Math.min(...ids) : null;
-    if (pid) return { ...probe, path: `/properties/${pid}/rent` };
-    return probe;
-  }
-
-  if (perm === 'photos.download' || perm === 'photos.edit' || perm === 'photos.delete') {
-    // Use an existing photo when possible; upload one if needed so missing-photo 403 doesn't mask permission checks.
-    const list = await adminPage.request.get('/properties');
-    const propsBody = await list.text();
-    const propIds = [...propsBody.matchAll(/\/properties\/(\d+)/g)].map(m => parseInt(m[1], 10));
-    const pid = propIds.length ? String(Math.min(...propIds)) : '1';
-    const findPhotoId = async (): Promise<string | null> => {
-      const res = await adminPage.request.get(`/properties/${pid}/edit`, { maxRedirects: 0 });
-      const body = await res.text();
-      const m = body.match(new RegExp(`/properties/${pid}/photos/(\\d+)/download`));
-      return m ? m[1] : null;
-    };
-    let photoId = await findPhotoId();
-    if (!photoId || perm === 'photos.delete') {
-      // For delete, always upload a fresh photo so we don't destroy the last shared one.
-      const csrf = await getAdminCsrf(adminPage);
-      await adminPage.request.post(`/properties/${pid}/photos`, {
-        multipart: {
-          _csrf: csrf,
-          photo: { name: 'probe.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') },
-        },
-        maxRedirects: 0,
-      });
-      photoId = await findPhotoId();
-    }
-    if (photoId) {
-      if (perm === 'photos.download') return { ...probe, path: `/properties/${pid}/photos/${photoId}/download` };
-      if (perm === 'photos.edit') return { ...probe, path: `/properties/${pid}/photos/${photoId}/main` };
-      return { ...probe, path: `/properties/${pid}/photos/${photoId}/delete` };
-    }
-  }
-
-  if (perm === 'resources.edit' || perm === 'resources.delete') {
-    // Create a resource owned by a user the role can manage: PM for landlord/PM/tenant cases,
-    // maintenance for maintenance (maintenance can modify own resources but not PM-owned ones).
-    // Only use maintenance-owned probe when the perm is being granted; deny cases don't need a manageable resource.
-    const needsMaintenanceOwner = roleKey === 'maintenance' && !!intendedPerms?.maintenance?.includes(perm);
-    const browser = adminPage.context().browser();
-    if (browser) {
-      const origin = new URL(adminPage.url()).origin;
-      const ctx = await browser.newContext({ baseURL: origin });
-      const p = await ctx.newPage();
-      const owner = needsMaintenanceOwner
-        ? { email: 'bob@turtleapp.com', password: 'password' }
-        : { email: 'manager@turtleapp.com', password: 'password' };
-      let boosted = false;
-      try {
-        // Maintenance defaults lack resources.create/access; temporarily grant them so the probe can be created.
-        if (needsMaintenanceOwner && intendedPerms && adminCsrf) {
-          const boostedPerms = JSON.parse(JSON.stringify(intendedPerms));
-          boostedPerms.maintenance = [...new Set([...(boostedPerms.maintenance || []), 'resources.access', 'resources.create', perm])];
-          await setCustomPerms(adminPage, adminCsrf, boostedPerms);
-          boosted = true;
-        }
-        await login(p, owner.email, owner.password);
-        await p.goto('/resources/create');
-        const csrf = await p.locator('input[name="_csrf"]').first().inputValue();
-        await p.request.post('/resources', {
-          form: { _csrf: csrf, title: `Perm probe ${roleKey} ${perm}`, url: 'https://example.com', description: 'probe', type: 'general' },
+      const ticketId = m[1];
+      if (perm === 'tickets.download_photos') {
+        const uploadCsrf = await getAdminCsrf(adminPage);
+        await adminPage.request.post(`/tickets/${ticketId}/photos`, {
+          multipart: {
+            _csrf: uploadCsrf,
+            'attachments[]': {
+              name: 'probe.png',
+              mimeType: 'image/png',
+              buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
+            },
+          },
           maxRedirects: 0,
         });
-        const list = await p.request.get('/resources');
-        const body = await list.text();
-        const m = body.match(/\/resources\/(\d+)\/(?:edit|delete)/);
-        if (m) {
-          if (boosted && intendedPerms && adminCsrf) await setCustomPerms(adminPage, adminCsrf, intendedPerms);
-          return { ...probe, path: probe.path.replace(/\/resources\/\d+/, `/resources/${m[1]}`) };
-        }
-      } finally {
-        if (boosted && intendedPerms && adminCsrf) {
-          try { await setCustomPerms(adminPage, adminCsrf, intendedPerms); } catch {}
-        }
-        await ctx.close().catch(() => {});
+        const ticketRes = await adminPage.request.get(`/tickets/${ticketId}`);
+        const ticketBody = await ticketRes.text();
+        const fileMatch = ticketBody.match(new RegExp(`/tickets/${ticketId}/files/(\\d+)/download`));
+        if (fileMatch) return { ...probe, path: `/tickets/${ticketId}/files/${fileMatch[1]}/download` };
+        return probe;
       }
+      const suffix = (perm === 'tickets.upload_photos') ? '/photos' : '/comment';
+      return { ...probe, path: `/tickets/${ticketId}${suffix}` };
     }
+    return probe;
   }
 
   if (perm === 'dnr.edit' || perm === 'dnr.delete' || perm === 'dnr.view_id' || perm === 'dnr.view_comments') {
