@@ -15,16 +15,32 @@ Thank you for considering contributing to Turtle! This document outlines the gui
 
 ## Development Setup
 
-### Docker (recommended)
+### Install Script (recommended)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/master/install.sh | bash
+```
+
+Non-interactive (skip confirmation):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/master/install.sh | bash -s -- --yes
+```
+
+The installer also installs a small host-side rebuild watcher automatically. The watcher lets Turtle automatically rebuild the Docker image after an in-app update that requires image changes, without giving the app container Docker socket access.
+
+### Docker Manual Setup
 
 ```bash
 git clone https://github.com/jessica12ryan/Turtle.git
 cd Turtle
+./scripts/install-rebuild-watcher.sh
 docker compose up -d --build
-open http://localhost
 ```
 
-The first boot presents a setup wizard. Choose **New Installation** to configure the site and create your admin account.
+Then open `http://localhost` in your browser (macOS: `open http://localhost`, Linux: `xdg-open http://localhost`).
+
+The first boot presents a setup wizard. Choose **New Installation** to configure site information and create your admin account or **Restore Backup** to upload a `.turtle` backup.
 
 **Mailpit** (email testing): http://localhost:8025. The UI binds to loopback by default; set `MAILPIT_UI_BIND` to a host LAN IP in `.env` if you need same-subnet access, and add any DNS name you use to `MAILPIT_ALLOWED_HOSTS`. Never bind Mailpit to `0.0.0.0`.
 
