@@ -32,7 +32,7 @@ class TenantController
     private function getPropertyTenant(int $tenantId): ?array
     {
         return Database::fetch(
-            "SELECT * FROM property_tenant WHERE tenant_id = ?",
+            "SELECT * FROM property_tenant WHERE tenant_id = ? ORDER BY (moved_out_at IS NULL) DESC, moved_out_at DESC, id DESC LIMIT 1",
             [$tenantId]
         );
     }
@@ -752,7 +752,7 @@ class TenantController
         Access::require(Access::tenant($id, Auth::instance()->user()));
 
         $pt = Database::fetch(
-            "SELECT * FROM property_tenant WHERE tenant_id = ? AND moved_out_at IS NULL",
+            "SELECT * FROM property_tenant WHERE tenant_id = ? AND moved_out_at IS NULL ORDER BY id DESC LIMIT 1",
             [$id]
         );
 

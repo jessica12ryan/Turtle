@@ -29,9 +29,17 @@ class NotificationController
         $labels = notificationEventLabels();
         $notifications = [];
         foreach ($rows as $row) {
+            $type = (string)$row['type'];
+            $label = $labels[$type] ?? null;
+            if ($label === null && $type === 'message') {
+                $label = $labels['new_message'] ?? __('New Message');
+            }
+            if ($label === null) {
+                $label = $type === 'email' ? __('Email') : $type;
+            }
             $notifications[] = [
                 'id' => (int)$row['id'],
-                'label' => $labels[$row['type']] ?? ($row['type'] === 'email' ? __('Email') : $row['type']),
+                'label' => $label,
                 'data' => $row['data'],
                 'time' => display_time($row['created_at']),
                 'read' => !empty($row['read_at']),

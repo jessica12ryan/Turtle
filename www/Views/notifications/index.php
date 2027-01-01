@@ -15,12 +15,22 @@
         <div class="p-6 text-center text-gray-500 dark:text-gray-400"><?= __('No notifications.') ?></div>
     <?php else: ?>
         <ul class="divide-y divide-gray-200 dark:divide-slate-700">
+            <?php $labels = notificationEventLabels(); ?>
             <?php foreach ($notifications as $n): ?>
-                <?php $labels = notificationEventLabels(); ?>
+                <?php
+                    $type = (string)($n['type'] ?? '');
+                    $label = $labels[$type] ?? null;
+                    if ($label === null && $type === 'message') {
+                        $label = $labels['new_message'] ?? __('New Message');
+                    }
+                    if ($label === null) {
+                        $label = $type === 'email' ? __('Email') : $type;
+                    }
+                ?>
                 <li class="px-6 py-4 <?= $n['read_at'] ? '' : 'bg-blue-50 dark:bg-blue-950/30' ?>">
                     <div class="flex justify-between items-start">
                         <div>
-                            <p class="text-sm font-medium text-gray-800 dark:text-white"><?= h($labels[$n['type']] ?? ($n['type'] === 'email' ? __('Email') : $n['type'])) ?></p>
+                            <p class="text-sm font-medium text-gray-800 dark:text-white"><?= h($label) ?></p>
                             <p class="text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-wrap"><?= h($n['data']) ?></p>
                         </div>
                         <div class="flex items-center space-x-2">

@@ -304,7 +304,7 @@ class MessageController
         // Only offline recipients get a persisted notification record/email.
         if (!$this->isOnline($recipientId)) {
             $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '...' : $body;
-            notifyInApp($recipientId, 'new_message', $sender['name'] . ': ' . $snippet, 'message');
+            notifyInApp($recipientId, 'new_message', $sender['name'] . ': ' . $snippet, 'new_message');
             $emailAllowed = false;
             foreach (effective_roles($recipientUser) as $role) {
                 if (\shouldNotifyEmail('new_message', $role)) {
@@ -544,7 +544,7 @@ class MessageController
                 continue;
             }
             if (!$this->isOnline($recipientId)) {
-                notifyInApp($recipientId, 'new_message', $actor['name'] . ' (' . $groupName . '): ' . $snippet, 'message');
+                notifyInApp($recipientId, 'new_message', $actor['name'] . ' (' . $groupName . '): ' . $snippet, 'new_message');
                 $emailAllowed = false;
                 foreach (\effective_roles($recipientUser) as $role) {
                     if (\shouldNotifyEmail('new_message', $role)) {
