@@ -945,6 +945,8 @@
     'Select a property manager to assign all properties at once. Individual assignments below will be updated.' => 'Select a property manager to assign all properties at once. Individual assignments below will be updated.',
     'Select the data you want to reset. This action cannot be undone.' => 'Select the data you want to reset. This action cannot be undone.',
     'Selected assignee is invalid.' => 'Selected assignee is invalid.',
+    'Selected landlord is invalid.' => 'Selected landlord is invalid.',
+    'Selected property manager is invalid.' => 'Selected property manager is invalid.',
     'Send Reset Link' => 'Send Reset Link',
     'Send Test Email' => 'Send Test Email',
     'Send Welcome Email' => 'Send Welcome Email',

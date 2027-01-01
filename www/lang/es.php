@@ -1126,6 +1126,8 @@ return [
     'Select a property manager to assign all properties at once. Individual assignments below will be updated.' => 'Selecciona un gestor para todas las propiedades a la vez. Las asignaciones individuales de abajo se actualizarán.',
     'Select the data you want to reset. This action cannot be undone.' => 'Selecciona los datos que deseas restablecer. Esta acción no se puede deshacer.',
     'Selected assignee is invalid.' => 'El destinatario seleccionado no es válido.',
+    'Selected landlord is invalid.' => 'El propietario seleccionado no es válido.',
+    'Selected property manager is invalid.' => 'El administrador de propiedades seleccionado no es válido.',
     'Send this document to tenant by email' => 'Enviar este documento al inquilino por correo',
     'Sends anonymous system stats (version, update channel, PHP, OS, architecture, Docker vs Home Assistant) at most once per day. No users, tenants, properties, names, emails, or addresses are ever sent. You can change this later in Settings.' => 'Envía estadísticas anónimas del sistema (versión, canal, PHP, sistema, arquitectura, Docker o Home Assistant) como máximo una vez al día. Nunca se envían usuarios, inquilinos, propiedades, nombres, correos ni direcciones. Puedes cambiarlo más tarde en Ajustes.',
     'Settings → General' => 'Ajustes → General',

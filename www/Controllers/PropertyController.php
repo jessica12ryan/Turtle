@@ -187,6 +187,27 @@ class PropertyController
             $landlordId = (int)$actor['id'];
         }
 
+        $landlord = Database::fetch(
+            "SELECT id FROM users WHERE id = ? AND archived_at IS NULL AND (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) LIMIT 1",
+            [$landlordId]
+        );
+        $propertyManager = Database::fetch(
+            "SELECT id FROM users WHERE id = ? AND archived_at IS NULL AND (role = 'property_manager' OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) LIMIT 1",
+            [(int)$_POST['property_manager_id']]
+        );
+        if (!$landlord || !$propertyManager) {
+            $errors = is_array($_SESSION['_errors'] ?? null) ? $_SESSION['_errors'] : [];
+            if (!$landlord) {
+                $errors['landlord_id'][] = __('Selected landlord is invalid.');
+            }
+            if (!$propertyManager) {
+                $errors['property_manager_id'][] = __('Selected property manager is invalid.');
+            }
+            $_SESSION['_errors'] = $errors;
+            $_SESSION['_old'] = safe_old_input($_POST);
+            redirect('/properties/create');
+        }
+
         $companyId = $this->ensureLandlordCompany($landlordId);
 
         $rentAmount = !empty($_POST['rent_amount']) ? (float)$_POST['rent_amount'] : null;
@@ -378,6 +399,27 @@ class PropertyController
         $landlordId = (int)$_POST['landlord_id'];
         if ($actor && has_role($actor, 'landlord') && !is_admin_user($actor)) {
             $landlordId = (int)$actor['id'];
+        }
+
+        $landlord = Database::fetch(
+            "SELECT id FROM users WHERE id = ? AND archived_at IS NULL AND (role = 'landlord' OR FIND_IN_SET('landlord', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) LIMIT 1",
+            [$landlordId]
+        );
+        $propertyManager = Database::fetch(
+            "SELECT id FROM users WHERE id = ? AND archived_at IS NULL AND (role = 'property_manager' OR FIND_IN_SET('property_manager', REPLACE(COALESCE(secondary_roles, ''), ' ', ''))) LIMIT 1",
+            [(int)$_POST['property_manager_id']]
+        );
+        if (!$landlord || !$propertyManager) {
+            $errors = is_array($_SESSION['_errors'] ?? null) ? $_SESSION['_errors'] : [];
+            if (!$landlord) {
+                $errors['landlord_id'][] = __('Selected landlord is invalid.');
+            }
+            if (!$propertyManager) {
+                $errors['property_manager_id'][] = __('Selected property manager is invalid.');
+            }
+            $_SESSION['_errors'] = $errors;
+            $_SESSION['_old'] = safe_old_input($_POST);
+            redirect('/properties/' . $id . '/edit');
         }
 
         $companyId = $this->ensureLandlordCompany($landlordId);
