@@ -26,13 +26,20 @@ function withFlip(role: string, perm: string, grant: boolean): Record<string,str
 
 async function getAdminCsrf(adminPage: Page): Promise<string> {
   await adminPage.goto('/settings?tab=permissions');
+  if (adminPage.url().includes('/login')) {
+    await login(adminPage, adminUser.email, adminUser.password);
+    await adminPage.goto('/settings?tab=permissions');
+  }
+  await expect(adminPage.locator('input[name=\"_csrf\"]').first()).toBeVisible();
   return await adminPage.locator('input[name=\"_csrf\"]').first().inputValue();
 }
 
 async function setMode(adminPage: Page, _csrf: string, mode: 'default'|'custom') {
   const csrf = await getAdminCsrf(adminPage);
   const res = await adminPage.request.post('/settings/permissions', { form: { _csrf: csrf, permissions_mode: mode }, maxRedirects: 0 });
-  expect(res.status(), 'set mode').toBeLessThan(500);
+  const loc = res.headers()['location'] || '';
+  expect(res.status(), `set mode ${mode}`).toBeLessThan(500);
+  expect(loc, `set mode ${mode} redirected to login`).not.toContain('/login');
 }
 
 async function setCustomPerms(adminPage: Page, _csrf: string, permsByRole: Record<string, string[]>) {
@@ -48,7 +55,9 @@ async function setCustomPerms(adminPage: Page, _csrf: string, permsByRole: Recor
     data: params.toString(),
     maxRedirects: 0,
   });
+  const loc = res.headers()['location'] || '';
   expect(res.status(), 'set custom perms').toBeLessThan(500);
+  expect(loc, 'set custom perms redirected to login').not.toContain('/login');
 }
 
 async function probeAs(rolePage: Page, roleCsrf: string, probe: Probe, perm: string): Promise<{allowed:boolean; status:number; url:string}> {
