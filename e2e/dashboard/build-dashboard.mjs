@@ -241,15 +241,18 @@ function verificationStatus(v, phpunit, playwright) {
   if (!v || typeof v !== 'object') return { status: 'not_verified', detail: 'No verification mapped.' };
   if (v.type === 'phpunit') {
     const cases = (phpunit && phpunit.cases) || [];
+    const testName = v.name || v.test || '';
+    if (!testName || !v.class) {
+      return { status: 'not_run', detail: `PHPUnit mapping incomplete (class + name required): ${v.class ? v.class + '::' : ''}${testName || v.test || v.name || '(missing name)'}` };
+    }
     const want = normClass(v.class);
     const match = cases.find(c => {
-      if (c.name !== v.name) return false;
-      if (!v.class) return true;
+      if (c.name !== testName) return false;
       const gotA = normClass(c.classname);
       const gotB = normClass(c.classAttr);
       return [gotA, gotB].some(got => got && (got === want || got.endsWith('\\' + want) || want.endsWith('\\' + got)));
     });
-    if (!match) return { status: 'not_run', detail: `PHPUnit: ${v.class ? v.class + '::' : ''}${v.name}` };
+    if (!match) return { status: 'not_run', detail: `PHPUnit: ${v.class}::${testName}` };
     return { status: match.status === 'passed' ? 'passed' : match.status === 'skipped' ? 'skipped' : 'failed', detail: `PHPUnit: ${(match.classname || match.classAttr || '').replace(/\./g, '\\')}::${match.name}` };
   }
   if (v.type === 'playwright') {
@@ -274,15 +277,16 @@ function rowVerification(row, phpunit, playwright) {
 
 function notificationStats(rows, phpunit, playwright) {
   const list = Array.isArray(rows) ? rows : [];
-  let pass = 0, fail = 0, notRun = 0, notVerified = 0;
+  let pass = 0, fail = 0, mixed = 0, notRun = 0, notVerified = 0;
   for (const r of list) {
     const v = rowVerification(r, phpunit, playwright);
     if (v.status === 'passed') pass++;
     else if (v.status === 'failed') fail++;
+    else if (v.status === 'mixed') mixed++;
     else if (v.status === 'not_verified') notVerified++;
     else notRun++;
   }
-  return { total: list.length, pass, fail, notRun, notVerified };
+  return { total: list.length, pass, fail, mixed, notRun, notVerified };
 }
 
 function collectManifestWarnings(manifest) {
@@ -309,8 +313,8 @@ function collectManifestWarnings(manifest) {
         if (!v || (v.type !== 'phpunit' && v.type !== 'playwright')) {
           push(`${label}: "${row?.label || key}" has an unknown verification type.`);
         }
-        if (v?.type === 'phpunit' && !(v.test || v.name)) {
-          push(`${label}: "${row?.label || key}" has an incomplete PHPUnit verification mapping.`);
+        if (v?.type === 'phpunit' && (!(v.test || v.name) || !v.class)) {
+          push(`${label}: "${row?.label || key}" has an incomplete PHPUnit verification mapping (class and name required).`);
         }
         if (v?.type === 'playwright' && (!v.file || !v.title)) {
           push(`${label}: "${row?.label || key}" has an incomplete Playwright verification mapping.`);
@@ -889,7 +893,7 @@ const html = `<!doctype html>
     <div class="card">
       <h3>Permissions</h3>
       <div class="big"><span class="kpi-pass">${permissionsTotal.pass}</span> / ${permissionsTotal.total}</div>
-      <div class="small">${permissionsTotal.fail} failed · ${permissionsTotal.notRun} not run · ${permissionsTotal.notVerified} not verified</div>
+      <div class="small">${permissionsTotal.fail} failed · ${permissionsTotal.mixed} partial · ${permissionsTotal.notRun} not run · ${permissionsTotal.notVerified} not verified</div>
     </div>
     <div class="card">
       <h3>Default permissions</h3>
@@ -904,12 +908,12 @@ const html = `<!doctype html>
     <div class="card">
       <h3>In-app notifications</h3>
       <div class="big"><span class="kpi-pass">${inAppNotifStats.pass}</span> / ${inAppNotifStats.total}</div>
-      <div class="small">${inAppNotifStats.fail} failed · ${inAppNotifStats.notRun} not run · ${inAppNotifStats.notVerified} not verified</div>
+      <div class="small">${inAppNotifStats.fail} failed · ${inAppNotifStats.mixed} partial · ${inAppNotifStats.notRun} not run · ${inAppNotifStats.notVerified} not verified</div>
     </div>
     <div class="card">
       <h3>Email notifications</h3>
       <div class="big"><span class="kpi-pass">${emailNotifStats.pass}</span> / ${emailNotifStats.total}</div>
-      <div class="small">${emailNotifStats.fail} failed · ${emailNotifStats.notRun} not run · ${emailNotifStats.notVerified} not verified</div>
+      <div class="small">${emailNotifStats.fail} failed · ${emailNotifStats.mixed} partial · ${emailNotifStats.notRun} not run · ${emailNotifStats.notVerified} not verified</div>
     </div>
   </div>
 

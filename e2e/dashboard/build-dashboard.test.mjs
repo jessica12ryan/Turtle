@@ -50,3 +50,58 @@ test('builds dashboard for minimal valid inputs', () => {
   assert.ok(fs.existsSync(path.join(out, 'history.json')));
   assert.ok(fs.existsSync(path.join(out, '.nojekyll')));
 });
+
+test('phpunit mapping requires class (no name-only match)', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-dashboard-'));
+  const manifest = path.join(tmp, 'manifest.json');
+  const playwright = path.join(tmp, 'results.json');
+  const junit = path.join(tmp, 'junit.xml');
+  const out = path.join(tmp, 'out');
+  writeJson(manifest, {
+    title: 't',
+    areas: [],
+    personas: [],
+    notifications: { inApp: [{
+      event: 'ticket_created', label: 'Ticket created',
+      verifications: [{ type: 'phpunit', name: 'testSameName' }] // missing class
+    }], email: [] },
+    permissions: {}
+  });
+  writeJson(playwright, { suites: [], stats: { expected: 0, unexpected: 0, skipped: 0, duration: 0 } });
+  fs.writeFileSync(junit, `<?xml version="1.0"?><testsuites><testsuite name="Tests"><testcase classname="Tests\\Unit\\OtherTest" name="testSameName"/></testsuite></testsuites>`);
+  const r = run(['--manifest', manifest, '--playwright', playwright, '--phpunit-junit', junit, '--out', out], root);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.match(html, /class \+ name required/);
+  assert.match(html, /0 failed · 0 partial · 1 not run · 0 not verified/);
+  assert.doesNotMatch(html, /PHPUnit: Tests\\Unit\\OtherTest::testSameName/);
+});
+
+test('mixed verification status is counted as partial, not not-run', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-dashboard-'));
+  const manifest = path.join(tmp, 'manifest.json');
+  const playwright = path.join(tmp, 'results.json');
+  const out = path.join(tmp, 'out');
+  writeJson(manifest, {
+    title: 't',
+    areas: [],
+    personas: [],
+    notifications: { inApp: [{
+      event: 'ticket_created', label: 'Ticket created',
+      verifications: [
+        { type: 'playwright', file: 'a.spec.ts', title: 'passes' },
+        { type: 'playwright', file: 'a.spec.ts', title: 'missing' }
+      ]
+    }], email: [] },
+    permissions: {}
+  });
+  writeJson(playwright, {
+    suites: [{ title: '', file: 'a.spec.ts', specs: [{ title: 'passes', file: 'a.spec.ts', tests: [{ status: 'expected', projectName: 'chromium', results: [{ status: 'passed', duration: 1 }] }] }] }],
+    stats: { expected: 1, unexpected: 0, skipped: 0, duration: 1 }
+  });
+  const r = run(['--manifest', manifest, '--playwright', playwright, '--out', out], root);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.match(html, /0 failed · 1 partial · 0 not run · 0 not verified/);
+  assert.match(html, />PARTIAL</);
+});
