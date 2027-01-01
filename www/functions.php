@@ -2504,20 +2504,22 @@ function shouldNotifyInApp(string $event, string $role): bool
  *
  * @param array<string, mixed> $recipient
  */
-function notifyInAppResolved(array $recipient, string $event, string $data, ?string $type = null): void
+function notifyInAppResolved(array $recipient, string $event, string $data, ?string $type = null): bool
 {
     try {
-        $userId = $recipient['id'];
+        $userId = (int)($recipient['id'] ?? 0);
         if ($userId <= 0) {
-            return;
+            return false;
         }
         \App\Core\Database::execute(
             "INSERT INTO notifications (user_id, type, data, created_at) VALUES (?, ?, ?, NOW())",
             [$userId, $type ?? $event, $data]
         );
         log_activity('notifications.sent', "In-app notification '{$event}' sent to user #{$userId}");
+        return true;
     } catch (\Throwable $e) {
         \App\Core\Logger::error('In-app notification failed: ' . $e->getMessage());
+        return false;
     }
 }
 

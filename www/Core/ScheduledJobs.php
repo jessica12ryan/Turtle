@@ -184,7 +184,18 @@ final class ScheduledJobs
                         $inserted = 0;
                     }
                     if ($inserted > 0) {
-                        notifyInAppResolved($recipient, $event, $dataText, $event);
+                        $sent = notifyInAppResolved($recipient, $event, $dataText, $event);
+                        if (!$sent) {
+                            try {
+                                Database::execute(
+                                    "DELETE FROM preventive_maintenance_notification_log
+                                     WHERE pm_item_id = ? AND user_id = ? AND channel = 'inapp' AND reminder_offset_days = ? AND due_date = ?",
+                                    [$pmId, $uid, $daysUntil, $dueDate]
+                                );
+                            } catch (\Throwable $e) {
+                                // Keep dedupe row if cleanup fails; better to risk skip than duplicate.
+                            }
+                        }
                     }
                 }
 
@@ -214,7 +225,7 @@ final class ScheduledJobs
                             'when' => $whenText,
                             'date' => $dueDate,
                         ]);
-                        Mailer::sendTemplate(
+                        $sent = Mailer::sendTemplate(
                             $email,
                             $subject,
                             __('Hello :name,', ['name' => (string)$recipient['name']]),
@@ -222,6 +233,17 @@ final class ScheduledJobs
                             site_url() . '/preventive-maintenance/' . $pmId,
                             __('View Preventive Maintenance')
                         );
+                        if (!$sent) {
+                            try {
+                                Database::execute(
+                                    "DELETE FROM preventive_maintenance_notification_log
+                                     WHERE pm_item_id = ? AND user_id = ? AND channel = 'email' AND reminder_offset_days = ? AND due_date = ?",
+                                    [$pmId, $uid, $daysUntil, $dueDate]
+                                );
+                            } catch (\Throwable $e) {
+                                // Keep dedupe row if cleanup fails; better to risk skip than duplicate.
+                            }
+                        }
                     }
                 }
             }
