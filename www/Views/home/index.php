@@ -23,10 +23,6 @@
                 <?php if (!empty($rebuildRequested)): ?>
                     <p class="text-sm text-red-700 dark:text-red-300 mt-2"><?= __('A rebuild was requested automatically. If a host rebuild watcher is installed, it will run shortly.') ?></p>
                 <?php endif; ?>
-                <p class="text-sm text-red-700 dark:text-red-300 mt-2"><?= __('Manual command (run on the host, in the Turtle directory):') ?></p>
-                <pre class="mt-1 text-xs bg-red-100 dark:bg-red-950/40 text-red-900 dark:text-red-100 rounded px-3 py-2 overflow-x-auto">docker compose up -d --build app</pre>
-                <p class="text-sm text-red-700 dark:text-red-300 mt-2"><?= __('Optional one-time setup for automatic rebuilds (run on the host):') ?></p>
-                <pre class="mt-1 text-xs bg-red-100 dark:bg-red-950/40 text-red-900 dark:text-red-100 rounded px-3 py-2 overflow-x-auto">./scripts/install-rebuild-watcher.sh</pre>
             </div>
         </div>
     </div>
