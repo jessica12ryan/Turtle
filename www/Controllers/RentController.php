@@ -134,6 +134,14 @@ class RentController
              ORDER BY p.payment_date DESC",
             $paymentParams
         );
+        $lastRentPayment = null;
+        foreach ($payments as $p) {
+            if (!empty($p['archived_at']) || !empty($p['is_security_deposit'])) {
+                continue;
+            }
+            $lastRentPayment = $p;
+            break;
+        }
 
         $status = RentLedger::status($propertyId, $property);
         $periods = RentLedger::periods($propertyId, $property);
@@ -200,6 +208,7 @@ class RentController
             'property',
             'tenants',
             'payments',
+            'lastRentPayment',
             'status',
             'periods',
             'dueDay',

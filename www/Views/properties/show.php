@@ -78,7 +78,7 @@ foreach ($photos as $ph) { if ($ph['is_main']) { $hasMainPhoto = true; $mainPhot
     </div>
     <div class="p-6">
         <?php
-        $lastPayment = $payments[0] ?? null;
+        $lastPayment = $lastRentPayment ?? null;
         $currentStart = (string)($status['start'] ?? \App\Core\RentPeriod::forDate(date('Y-m-d'), $dueDay));
         $nextDuePeriod = null;
         $foundCurrent = false;

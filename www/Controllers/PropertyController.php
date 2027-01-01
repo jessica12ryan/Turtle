@@ -263,6 +263,14 @@ class PropertyController
              ORDER BY p.payment_date DESC",
             [$id]
         );
+        $lastRentPayment = null;
+        foreach ($payments as $p) {
+            if (!empty($p['archived_at']) || !empty($p['is_security_deposit'])) {
+                continue;
+            }
+            $lastRentPayment = $p;
+            break;
+        }
 
         // Extract main tenant's lease type for Property Details display
         $mainTenantLeaseType = null;
@@ -299,7 +307,7 @@ class PropertyController
         $canViewDocuments = can('leases.access');
         $roles = effective_roles($user);
         $isMaintenanceOnly = in_array('maintenance', $roles, true) && count($roles) === 1;
-        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant', 'canManageProperty', 'canViewDocuments', 'isMaintenanceOnly', 'user'));
+        $view->render('properties/show', compact('property', 'tenants', 'leases', 'tickets', 'photos', 'payments', 'lastRentPayment', 'status', 'periods', 'dueDay', 'defaultPeriod', 'mainTenantId', 'mainTenantLeaseType', 'hasActiveTenant', 'canManageProperty', 'canViewDocuments', 'isMaintenanceOnly', 'user'));
     }
 
     public function edit(int $id): void

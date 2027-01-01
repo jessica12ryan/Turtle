@@ -91,7 +91,13 @@ class HomeController
             foreach ($tenantProperties as $tp) {
                 $periodStatus = RentLedger::status((int) $tp['id'], $tp);
                 $lastPayment = Database::fetch(
-                    "SELECT payment_date, amount FROM payments WHERE property_tenant_id = ? ORDER BY payment_date DESC LIMIT 1",
+                    "SELECT payment_date, amount
+                     FROM payments
+                     WHERE property_tenant_id = ?
+                       AND archived_at IS NULL
+                       AND is_security_deposit = 0
+                     ORDER BY payment_date DESC, id DESC
+                     LIMIT 1",
                     [$tp['property_tenant_id']]
                 );
                 $tp['paid_amount'] = $periodStatus['paid_amount'];

@@ -7,7 +7,7 @@
 </div>
 
 <?php
-$lastPayment = $payments[0] ?? null;
+$lastPayment = $lastRentPayment ?? null;
 $currentStart = (string)($status['start'] ?? \App\Core\RentPeriod::forDate(date('Y-m-d'), $dueDay));
 $nextDuePeriod = null;
 $foundCurrent = false;
