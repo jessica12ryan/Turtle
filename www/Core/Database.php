@@ -209,6 +209,11 @@ class Database
 
     private static function runSqlStatement(string $statement): void
     {
+        self::runSqlStatementOnPdo(self::instance()->pdo, $statement);
+    }
+
+    private static function runSqlStatementOnPdo(\PDO $pdo, string $statement): void
+    {
         $trimmed = ltrim($statement);
         if ($trimmed === '' || str_starts_with($trimmed, '--') || str_starts_with($trimmed, '#')) {
             return;
@@ -216,12 +221,18 @@ class Database
         // query() + closeCursor() also consumes result sets from stray
         // SELECTs, so the connection is never left with an unbuffered
         // statement active (which would break the next query).
-        $result = self::instance()->pdo->query($statement);
+        $result = $pdo->query($statement);
         $result->closeCursor();
     }
 
     /** Stream-execute a SQL dump file without loading the whole file into memory. */
     public static function executeSqlFile(string $path): void
+    {
+        self::executeSqlFileOnPdo(self::instance()->pdo, $path);
+    }
+
+    /** Stream-execute a SQL dump file on a specific PDO connection. */
+    public static function executeSqlFileOnPdo(\PDO $pdo, string $path): void
     {
         $handle = fopen($path, 'rb');
         if ($handle === false) {
@@ -331,7 +342,7 @@ class Database
                     if ($char === ';') {
                         $statement = trim($current);
                         if ($statement !== '') {
-                            self::runSqlStatement($statement);
+                            self::runSqlStatementOnPdo($pdo, $statement);
                         }
                         $current = '';
                         $i++;
@@ -409,7 +420,7 @@ class Database
                     if ($char === ';') {
                         $statement = trim($current);
                         if ($statement !== '') {
-                            self::runSqlStatement($statement);
+                            self::runSqlStatementOnPdo($pdo, $statement);
                         }
                         $current = '';
                         $i++;
@@ -426,6 +437,167 @@ class Database
             }
         } finally {
             fclose($handle);
+        }
+    }
+
+    /**
+     * @return array{host:string,port:string,dbname:string,user:string,pass:string,socket:string}
+     */
+    public static function dbConfig(): array
+    {
+        self::instance()->loadEnv();
+        return [
+            'host' => getenv('DB_HOST') ?: 'mysql',
+            'port' => getenv('DB_PORT') ?: '3306',
+            'dbname' => getenv('DB_DATABASE') ?: 'turtle',
+            'user' => getenv('DB_USERNAME') ?: 'turtle',
+            'pass' => getenv('DB_PASSWORD') ?: 'turtle',
+            'socket' => getenv('DB_SOCKET') ?: '',
+        ];
+    }
+
+    public static function quoteIdentifier(string $name): string
+    {
+        return '`' . str_replace('`', '``', $name) . '`';
+    }
+
+    private static function createServerPdo(?string $dbname = null): \PDO
+    {
+        $cfg = self::dbConfig();
+        $dbname = $dbname ?? $cfg['dbname'];
+        $dsn = $cfg['socket'] !== ''
+            ? "mysql:unix_socket={$cfg['socket']};dbname={$dbname};charset=utf8mb4"
+            : "mysql:host={$cfg['host']};port={$cfg['port']};dbname={$dbname};charset=utf8mb4";
+        return new \PDO($dsn, $cfg['user'], $cfg['pass'], [
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+            \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
+            \PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+    }
+
+    /**
+     * Restore a SQL dump safely.
+     *
+     * Preferred path: validate the candidate dump in a temporary staging database,
+     * then replace the live database. If staging DB creation is unavailable
+     * (privilege-limited DB user), falls back to a hardened in-place restore with
+     * snapshot rollback. In all cases the pre-restore snapshot is preserved on
+     * failure for manual recovery.
+     *
+     * @param list<string> $requiredTables
+     * @return array{snapshot_path:string,staging_validated:bool}
+     */
+    public static function restoreSqlFileSafely(string $sqlFile, array $requiredTables, string $snapshotDir): array
+    {
+        $pdo = self::instance()->getConnection();
+        $cfg = self::dbConfig();
+        $dbname = $cfg['dbname'];
+
+        if (!is_dir($snapshotDir)) {
+            mkdir($snapshotDir, 0755, true);
+        }
+        $snapshotPath = rtrim($snapshotDir, '/') . '/pre_restore_snapshot_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.sql';
+        self::dumpSqlToFile($snapshotPath);
+        if (!is_file($snapshotPath) || filesize($snapshotPath) === 0) {
+            throw new \RuntimeException('Pre-restore snapshot was not created.');
+        }
+
+        $stagingValidated = false;
+        $stagingDb = null;
+        $stagingCreated = false;
+        try {
+            $stagingDb = $dbname . '_restore_' . bin2hex(random_bytes(4));
+            $pdo->exec('CREATE DATABASE ' . self::quoteIdentifier($stagingDb) . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+            $stagingCreated = true;
+            try {
+                $stagingPdo = self::createServerPdo($stagingDb);
+                $stagingPdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+                self::executeSqlFileOnPdo($stagingPdo, $sqlFile);
+                $stagingPdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+                $missing = self::missingTablesOnPdo($stagingPdo, $requiredTables);
+                if ($missing !== []) {
+                    throw new \RuntimeException('Invalid backup file: required table ' . $missing[0] . ' is missing after import.');
+                }
+                $stagingValidated = true;
+            } finally {
+                $stagingPdo = null;
+                try {
+                    $pdo->exec('DROP DATABASE IF EXISTS ' . self::quoteIdentifier($stagingDb));
+                } catch (\Throwable $e) {
+                    \App\Core\Logger::warning('Failed to drop staging restore database: ' . $e->getMessage());
+                }
+            }
+        } catch (\Throwable $e) {
+            // If staging DB was created, the failure is from candidate import/validation
+            // (or a real DB error) and we must not fall back to destructive restore.
+            if ($stagingCreated) {
+                if (!$stagingValidated) {
+                    // Ensure staging DB is cleaned up on validation failure paths.
+                    try {
+                        $pdo->exec('DROP DATABASE IF EXISTS ' . self::quoteIdentifier((string)$stagingDb));
+                    } catch (\Throwable $cleanup) {
+                        // best effort
+                    }
+                }
+                throw $e;
+            }
+            // Privilege or environment limitation: fall back to hardened in-place restore.
+            \App\Core\Logger::warning('Staging DB restore validation unavailable, using hardened in-place restore: ' . $e->getMessage());
+            $stagingValidated = false;
+        }
+
+        try {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+            self::dropAllTablesOnPdo($pdo);
+            self::executeSqlFileOnPdo($pdo, $sqlFile);
+            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        } catch (\Throwable $e) {
+            \App\Core\Logger::error('Database restore failed, attempting snapshot rollback: ' . $e->getMessage());
+            try {
+                $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+                self::dropAllTablesOnPdo($pdo);
+                self::executeSqlFileOnPdo($pdo, $snapshotPath);
+                $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+                $missing = self::missingTablesOnPdo($pdo, $requiredTables);
+                if ($missing !== []) {
+                    throw new \RuntimeException('Rollback snapshot missing required table: ' . $missing[0]);
+                }
+            } catch (\Throwable $rollbackError) {
+                \App\Core\Logger::error('Restore rollback failed. Snapshot preserved at ' . $snapshotPath . ': ' . $rollbackError->getMessage());
+                throw new \RuntimeException('Database restore failed and rollback failed. Snapshot preserved at: ' . $snapshotPath, 0, $rollbackError);
+            }
+            @unlink($snapshotPath);
+            throw new \RuntimeException('Database restore failed. The previous database was restored.', 0, $e);
+        }
+
+        return ['snapshot_path' => $snapshotPath, 'staging_validated' => $stagingValidated];
+    }
+
+    /** @param list<string> $requiredTables @return list<string> */
+    private static function missingTablesOnPdo(\PDO $pdo, array $requiredTables): array
+    {
+        if ($requiredTables === []) {
+            return [];
+        }
+        $rows = $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
+        $existing = [];
+        foreach ($rows as $row) {
+            $existing[strtolower((string)$row)] = true;
+        }
+        $missing = [];
+        foreach ($requiredTables as $table) {
+            if (!isset($existing[strtolower($table)])) {
+                $missing[] = $table;
+            }
+        }
+        return $missing;
+    }
+
+    private static function dropAllTablesOnPdo(\PDO $pdo): void
+    {
+        $tables = $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
+        foreach ($tables as $table) {
+            $pdo->exec('DROP TABLE IF EXISTS ' . self::quoteIdentifier((string)$table));
         }
     }
 

@@ -419,48 +419,29 @@ class SetupController
             redirect('/setup');
         }
 
-        $db = Database::instance()->getConnection();
-        $snapshotFile = $dataDir . uniqid('restore_snapshot_') . '.sql';
         try {
-            \App\Core\Database::dumpSqlToFile($snapshotFile);
+            $restoreResult = \App\Core\Database::restoreSqlFileSafely($sqlFile, $requiredTables, $dataDir);
         } catch (\Throwable $e) {
+            $message = $e->getMessage();
             @unlink($sqlFile);
-            @unlink($snapshotFile);
             $zip->close();
             unlink($destPath);
-            \App\Core\Logger::error('Setup restore snapshot failed: ' . $e->getMessage());
-            flash('error', __('Could not prepare backup restore.'));
-            redirect('/setup');
-        }
-        try {
-            $db->exec("SET FOREIGN_KEY_CHECKS = 0");
-            $tables = $db->query("SHOW TABLES")->fetchAll(\PDO::FETCH_COLUMN);
-            foreach ($tables as $table) {
-                $db->exec("DROP TABLE IF EXISTS `$table`");
+            if (str_contains($message, 'The previous database was restored.')) {
+                flash('error', __('Database restore failed. The previous database was restored; check the error logs for details.'));
+                redirect('/setup');
             }
-
-            // Quote-aware streaming; abort on the first failing statement.
-            \App\Core\Database::executeSqlFile($sqlFile);
-            $db->exec("SET FOREIGN_KEY_CHECKS = 1");
-        } catch (\Throwable $e) {
-            \App\Core\Logger::error('Setup restore error, replaying snapshot: ' . $e->getMessage());
-            try {
-                $db->exec("SET FOREIGN_KEY_CHECKS = 0");
-                \App\Core\Database::executeSqlFile($snapshotFile);
-                $db->exec("SET FOREIGN_KEY_CHECKS = 1");
-            } catch (\Throwable $rollbackError) {
-                \App\Core\Logger::error('Setup restore rollback failed: ' . $rollbackError->getMessage());
+            if (str_contains($message, 'Snapshot preserved at:')) {
+                $snapshotPath = trim((string)substr($message, (int)strpos($message, 'Snapshot preserved at:') + strlen('Snapshot preserved at:')));
+                flash('error', __('Database restore failed and rollback failed. A recovery snapshot was preserved at: :path', [':path' => $snapshotPath]));
+                redirect('/setup');
             }
-            @unlink($sqlFile);
-            @unlink($snapshotFile);
-            $zip->close();
-            unlink($destPath);
-            flash('error', __('Database restore failed. The previous database was restored; check the error logs for details.'));
+            \App\Core\Logger::error('Setup restore error: ' . $message);
+            flash('error', __('Database restore failed. Check the error logs for details.'));
             redirect('/setup');
         }
 
         @unlink($sqlFile);
-        @unlink($snapshotFile);
+        @unlink($restoreResult['snapshot_path']);
         $zip->close();
         unlink($destPath);
         // Older archives restore older schemas; migrate them to the current one.

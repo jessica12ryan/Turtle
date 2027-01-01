@@ -2529,8 +2529,6 @@ class SettingsController
             redirect('/settings?tab=backup');
         }
 
-        $db = \App\Core\Database::instance()->getConnection();
-
         // Pre-flight: a truncated or foreign dump must never reach DROP TABLE.
         $requiredTables = ['settings', 'users', 'properties', 'payments'];
         $missingTables = self::missingRestoreTables($sqlFile, $requiredTables);
@@ -2540,45 +2538,32 @@ class SettingsController
             redirect('/settings?tab=backup');
         }
 
-        // Snapshot the live database first. DDL implicitly commits in MySQL,
-        // so a transaction cannot protect us — replaying this dump can.
-        $snapshotFile = "{$tmpDir}/pre_restore_snapshot.sql";
+        $snapshotDir = base_path('storage/app/backups');
         try {
-            \App\Core\Database::dumpSqlToFile($snapshotFile);
+            $restoreResult = \App\Core\Database::restoreSqlFileSafely($sqlFile, $requiredTables, $snapshotDir);
         } catch (\Throwable $e) {
-            self::rrmdir($tmpDir);
-            \App\Core\Logger::error('Restore snapshot failed: ' . $e->getMessage());
-            flash('error', __('Could not prepare backup restore.'));
-            redirect('/settings?tab=backup');
-        }
-
-        try {
-            $db->exec("SET FOREIGN_KEY_CHECKS = 0");
-
-            $existingTables = $db->query("SHOW TABLES")->fetchAll(\PDO::FETCH_COLUMN);
-            foreach ($existingTables as $table) {
-                $db->exec("DROP TABLE IF EXISTS `{$table}`");
+            $message = $e->getMessage();
+            if (str_contains($message, 'The previous database was restored.')) {
+                self::rrmdir($tmpDir);
+                flash('error', __('Database restore failed. The previous database was restored; check the error logs for details.'));
+                redirect('/settings?tab=backup');
             }
-
-            \App\Core\Database::executeSqlFile($sqlFile);
-            $db->exec("SET FOREIGN_KEY_CHECKS = 1");
-        } catch (\Throwable $e) {
-            \App\Core\Logger::error('Database restore failed, replaying snapshot: ' . $e->getMessage());
-            try {
-                $db->exec("SET FOREIGN_KEY_CHECKS = 0");
-                \App\Core\Database::executeSqlFile($snapshotFile);
-                $db->exec("SET FOREIGN_KEY_CHECKS = 1");
-            } catch (\Throwable $rollbackError) {
-                \App\Core\Logger::error('Restore rollback also failed: ' . $rollbackError->getMessage());
+            if (str_contains($message, 'Snapshot preserved at:')) {
+                self::rrmdir($tmpDir);
+                $snapshotPath = trim((string)substr($message, (int)strpos($message, 'Snapshot preserved at:') + strlen('Snapshot preserved at:')));
+                flash('error', __('Database restore failed and rollback failed. A recovery snapshot was preserved at: :path', [':path' => $snapshotPath]));
+                redirect('/settings?tab=backup');
             }
             self::rrmdir($tmpDir);
-            flash('error', __('Database restore failed. The previous database was restored; check the error logs for details.'));
+            \App\Core\Logger::error('Database restore failed: ' . $message);
+            flash('error', __('Database restore failed. Check the error logs for details.'));
             redirect('/settings?tab=backup');
         }
 
         // An older backup restores its old schema verbatim; upgrade it in
         // place so the current code can read every table and column.
         run_database_migrations();
+        @unlink($restoreResult['snapshot_path']);
 
         // Never overwrite .env from an uploaded archive. Exported backups do
         // not contain it, so its presence means the archive was crafted; a
@@ -2593,6 +2578,29 @@ class SettingsController
             'uploads/application_photos' => 'storage/uploads/application_photos',
             'uploads/ticket_files' => 'storage/uploads/ticket_files',
         ];
+        $uploadPolicies = [
+            'www/assets/uploads/logo' => [
+                'exts' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+                'mimes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+            ],
+            'storage/uploads/property_photos' => [
+                'exts' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'],
+                'mimes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'],
+            ],
+            'storage/uploads/application_photos' => [
+                'exts' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'pdf'],
+                'mimes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence', 'application/pdf'],
+            ],
+            'storage/uploads/leases' => [
+                'exts' => ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'],
+                'mimes' => ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'],
+            ],
+            'storage/uploads/ticket_files' => [
+                'exts' => ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'txt', 'heic', 'heif'],
+                'mimes' => ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'],
+            ],
+        ];
+        $skippedUploads = 0;
 
         foreach ($uploadMappings as $srcRel => $destRel) {
             $srcDir = "{$tmpDir}/{$srcRel}";
@@ -2616,26 +2624,23 @@ class SettingsController
                 $relativePath = substr($file->getPathname(), strlen($srcDir) + 1);
                 $relativePath = str_replace('\\', '/', $relativePath);
                 if (!backup_restore_target_is_safe($destBase, $relativePath)) {
+                    $skippedUploads++;
+                    \App\Core\Logger::warning('Restore skipped upload (unsafe path): ' . $destRel . '/' . $relativePath);
                     continue;
                 }
 
                 $ext = strtolower(pathinfo($relativePath, PATHINFO_EXTENSION));
-                $isLogo = $destRel === 'www/assets/uploads/logo';
-                if ($isLogo) {
-                    $allowedLogoExts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-                    if (!in_array($ext, $allowedLogoExts, true)) {
-                        continue;
-                    }
-                    $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($file->getPathname())));
-                    $allowedLogoMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-                    if (!in_array($mime, $allowedLogoMimes, true)) {
-                        continue;
-                    }
-                } else {
-                    $blockedExts = ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'phps', 'pht', 'shtml', 'cgi', 'pl', 'py', 'sh', 'bash', 'exe'];
-                    if (in_array($ext, $blockedExts, true)) {
-                        continue;
-                    }
+                $policy = $uploadPolicies[$destRel];
+                if (!in_array($ext, $policy['exts'], true)) {
+                    $skippedUploads++;
+                    \App\Core\Logger::warning('Restore skipped upload (disallowed extension): ' . $destRel . '/' . $relativePath);
+                    continue;
+                }
+                $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($file->getPathname())));
+                if (!in_array($mime, $policy['mimes'], true)) {
+                    $skippedUploads++;
+                    \App\Core\Logger::warning('Restore skipped upload (disallowed MIME): ' . $destRel . '/' . $relativePath . ' [' . $mime . ']');
+                    continue;
                 }
 
                 $target = $destBase . '/' . $relativePath;
@@ -2643,34 +2648,45 @@ class SettingsController
                 $destBaseReal = realpath($destBase);
                 $targetDirReal = realpath($targetDir);
                 if ($destBaseReal === false) {
+                    $skippedUploads++;
                     continue;
                 }
                 if ($targetDirReal === false) {
                     if (!mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+                        $skippedUploads++;
                         continue;
                     }
                     $targetDirReal = realpath($targetDir);
                 }
                 if ($targetDirReal === false) {
+                    $skippedUploads++;
                     continue;
                 }
                 $destBaseReal = rtrim($destBaseReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
                 $targetDirReal = rtrim($targetDirReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
                 if (!str_starts_with($targetDirReal, $destBaseReal)) {
+                    $skippedUploads++;
                     continue;
                 }
 
-                copy($file->getPathname(), $targetDirReal . basename($target));
+                if (!copy($file->getPathname(), $targetDirReal . basename($target))) {
+                    $skippedUploads++;
+                    \App\Core\Logger::warning('Restore failed to copy upload: ' . $destRel . '/' . $relativePath);
+                }
             }
         }
 
         // Clean up temp directory
         self::rrmdir($tmpDir);
 
-        log_activity('settings.restore_completed', 'Full backup restored');
+        log_activity('settings.restore_completed', 'Full backup restored' . ($skippedUploads > 0 ? " ({$skippedUploads} upload(s) skipped)" : ''));
 
         // Log the user out and redirect to login — everything changed
-        flash('success', __('Backup restored successfully. Please log in with your restored admin account.'));
+        if ($skippedUploads > 0) {
+            flash('success', __('Backup restored, but :count upload file(s) were skipped due to invalid type or path. Please log in with your restored admin account.', [':count' => (string)$skippedUploads]));
+        } else {
+            flash('success', __('Backup restored successfully. Please log in with your restored admin account.'));
+        }
         $auth = \App\Core\Auth::instance();
         if ($auth->check()) {
             $auth->logout();
