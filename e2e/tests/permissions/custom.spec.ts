@@ -339,6 +339,35 @@ async function resolveProbe(adminPage: Page, probe: Probe, roleKey: string, perm
     }
   }
 
+  if (perm === 'dnr.edit' || perm === 'dnr.delete' || perm === 'dnr.view_id' || perm === 'dnr.view_comments') {
+    const csrf = await getAdminCsrf(adminPage);
+    const name = `Perm Probe ${roleKey} ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    await adminPage.request.post('/do-not-rent', {
+      multipart: {
+        _csrf: csrf,
+        name,
+        comment: 'probe',
+        id_file: {
+          name: 'id.png',
+          mimeType: 'image/png',
+          buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
+        },
+      },
+      maxRedirects: 0,
+    });
+    const list = await adminPage.request.get('/do-not-rent');
+    const body = await list.text();
+    const ids = [...body.matchAll(/\/do-not-rent\/(\d+)\/edit/g)].map(m => parseInt(m[1], 10));
+    const id = ids.length ? String(Math.max(...ids)) : null;
+    if (id) {
+      if (perm === 'dnr.edit') return { ...probe, path: `/do-not-rent/${id}/edit` };
+      if (perm === 'dnr.delete') return { ...probe, path: `/do-not-rent/${id}/delete` };
+      if (perm === 'dnr.view_id') return { ...probe, path: `/do-not-rent/${id}/download` };
+      if (perm === 'dnr.view_comments') return { ...probe, path: `/do-not-rent/${id}/comment` };
+    }
+    return probe;
+  }
+
   if (perm === 'tenants.restore' || perm === 'tenants.edit' || perm === 'tenants.access') {
     // Use a real tenant record (id 1 is admin in seeded env) so access checks can evaluate.
     const list = await adminPage.request.get('/tenants');
