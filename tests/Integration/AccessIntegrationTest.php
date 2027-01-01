@@ -84,16 +84,25 @@ final class AccessIntegrationTest extends IntegrationTestCase
         self::assertFalse(Access::ticket(999_999, ['id' => $f['landlord'], 'role' => 'landlord']));
     }
 
-    public function testAvatarAccessAllowsAuthenticatedUsersButNotArchivedTargets(): void
+    public function testAvatarAccessAllowsSelfAndMessengerVisibleUsersOnly(): void
     {
         $f = $this->fixture();
         $crossCompany = $this->insertUser('other@access.test', 'landlord');
 
+        // Messenger-visible relationships (tenant <-> landlord/manager on same property).
         self::assertTrue(Access::avatar($f['tenant'], ['id' => $f['landlord'], 'role' => 'landlord']));
-        self::assertTrue(Access::avatar($crossCompany, ['id' => $f['landlord'], 'role' => 'landlord']));
         self::assertTrue(Access::avatar($f['landlord'], ['id' => $f['tenant'], 'role' => 'tenant']));
-        self::assertFalse(Access::avatar($f['tenant'], null));
+        self::assertTrue(Access::avatar($f['manager'], ['id' => $f['tenant'], 'role' => 'tenant']));
 
+        // Self avatar is allowed.
+        self::assertTrue(Access::avatar($f['tenant'], ['id' => $f['tenant'], 'role' => 'tenant']));
+
+        // Unrelated authenticated users cannot view each other's avatars.
+        self::assertFalse(Access::avatar($crossCompany, ['id' => $f['landlord'], 'role' => 'landlord']));
+        self::assertFalse(Access::avatar($f['outsider'], ['id' => $f['tenant'], 'role' => 'tenant']));
+
+        // Unauthenticated and archived targets are denied.
+        self::assertFalse(Access::avatar($f['tenant'], null));
         Database::execute('UPDATE users SET archived_at = NOW() WHERE id = ?', [$crossCompany]);
         self::assertFalse(Access::avatar($crossCompany, ['id' => $f['landlord'], 'role' => 'landlord']));
     }

@@ -36,7 +36,7 @@ class Access
     public static function avatar(int $userId, ?array $actor = null): bool
     {
         $target = Database::fetch(
-            "SELECT id, archived_at FROM users WHERE id = ?",
+            "SELECT id, role, secondary_roles, archived_at FROM users WHERE id = ?",
             [$userId]
         );
         if (!$target || $target['archived_at'] !== null) {
@@ -44,7 +44,17 @@ class Access
         }
 
         $actor = self::user($actor);
-        return $actor !== null;
+        if (!$actor) {
+            return false;
+        }
+
+        $actorId = (int)($actor['id'] ?? 0);
+        $targetId = (int)($target['id'] ?? 0);
+        if ($actorId > 0 && $actorId === $targetId) {
+            return true;
+        }
+
+        return self::canMessage($target, $actor) || self::canMessage($actor, $target);
     }
 
     /** Tenant ids on properties currently managed by the given property manager. */
