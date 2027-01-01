@@ -31,7 +31,7 @@ class CalendarController
              FROM property_tenant pt
              JOIN users u ON u.id = pt.tenant_id
              JOIN properties p ON p.id = pt.property_id
-             WHERE pt.lease_start IS NOT NULL AND u.archived_at IS NULL AND p.id IN ({$accessibleIdList})"
+             WHERE pt.lease_start IS NOT NULL AND u.archived_at IS NULL AND pt.moved_out_at IS NULL AND p.id IN ({$accessibleIdList})"
         );
         foreach ($moveIns as $m) {
             $events[] = [
@@ -50,7 +50,7 @@ class CalendarController
              FROM property_tenant pt
              JOIN users u ON u.id = pt.tenant_id
              JOIN properties p ON p.id = pt.property_id
-             WHERE pt.move_out_date IS NOT NULL AND pt.moved_out_at IS NULL AND p.id IN ({$accessibleIdList})"
+             WHERE pt.move_out_date IS NOT NULL AND pt.moved_out_at IS NULL AND u.archived_at IS NULL AND p.id IN ({$accessibleIdList})"
         );
         foreach ($moveOuts as $m) {
             $events[] = [
@@ -69,7 +69,7 @@ class CalendarController
              FROM property_tenant pt
              JOIN users u ON u.id = pt.tenant_id
              JOIN properties p ON p.id = pt.property_id
-             WHERE pt.lease_end IS NOT NULL AND u.archived_at IS NULL AND p.id IN ({$accessibleIdList})"
+             WHERE pt.lease_end IS NOT NULL AND u.archived_at IS NULL AND pt.moved_out_at IS NULL AND p.id IN ({$accessibleIdList})"
         );
         foreach ($leaseEnds as $l) {
             $events[] = [
