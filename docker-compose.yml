@@ -34,8 +34,11 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
-      retries: 10
+      # -h 127.0.0.1 forces TCP: a socket ping can succeed during MySQL init
+      # while --skip-networking is active, before clients can connect.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 2s
+      retries: 30
       timeout: 5s
     networks:
       - turtle
