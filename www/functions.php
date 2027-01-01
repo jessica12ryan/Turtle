@@ -360,6 +360,147 @@ function backup_restore_target_is_safe(string $baseDir, string $relativePath): b
     return str_starts_with($target, $baseReal);
 }
 
+function rrmdir_recursive(string $dir): void
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+    $items = scandir($dir);
+    if ($items === false) {
+        return;
+    }
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+        $path = $dir . '/' . $item;
+        if (is_dir($path) && !is_link($path)) {
+            rrmdir_recursive($path);
+        } else {
+            @unlink($path);
+        }
+    }
+    @rmdir($dir);
+}
+
+/**
+ * Restore uploaded files from an extracted backup directory.
+ * Returns the number of skipped/failed files.
+ */
+function restore_backup_upload_files(string $tmpDir): int
+{
+    $uploadMappings = [
+        'uploads/logo' => 'www/assets/uploads/logo',
+        'uploads/property_photos' => 'storage/uploads/property_photos',
+        'uploads/leases' => 'storage/uploads/leases',
+        'uploads/application_photos' => 'storage/uploads/application_photos',
+        'uploads/ticket_files' => 'storage/uploads/ticket_files',
+    ];
+    $uploadPolicies = [
+        'www/assets/uploads/logo' => [
+            'exts' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+            'mimes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+        ],
+        'storage/uploads/property_photos' => [
+            'exts' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'],
+            'mimes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'],
+        ],
+        'storage/uploads/application_photos' => [
+            'exts' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'pdf'],
+            'mimes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence', 'application/pdf'],
+        ],
+        'storage/uploads/leases' => [
+            'exts' => ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'],
+            'mimes' => ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'],
+        ],
+        'storage/uploads/ticket_files' => [
+            'exts' => ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'txt', 'heic', 'heif'],
+            'mimes' => ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'],
+        ],
+    ];
+    $skippedUploads = 0;
+
+    foreach ($uploadMappings as $srcRel => $destRel) {
+        $srcDir = "{$tmpDir}/{$srcRel}";
+        if (!is_dir($srcDir)) {
+            continue;
+        }
+
+        $destBase = base_path($destRel);
+        if (!is_dir($destBase)) {
+            mkdir($destBase, 0755, true);
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($srcDir, \RecursiveDirectoryIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::LEAVES_ONLY
+        );
+        foreach ($iterator as $file) {
+            if ($file->isLink() || !$file->isFile()) {
+                continue;
+            }
+            $relativePath = substr($file->getPathname(), strlen($srcDir) + 1);
+            $relativePath = str_replace('\\', '/', $relativePath);
+            $basename = basename($relativePath);
+            if ($basename === '' || str_starts_with($basename, '.')) {
+                continue;
+            }
+            if (!backup_restore_target_is_safe($destBase, $relativePath)) {
+                $skippedUploads++;
+                \App\Core\Logger::warning('Restore skipped upload (unsafe path): ' . $destRel . '/' . $relativePath);
+                continue;
+            }
+
+            $ext = strtolower(pathinfo($relativePath, PATHINFO_EXTENSION));
+            $policy = $uploadPolicies[$destRel];
+            if (!in_array($ext, $policy['exts'], true)) {
+                $skippedUploads++;
+                \App\Core\Logger::warning('Restore skipped upload (disallowed extension): ' . $destRel . '/' . $relativePath);
+                continue;
+            }
+            $mime = strtolower((string)((new \finfo(FILEINFO_MIME_TYPE))->file($file->getPathname())));
+            if (!in_array($mime, $policy['mimes'], true)) {
+                $skippedUploads++;
+                \App\Core\Logger::warning('Restore skipped upload (disallowed MIME): ' . $destRel . '/' . $relativePath . ' [' . $mime . ']');
+                continue;
+            }
+
+            $target = $destBase . '/' . $relativePath;
+            $targetDir = dirname($target);
+            $destBaseReal = realpath($destBase);
+            $targetDirReal = realpath($targetDir);
+            if ($destBaseReal === false) {
+                $skippedUploads++;
+                continue;
+            }
+            if ($targetDirReal === false) {
+                if (!mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+                    $skippedUploads++;
+                    continue;
+                }
+                $targetDirReal = realpath($targetDir);
+            }
+            if ($targetDirReal === false) {
+                $skippedUploads++;
+                continue;
+            }
+            $destBaseReal = rtrim($destBaseReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+            $targetDirReal = rtrim($targetDirReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+            if (!str_starts_with($targetDirReal, $destBaseReal)) {
+                $skippedUploads++;
+                continue;
+            }
+
+            if (!copy($file->getPathname(), $targetDirReal . basename($target))) {
+                $skippedUploads++;
+                \App\Core\Logger::warning('Restore failed to copy upload: ' . $destRel . '/' . $relativePath);
+            }
+        }
+    }
+
+    return $skippedUploads;
+}
+
 /** MIME types the app accepts for image uploads. HEIC/HEIF are converted to JPEG. */
 function image_upload_mimes(): array
 {

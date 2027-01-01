@@ -433,7 +433,7 @@ class Database
 
             $statement = trim($current);
             if ($statement !== '') {
-                self::runSqlStatement($statement);
+                self::runSqlStatementOnPdo($pdo, $statement);
             }
         } finally {
             fclose($handle);

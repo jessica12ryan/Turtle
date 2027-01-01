@@ -387,34 +387,29 @@ class SetupController
             redirect('/setup');
         }
 
-        // Extract SQL dump to a temp file (avoid loading the full dump into memory).
-        $stream = $zip->getStream('database.sql');
-        if ($stream === false) {
-            $zip->close();
-            unlink($destPath);
-            flash('error', __('Backup file is missing database.sql.'));
-            redirect('/setup');
-        }
-
-        $sqlFile = $dataDir . uniqid('restore_sql_') . '.sql';
-        $out = fopen($sqlFile, 'wb');
-        if ($out === false) {
-            fclose($stream);
+        $tmpDir = sys_get_temp_dir() . '/turtle-setup-restore-' . bin2hex(random_bytes(8));
+        if (!mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
             $zip->close();
             unlink($destPath);
             flash('error', __('Could not prepare backup restore.'));
             redirect('/setup');
         }
-        stream_copy_to_stream($stream, $out);
-        fclose($out);
-        fclose($stream);
+        $zip->extractTo($tmpDir);
+        $zip->close();
+
+        $sqlFile = "{$tmpDir}/database.sql";
+        if (!file_exists($sqlFile)) {
+            unlink($destPath);
+            rrmdir_recursive($tmpDir);
+            flash('error', __('Backup file is missing database.sql.'));
+            redirect('/setup');
+        }
 
         $requiredTables = ['settings', 'users', 'properties', 'payments'];
         $missingTables = self::missingRestoreTables($sqlFile, $requiredTables);
         if ($missingTables !== []) {
-            @unlink($sqlFile);
-            $zip->close();
             unlink($destPath);
+            rrmdir_recursive($tmpDir);
             flash('error', __('Invalid backup file: required table :table is missing.', [':table' => $missingTables[0]]));
             redirect('/setup');
         }
@@ -423,9 +418,8 @@ class SetupController
             $restoreResult = \App\Core\Database::restoreSqlFileSafely($sqlFile, $requiredTables, $dataDir);
         } catch (\Throwable $e) {
             $message = $e->getMessage();
-            @unlink($sqlFile);
-            $zip->close();
             unlink($destPath);
+            rrmdir_recursive($tmpDir);
             if (str_contains($message, 'The previous database was restored.')) {
                 flash('error', __('Database restore failed. The previous database was restored; check the error logs for details.'));
                 redirect('/setup');
@@ -440,13 +434,19 @@ class SetupController
             redirect('/setup');
         }
 
-        @unlink($sqlFile);
-        @unlink($restoreResult['snapshot_path']);
-        $zip->close();
-        unlink($destPath);
         // Older archives restore older schemas; migrate them to the current one.
         run_database_migrations();
-        flash('success', __('Backup restored successfully. Please log in with your restored credentials.'));
+        $skippedUploads = restore_backup_upload_files($tmpDir);
+
+        @unlink($restoreResult['snapshot_path']);
+        @unlink($destPath);
+        rrmdir_recursive($tmpDir);
+
+        if ($skippedUploads > 0) {
+            flash('success', __('Backup restored, but :count upload file(s) were skipped due to invalid type or path. Please log in with your restored credentials.', [':count' => (string)$skippedUploads]));
+        } else {
+            flash('success', __('Backup restored successfully. Please log in with your restored credentials.'));
+        }
         redirect('/login');
     }
 }
