@@ -404,10 +404,12 @@ class LeaseController
             [$id]
         );
         foreach ($documents as $doc) {
-            $path = $doc['file_path'];
-            $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
-            if (file_exists($fullPath)) {
-                unlink($fullPath);
+            $filePath = (string)($doc['file_path'] ?? '');
+            $fullPath = resolve_secure_path($filePath, base_path('storage/uploads'));
+            if ($fullPath !== null && is_file($fullPath)) {
+                @unlink($fullPath);
+            } elseif ($filePath !== '') {
+                \App\Core\Logger::warning('Lease hard-delete skipped file outside uploads or unresolved path: ' . $filePath);
             }
         }
         Database::execute("DELETE FROM documents WHERE documentable_type = 'lease' AND documentable_id = ?", [$id]);
