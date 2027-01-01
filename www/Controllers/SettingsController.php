@@ -2623,6 +2623,10 @@ class SettingsController
                 }
                 $relativePath = substr($file->getPathname(), strlen($srcDir) + 1);
                 $relativePath = str_replace('\\', '/', $relativePath);
+                $basename = basename($relativePath);
+                if ($basename === '' || str_starts_with($basename, '.')) {
+                    continue;
+                }
                 if (!backup_restore_target_is_safe($destBase, $relativePath)) {
                     $skippedUploads++;
                     \App\Core\Logger::warning('Restore skipped upload (unsafe path): ' . $destRel . '/' . $relativePath);
