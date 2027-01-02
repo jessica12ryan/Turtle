@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/sta
 open http://localhost
 ```
 
-Au premier démarrage, un assistant de configuration s'affiche. Choisissez **Nouvelle installation** pour configurer les informations du site ou **Restaurer une sauvegarde** pour téléverser un fichier de sauvegarde `.turtle`.
+Au premier démarrage, un assistant de configuration s'affiche. Choisissez **Nouvelle installation** pour configurer les informations du site et créer votre compte administrateur, ou **Restaurer une sauvegarde** pour téléverser un fichier de sauvegarde `.turtle`.
 
 ### Module complémentaire Home Assistant
 
@@ -92,7 +92,7 @@ Vous pouvez aussi coller un jeton d’actualisation généré en dehors de Turtl
 
 ## Mise à Jour
 
-**Docker** (admin) : Paramètres → Mises à jour → Appliquer la mise à jour (exécute `git pull` + migrations). Le tableau de bord admin vérifie automatiquement les mises à jour disponibles au plus toutes les six heures ; Paramètres → Mises à jour → Vérifier les mises à jour lance une vérification immédiate.
+**Docker** (admin) : Paramètres → Mises à jour → Appliquer la mise à jour. Le tableau de bord admin vérifie automatiquement les mises à jour disponibles au plus toutes les six heures ; Paramètres → Mises à jour → Vérifier les mises à jour lance une vérification immédiate.
 
 **Module HA** : Reconstruire le module ou utiliser le programme de mise à jour dans le conteneur.
 

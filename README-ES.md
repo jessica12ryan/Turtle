@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/sta
 open http://localhost
 ```
 
-El primer inicio presenta un asistente de configuración. Elija **Nueva instalación** para configurar la información del sitio o **Restaurar copia de seguridad** para cargar un archivo `.turtle`.
+El primer inicio presenta un asistente de configuración. Elija **Nueva instalación** para configurar la información del sitio y crear su cuenta de administrador, o **Restaurar copia de seguridad** para cargar un archivo `.turtle`.
 
 ### Complemento de Home Assistant
 
@@ -92,7 +92,7 @@ Como alternativa, pegue un token de actualización generado fuera de Turtle en e
 
 ## Actualización
 
-**Docker** (admin): Configuración → Actualizaciones → Aplicar actualización (ejecuta `git pull` + migraciones). El panel de administración comprueba automáticamente las actualizaciones disponibles como máximo cada seis horas; Configuración → Actualizaciones → Buscar actualizaciones ejecuta una comprobación inmediata.
+**Docker** (admin): Configuración → Actualizaciones → Aplicar actualización. El panel de administración comprueba automáticamente las actualizaciones disponibles como máximo cada seis horas; Configuración → Actualizaciones → Buscar actualizaciones ejecuta una comprobación inmediata.
 
 **Complemento HA**: Reconstruir el complemento o usar el actualizador dentro del contenedor.
 
