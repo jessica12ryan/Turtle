@@ -133,8 +133,11 @@ async function getAdminCsrf(adminPage: Page): Promise<string> {
     await login(adminPage, adminUser.email, adminUser.password);
     await adminPage.goto('/settings?tab=permissions');
   }
-  await expect(adminPage.locator('input[name=\"_csrf\"]').first()).toBeVisible();
-  return await adminPage.locator('input[name=\"_csrf\"]').first().inputValue();
+  const csrfInput = adminPage.locator('input[name="_csrf"]').first();
+  await expect(csrfInput).toBeAttached();
+  const csrf = await csrfInput.inputValue();
+  expect(csrf).not.toEqual('');
+  return csrf;
 }
 
 async function setMode(adminPage: Page, _csrf: string, mode: 'default'|'custom') {
