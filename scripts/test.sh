@@ -76,16 +76,32 @@ build_dashboard() {
         allow_missing_playwright="1"
     fi
 
-    node e2e/dashboard/build-dashboard.mjs             --manifest e2e/dashboard/scope.manifest.json             --playwright e2e/test-results/results.json             --phpunit-junit test-results/phpunit-junit.xml             --php-clover coverage/clover.xml             --php-coverage coverage/coverage-summary.json             --allow-missing-playwright "$allow_missing_playwright"             --out docs/test-dashboard
+    local perm_args=()
+    if [ -f e2e/test-results/permissions-default.json ]; then
+        perm_args+=(--permissions-default e2e/test-results/permissions-default.json)
+    fi
+    if [ -f e2e/test-results/permissions-custom.json ]; then
+        perm_args+=(--permissions-custom e2e/test-results/permissions-custom.json)
+    fi
+
+    node e2e/dashboard/build-dashboard.mjs \
+            --manifest e2e/dashboard/scope.manifest.json \
+            --playwright e2e/test-results/results.json \
+            --phpunit-junit test-results/phpunit-junit.xml \
+            --php-clover coverage/clover.xml \
+            --php-coverage coverage/coverage-summary.json \
+            --allow-missing-playwright "$allow_missing_playwright" \
+            "${perm_args[@]}" \
+            --out docs/test-dashboard
 }
 
 run_permissions_on_same_stack() {
     local which="$1"
     local spec="tests/permissions/default.spec.ts"
-    local out="e2e/test-results/permissions-default.json"
+    local out="test-results/permissions-default.json"
     if [ "$which" = "custom" ]; then
         spec="tests/permissions/custom.spec.ts"
-        out="e2e/test-results/permissions-custom.json"
+        out="test-results/permissions-custom.json"
     fi
     echo "==> Permissions (${which}) on same stack"
     local status=0

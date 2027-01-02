@@ -67,6 +67,10 @@ jobs:
           ls -la e2e/test-results/ || true
         continue-on-error: true
 
+      - name: Cleanup E2E stack
+        if: always()
+        run: docker compose -f docker-compose.e2e.yml down -v --remove-orphans || true
+
       - name: Restore dashboard history
         if: always()
         uses: actions/cache/restore@v6

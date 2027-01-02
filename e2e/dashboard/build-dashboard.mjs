@@ -577,6 +577,7 @@ const verificationPlaywright = {
 
 
 const now = new Date();
+const isCi = process.env.GITHUB_ACTIONS === 'true' || !!process.env.CI;
 const runId = process.env.GITHUB_RUN_ID || null;
 const runNumber = process.env.GITHUB_RUN_NUMBER || null;
 const sha = process.env.GITHUB_SHA ? process.env.GITHUB_SHA.slice(0, 12) : (process.env.GIT_SHA || null);
@@ -593,6 +594,7 @@ const overallStatus = permissionsFailed ? 'failed' : baseOverallStatus;
 const summary = {
   schemaVersion: 1,
   generatedBy: 'e2e/dashboard/build-dashboard.mjs',
+  runSource: isCi ? 'ci' : 'local',
   generatedAt: now.toISOString(),
   runId, runNumber, sha, ref, commitMessage,
   overallStatus,
@@ -624,12 +626,15 @@ copyDirIfExists(coverageHtmlDir, path.join(outDir, 'coverage-report'));
 // history
 let history = readJson(historyPath);
 if (!Array.isArray(history)) history = [];
-const historyEntry = { ...summary };
-const last = history[history.length - 1];
-if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEntry.generatedAt || last.playwright.total !== historyEntry.playwright.total) {
-  history.push(historyEntry);
-  if (history.length > maxHistory) history = history.slice(-maxHistory);
-  writeJsonAtomic(historyPath, history);
+const keepLocalHistory = process.env.DASHBOARD_KEEP_LOCAL_HISTORY === '1';
+if (isCi || keepLocalHistory) {
+  const historyEntry = { ...summary };
+  const last = history[history.length - 1];
+  if (!last || last.runId !== historyEntry.runId || last.generatedAt !== historyEntry.generatedAt || last.playwright.total !== historyEntry.playwright.total) {
+    history.push(historyEntry);
+    if (history.length > maxHistory) history = history.slice(-maxHistory);
+    writeJsonAtomic(historyPath, history);
+  }
 }
 const lastGreen = [...history].reverse().find(r => r.overallStatus === 'passed');
 const passFailHistory = history.filter(r => r.overallStatus === 'passed' || r.overallStatus === 'failed');
@@ -828,7 +833,7 @@ const html = `<!doctype html>
     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Theme: System</button>
   </div>
   <div class="meta">
-    <span>Last run: <strong><time data-iso="${esc(summary.generatedAt)}">${esc(summary.generatedAt)}</time></strong></span>
+    <span>Last run: <strong><time data-iso="${esc(summary.generatedAt)}">${esc(summary.generatedAt)}</time></strong>${summary.runSource === 'local' ? ' <span class="pill neutral" title="Generated locally (not CI)">local</span>' : ''}</span>
     ${summary.ref ? `<span>Branch: <strong>${esc(summary.ref)}</strong></span>` : ''}
     ${summary.sha ? `<span>Commit: <code>${esc(summary.sha)}</code></span>` : ''}
     ${summary.commitMessage ? `<span>Message: <strong>${esc(summary.commitMessage)}</strong></span>` : ''}
