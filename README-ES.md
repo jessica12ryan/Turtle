@@ -12,10 +12,13 @@ Una aplicación web para gestionar propiedades de alquiler, inquilinos, contrato
 
 ### Docker
 
+Ejecute esto desde el directorio donde desea crear un directorio `Turtle/`.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash
-open http://localhost
 ```
+
+Luego abra `http://localhost` en su navegador (macOS: `open http://localhost`, Linux: `xdg-open http://localhost`).
 
 El primer inicio presenta un asistente de configuración. Elija **Nueva instalación** para configurar la información del sitio y crear su cuenta de administrador, o **Restaurar copia de seguridad** para cargar un archivo `.turtle`.
 

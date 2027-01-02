@@ -12,10 +12,13 @@ Une application web pour gérer les propriétés locatives, les locataires, les 
 
 ### Docker
 
+Exécutez cette commande depuis le répertoire où vous souhaitez créer un répertoire `Turtle/`.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jessica12ryan/Turtle/refs/heads/stable/install.sh | bash
-open http://localhost
 ```
+
+Ensuite, ouvrez `http://localhost` dans votre navigateur (macOS : `open http://localhost`, Linux : `xdg-open http://localhost`).
 
 Au premier démarrage, un assistant de configuration s'affiche. Choisissez **Nouvelle installation** pour configurer les informations du site et créer votre compte administrateur, ou **Restaurer une sauvegarde** pour téléverser un fichier de sauvegarde `.turtle`.
 
